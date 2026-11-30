@@ -1,18 +1,20 @@
 ---
 name: uiux-audit
 description: >-
-  Audits interactive desktop, web, mobile, or extension interfaces against the platform-agnostic
-  U1-U10 UI/UX Parity Framework and 3-Gate Feasibility Rubric (UIUX.md), scoring surfaces as
-  Present, Partial, Missing (Required), N/A - Conflicting, or N/A - Cumbersome and saving
-  git-patch-ready reports to Downloads. Use whenever the user asks for a UI/UX review, design-system
-  or theme/contrast parity check, ergonomic/accessibility surface audit, or UIUX.md run.
+  Unified UI/UX parity audit and deep interface craft skill. Audits desktop, web, mobile, or
+  extension interfaces against the platform-agnostic U1-U10 UI/UX Parity Framework and 3-Gate
+  Feasibility Rubric (UIUX.md), paired with deep craft playbooks for accessibility (WCAG 2.2),
+  layout, writing, typography, colors/contrast, and UI polish/motion, scoring surfaces and
+  saving git-patch-ready reports to Downloads. Use whenever the user asks for a UI/UX review,
+  interface craft/polish critique, design-system or theme/contrast parity check, ergonomic or
+  accessibility audit, or UIUX.md run.
 ---
 
-# Platform-Agnostic UI/UX Parity Audit Skill (`uiux-audit`)
+# Unified UI/UX Parity & Interface Craft Audit Skill (`uiux-audit`)
 
-Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\UIUX.md` (`~/.agent-templates/UIUX.md`).
+Combines the structural **U1–U10 Surface Parity & 3-Gate Feasibility Framework** (`%USERPROFILE%\.agent-templates\UIUX.md`) with on-demand **Deep Interface Craft Playbooks** (`references/<domain>/`) derived from the `interfaces` skill suite.
 
-## Module Index (Slice Only What You Need)
+## 1. Surface Parity Module Index (`UIUX.md` — Slice Only What You Need)
 
 | Module | Surface / Capability Scope |
 | :--- | :--- |
@@ -29,19 +31,61 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\UI
 | **Module U10** | Documentation, Test & Guardrail Parity (`README.md` inventory, `PRODUCT.md` <-> `ARCHITECTURE.md` `Links:`/`Verified By:`, `[TRAP]`/`[DECISION]` waivers) |
 | **Part 3** | Lateral & Ideal UI/UX Additions (Unified Action Registry, Empty/Loading/Error Triad, Plan->Preview->Commit, Density Toggle, `?` Cheat-Sheet) |
 
-## Execution Procedure
+## 2. Deep Interface Craft References (`references/` — Load On Demand)
 
-1. **Load Only Requested Sections (Save Context):**
+When auditing or fixing craft details, inspect domains in foundational order so structural failures are not hidden by polish. Load **only** the matching `GUIDE.md` and specific topic sheets needed for the task:
+
+| Order | Domain | Entry Guide | Deep Topic Sheets (`references/<domain>/`) |
+| :---: | :--- | :--- | :--- |
+| **1** | **Accessibility** | `references/accessibility/GUIDE.md` | `focus-and-keyboard.md`, `semantics-and-aria.md`, `forms.md`, `hit-areas.md`, `screen-readers.md`, `motion-and-zoom.md` |
+| **2** | **Layout** | `references/layout/GUIDE.md` | `grouping-and-alignment.md`, `spacing-and-adaptivity.md` |
+| **3** | **Writing** | `references/writing/GUIDE.md` | `patterns.md` |
+| **4** | **Typography** | `references/typography/GUIDE.md` | `choosing-fonts.md`, `spacing-and-sizing.md`, `wrapping-and-punctuation.md`, `details-and-accessibility.md`, `variable-fonts-and-opentype.md`, `css-cheat-sheet.md` |
+| **5** | **Colors** | `references/colors/GUIDE.md` | `contrast.md`, `color-usage.md`, `palette-generation.md`, `palette-structure.md`, `token-naming.md`, `color-formats.md` |
+| **6** | **UI Polish & Motion** | `references/ui/GUIDE.md` | `surfaces.md`, `icons.md`, `icon-transitions.md`, `animations.md`, `enter-exit.md`, `performance.md` |
+
+## 3. Severity Escalation Triggers & Cheaper-Fix Ladder
+
+### Automatic `HIGH` Escalation Triggers (Never Averaged Down)
+Any confirmed occurrence of the following is `HIGH` severity on sight, regardless of how minor the surface is:
+- Interactive control with no accessible name.
+- Keyboard-reachable control with no visible focus indicator.
+- Control or path reachable by pointer but not by keyboard.
+- Motion or auto-playing content that ignores `prefers-reduced-motion`.
+- Content or control clipped, overlapped, or unreachable at `320px` width or `200%` zoom.
+- Body or control text whose rendered contrast pair fails its required WCAG ratio.
+- State or meaning carried by color alone.
+- Destructive action with no confirmation, undo, or distinct treatment.
+- Truncated content with no way to reach the full value.
+- Content or control reachable only past a scroll edge or behind a disclosure with no visible cue.
+- Error message that names no way to recover from it.
+- Semantic color used against its meaning (e.g., danger hue on a non-destructive action).
+- State change carried by motion alone, leaving no color, icon, or label when animation is disabled.
+
+### Prefer the Cheaper Fix (Apply Earliest Working Step)
+1. **Delete** — remove redundant wrappers, decorative separators space can carry, high-frequency animations, or redundant ARIA on native elements.
+2. **Use the platform** — native HTML/OS controls and native focus rings over custom rebuilds.
+3. **Reuse what the project has** — existing design tokens, spacing steps, and motion curves before adding new ones.
+4. **Correct the value** — fix the exact contrast pair, radius, easing, or gap using the domain reference sheet.
+5. **Add** — only introduce a new token, wrapper, media query, or ARIA attribute when steps 1–4 cannot solve it.
+
+## 4. Execution Procedure
+
+1. **Resolve Scope & Load Only Requested Sections (Save Context):**
+   - State the resolved scope (screen, flow, diff, or full app), covering empty, loading, error, and narrow-width states where they exist.
    - Compute live line offsets dynamically in `%USERPROFILE%\.agent-templates\UIUX.md`:
-     `grep -n "^##\|^### Module U" "%USERPROFILE%\.agent-templates\UIUX.md"` (or PowerShell `Select-String -Pattern '^##|^### Module U' "$env:USERPROFILE\.agent-templates\UIUX.md"`).
-   - Read `## Part 1` plus **only** the requested `Module U*` / `Part 3` line slices (`StartLine`–`EndLine`), or read the full file when running a complete U1–U10 audit.
-2. **Detect Platform & Respect Recorded Waivers:**
-   - Identify the repo's native UI host first (desktop/tray, web, mobile, extension) so primitives map idiomatically.
-   - Run `grep -n -A 1 "^### \[" docs/` in the target repo and read matching `[DECISION]` and `[TRAP]` slices so previously waived chrome (`N/A — Cumbersome`, `N/A — Conflicting`) is respected rather than re-flagged.
-3. **Evaluate Against the 3-Gate Feasibility Rubric:**
-   - Score every checked item through the **Frequency Gate**, **Cognitive Load Gate**, and **Viewport & Ergonomics Gate** from live source code/CSS.
+     `Select-String -Pattern '^##|^### Module U' "$env:USERPROFILE\.agent-templates\UIUX.md"` (or `grep -n "^##\|^### Module U"`).
+   - Read `## Part 1` plus **only** the requested `Module U*` / `Part 3` slices, and load matching `references/<domain>/` guides on demand.
+2. **Recon Stack, Platform & Recorded Waivers:**
+   - Identify the native UI host (desktop/tray, web, mobile, extension), framework, styling system, and existing design tokens. Write every fix in the project's own idiom.
+   - Run `grep -n -A 1 "^### \[" docs/` (or `Select-String`) in the target repo and read matching `[DECISION]` and `[TRAP]` slices so recorded waivers (`N/A — Cumbersome`, `N/A — Conflicting`) are respected rather than re-flagged.
+3. **Evidence-First Evaluation & Consolidation:**
+   - Score surfaces through the **Frequency**, **Cognitive Load**, and **Viewport & Ergonomics** gates from live source/CSS.
+   - **Evidence, not taste:** Leave deliberate documented style choices alone; press hard on escalation triggers and rule violations. Cite exact `path/to/file.ext :: symbolName` anchors. Never claim a visual/runtime finding from source alone — mark unrun checks **Not verified**.
+   - **Consolidate systemic findings:** One root cause = one finding listing all affected locations; shared token/component fixes outrank leaf fixes.
+   - **Read-only by default:** Do not mutate source during a review unless the user explicitly asks to implement the fixes.
 4. **Patch-Ready Output (`Downloads\` Only):**
    - Save directly to `%USERPROFILE%\Downloads\<Repo Title Case> - UIUX Audit.md` (or scoped variant; never leave inside the repo).
-   - Include: Metadata Header, Coverage Ledger Table with `path/to/file.ext :: symbolName` anchors, Systemic Design Gaps, and the unified `Phase 1–4` Execution Plan (aligned with `code-audit`).
+   - Include: Metadata Header, Coverage Ledger Table with `path/to/file.ext :: symbolName` anchors, Triggered `HIGH` / Systemic Design Gaps (ranked by severity then reach), and the unified `Phase 1–4` Execution Plan (aligned with `code-audit`).
 5. **Post-Audit Closure Loop (When Implementing Fixes):**
    - Log accepted `N/A — Conflicting` / `N/A — Cumbersome` waivers as `[DECISION]` in `docs/DECISIONS_AND_TRAPS.md`, subtle CSS/focus traps as `[TRAP]` (+ 1-line pointer in root `AGENTS.md`), UI verification in `docs/PRODUCT.md` (`Verified By:`), and deferred Part 3 ideas as `[WISHLIST]`.
