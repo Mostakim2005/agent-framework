@@ -34,7 +34,7 @@ def main() -> int:
     tracked = tracked_proc.stdout.splitlines() if tracked_proc.returncode == 0 else []
 
     disposable_re = re.compile(
-        r" - (Local )?CI Failure Report| - (Code|Security|UIUX) Audit", re.IGNORECASE
+        r" - (Local )?CI Failure Report| - (Code|Security|UIUX) Audit| Preview\.html$", re.IGNORECASE
     )
     text_exts = {".json", ".md", ".yml", ".yaml", ".ps1", ".toml", ".py"}
 
@@ -43,11 +43,11 @@ def main() -> int:
         if not p.is_file():
             continue
         if rel.startswith((".ci-logs/", ".ci-report/")) or (
-            p.suffix.lower() == ".md" and disposable_re.search(p.name)
+            p.suffix.lower() in {".md", ".html", ".htm"} and disposable_re.search(p.name)
         ):
-            errors.append(f"Disposable report or CI artifact committed to git: {rel}")
+            errors.append(f"Disposable report, preview HTML, or CI artifact committed to git: {rel}")
         if rel.startswith("docs/") and p.suffix.lower() in {".html", ".htm"}:
-            errors.append(f"HTML file inside docs/ (move visual previews to preview/): {rel}")
+            errors.append(f"HTML file inside docs/ (save disposable previews to Downloads\\): {rel}")
         if p.suffix.lower() in text_exts:
             raw = p.read_bytes()
             if raw.startswith(b"\xef\xbb\xbf"):

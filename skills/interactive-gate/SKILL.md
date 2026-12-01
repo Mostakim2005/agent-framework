@@ -6,7 +6,7 @@ description: >-
   /grill-me, generative_ui), pairs plain-English Pros/Cons/Hybrid Markdown comparison tables with
   inline HTML/Tailwind/JS visual previews and structured single-select (Either/Or) or multi-select
   (Composable) questions with free-text feedback across multiple rounds. Automatically falls back
-  to the single-pass NATO merged agenda (ALPHA/BRAVO/CHARLIE) and standalone preview/*.html in
+  to the single-pass NATO merged agenda (ALPHA/BRAVO/CHARLIE) and Downloads\ preview HTML in
   text-only harnesses (DeepSeek Harness, CommandCode, Freebuff).
 ---
 
@@ -40,7 +40,7 @@ Whenever a decision involves **UI/UX, layout, theme, visual hierarchy, or intera
 - **Standalone Artifact (`> 450px` tall):** Omit `<agent-embed>` and link the side-pane artifact when full-page space is needed.
 - **Offline Library Inlining (Bypass CDN CSP Blocks):** `generative_ui` blocks external CDNs and `file://` `<script src>` tags. Whenever a preview benefits from reactivity, charts, SVG graphs, or Markdown rendering, **inline** the minified bundle directly from `%LOCALAPPDATA%\SharedLibraries` (`libraries.json`) inside `<script>...</script>`:
   - *Small / inline-ready:* `alpinejs\alpine.min.js` (~44 KB), `marked\marked.min.js` (~39 KB), `vue\vue.global.prod.js` (~154 KB), `chartjs`, `lucide\lucide.min.js`, `d3\d3.min.js` (~273 KB).
-  - *Heavy / standalone-preferred:* `threejs\three.module.min.js` (~675 KB) or `mermaid` — prefer standalone `preview/*.html` (or local vendor copy) rather than bloating an inline chat widget.
+  - *Heavy / standalone-preferred:* `threejs\three.module.min.js` (~675 KB) or `mermaid` — save as a standalone preview in `%USERPROFILE%\Downloads\<Repo Title Case> - <Topic> Preview.html` rather than bloating an inline chat widget or polluting the repo.
 - Remember: `generative_ui` is a sandboxed preview (it does not submit form state back to the agent) — always pair it with `ask_question` below to capture the user's structured decision.
 
 ### 2. Structured Questions (`ask_question`)
@@ -62,7 +62,7 @@ When native `ask_question` or `generative_ui` tools are **unavailable**, automat
   - `[Yes / No]` — binary do/don't
   - `[Confirm]` — straightforward topic with no open choices
 - **Free-Text Reminder:** Include a 1-line footer: *"(You can reply with tags like `Alpha 1, Bravo 2 3`, add custom notes to any pick, or type your own direction instead.)"*
-- **Visual Preview Fallback (Strictly When Requested):** Write a self-contained HTML/CSS/JS preview inside root `preview/` beside `docs/` (never inside `docs/`, kebab-case), Mermaid for logic flows, or a Before -> After table for file ops.
+- **Visual Preview Fallback (Strictly When Requested):** Save a self-contained HTML/CSS/JS preview directly to `%USERPROFILE%\Downloads\<Repo Title Case> - <Topic> Preview.html` (preserving exact upstream fork casing; never leave stale preview HTML inside the repo or `docs/`), Mermaid for logic flows, or a Before -> After table for file ops.
 
 ```markdown
 **ALPHA — [Short Topic Name]**

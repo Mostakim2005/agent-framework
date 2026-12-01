@@ -27,7 +27,7 @@ Put each topic's concise **Findings & Plan** directly inside its own NATO block 
 ```
 
 ### Path C: On-Demand Visual Previews (Strictly When Requested)
-- **UI/UX or Visual Changes:** Self-contained HTML/CSS/JS preview inside root `preview/` beside `docs/` (never inside `docs/`), kebab-case (e.g., `preview/theme-toggle.html`).
+- **UI/UX or Visual Changes:** Save a self-contained HTML/CSS/JS preview directly to `%USERPROFILE%\Downloads\<Repo Title Case> - <Topic> Preview.html` (preserving upstream fork casing; never leave preview HTML in repos or `docs/`).
 - **Logic/Flow Changes:** Obsidian- & GitHub-compatible Mermaid flowchart with `classDef` colors, a **Legend** subgraph, labeled directional arrows (`start -> end`), and plain-English walkthrough.
 - **File/System Operations:** Before -> After Action Table (`Target | Action | Outcome`).
 
