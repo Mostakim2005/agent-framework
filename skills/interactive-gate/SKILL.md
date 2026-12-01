@@ -1,53 +1,76 @@
 ---
 name: interactive-gate
 description: >-
-  Fallback multi-choice confirmation gate, multi-round edge-case clearing, and visual preview
-  protocol for agent harnesses that lack native interactive questioning or inline HTML/UI tools
-  (e.g., DeepSeek Harness, CommandCode, Freebuff, or plain CLI sessions). Provides the simplified
-  single-pass NATO merged agenda (ALPHA/BRAVO/CHARLIE with continuous numbering) and standalone
-  preview/*.html fallback. Skip when the harness has native interactive tools (e.g., Antigravity
-  ask_question, /grill-me, generative_ui).
+  Unified adaptive interactive decision gate, multi-round edge-case interviewer, and live visual
+  preview skill. In harnesses with native interactive tools (e.g., Antigravity ask_question,
+  /grill-me, generative_ui), pairs plain-English Pros/Cons/Hybrid Markdown comparison tables with
+  inline HTML/Tailwind/JS visual previews and structured single-select (Either/Or) or multi-select
+  (Composable) questions with free-text feedback across multiple rounds. Automatically falls back
+  to the single-pass NATO merged agenda (ALPHA/BRAVO/CHARLIE) and standalone preview/*.html in
+  text-only harnesses (DeepSeek Harness, CommandCode, Freebuff).
 ---
 
-# Interactive Confirmation Gate & Visual Preview Fallback (`interactive-gate`)
+# Unified Adaptive Interactive Gate & Visual Preview Skill (`interactive-gate`)
 
-Use this skill **only** when the active agent harness lacks native interactive multi-choice questioning (e.g., `ask_question`, `/grill-me`) or inline interactive UI rendering (e.g., `generative_ui`). When native interactive tools are available, use them instead.
+Guides Path B planning, architectural decisions (`PRODUCT.md` → `DECISIONS_AND_TRAPS.md` → `ARCHITECTURE.md`), and UI/UX choices in **simple, plain English** across multiple rounds until every meaningful edge case is resolved.
 
-## 1. Single-Pass Merged NATO Agenda (Text-Only Confirmation Gate)
+## Core Decision Rules (Apply in Both Native & Fallback Modes)
 
-Do **not** write a separate summary/report above a second "Questions" section. Group everything into **one single merged agenda** by topic so the user reads and decides once from top to bottom:
+1. **Simple English Always:** Avoid jargon walls. Explain what each choice means in practice for the user.
+2. **Comparison Table Before Every Multi-Option Decision:** Present a concise Markdown table before asking:
+   - Columns: `Option | Pros | Cons | Hybrid / Notes` (omit the `Hybrid / Notes` column or hide the Hybrid row whenever options are **strictly mutually exclusive**).
+   - **Either/Or (Mutually Exclusive):** Explicitly state when choosing one option invalidates the others, enforce **single-select**, and **auto-hide any Hybrid option** when mixing is technically incompatible.
+   - **Composable / Multi-Select:** When parts from multiple options can be combined (e.g., Fork A + Fork B + targeted custom code), explicitly enable **multi-select** and surface a **Hybrid / Cherry-Pick** path.
+3. **Free-Text Always Welcome:** Always allow (and briefly remind the user in 1 line) that they can combine selected options with custom text feedback — or skip selecting any option and type their own direction in **"Other"** (native) or directly in chat.
+4. **Multi-Round Edge-Case Grilling (`/grill-me` Loop):**
+   - Start with the highest-leverage decisions (intent, execution method, reuse/hybrid choices).
+   - After the user answers, inspect for newly uncovered edge cases, conflicts, or trade-offs. Run focused follow-up rounds covering *only* unresolved blockers, and stop the instant the plan is unambiguous.
+   - Never ask trivial yes/no questions that can be answered by safe engineering defaults.
 
-- **Voice-Safe NATO Labels:** `ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `ECHO`, `FOXTROT` (always `BRAVO`, never `Beta`).
-- **Continuous Numbering Inside Each Topic:** `Bravo 1`, `Bravo 2`, `Bravo 3`, `Bravo 4` (never restart numbering inside the same topic).
-- **Explicit Question Types:**
-  - `[Pick One]` — single mutually exclusive choice
-  - `[Multiple]` — multi-select (any combination, e.g., cherry-picked parts or optional extras)
+---
+
+## Mode A: Native Interactive Harnesses (Antigravity & Equivalent)
+
+Use this mode whenever the harness provides native interactive questioning (`ask_question`) and/or inline HTML rendering (`generative_ui`).
+
+### 1. Live Visual Previews (`generative_ui`) — Automatic for UI/UX & Layout Choices
+Whenever a decision involves **UI/UX, layout, theme, visual hierarchy, or interactive flow**, render a compact live preview **above** the `ask_question` prompt so the user sees and interacts with the options before deciding:
+- **Inline Widget (`<= 450px` tall):** Write a self-contained HTML artifact (`UserFacing: true`, `RequestFeedback: false`) using Antigravity's allowlisted Tailwind script (`https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js`), flush transparent body (`bg-transparent text-[var(--foreground)] p-0 m-0`), and semantic Light/Dark tokens (`--card`, `--card-border`, `--foreground`, `--muted-foreground`, `--primary`), then embed via `<agent-embed src="file:///<artifact_path>/widget.html"></agent-embed>`.
+- **Standalone Artifact (`> 450px` tall):** Omit `<agent-embed>` and link the side-pane artifact when full-page space is needed.
+- **Heavy / External JS Libraries (e.g., Three.js):** `generative_ui` blocks external CDNs by CSP. Use vanilla inline JS/SVG/Canvas inside `generative_ui` by default; only inline from `%LOCALAPPDATA%\SharedLibraries` or fall back to a standalone `preview/*.html` file if an external library like Three.js is genuinely required.
+- Remember: `generative_ui` is a sandboxed preview (it does not submit form state back to the agent) — always pair it with `ask_question` below to capture the user's structured decision.
+
+### 2. Structured Questions (`ask_question`)
+- **Either/Or:** Set `is_multi_select: false` (radio buttons — enforces picking one). Put the best default first with `(Recommended)`.
+- **Composable / Multi-Select:** Set `is_multi_select: true` (checkboxes — pick any compatible mix).
+- **Free-Text Input:** `ask_question` automatically adds an **"Other"** text box; add a brief 1-line note above the prompt reminding the user they can also type extra feedback in **"Other"** or reply in chat alongside/instead of selections.
+
+---
+
+## Mode B: Text-Only Harness Fallback (DeepSeek Harness, CommandCode, Freebuff)
+
+When native `ask_question` or `generative_ui` tools are **unavailable**, automatically use the **Single-Pass Merged NATO Agenda**:
+
+- Put each topic's concise **Findings & Plan** (including the Markdown Pros/Cons/Hybrid comparison table when relevant) directly inside its own NATO block — never split a separate report above a second questions block.
+- **Voice-Safe NATO Labels:** `ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `ECHO`, `FOXTROT` (always `BRAVO`, never `Beta`), with continuous numbering inside each topic (`Bravo 1`, `Bravo 2`, `Bravo 3`, `Bravo 4`).
+- **Explicit Question Tags:**
+  - `[Pick One]` — strictly Either/Or (choosing one invalidates the others; auto-hide Hybrid when incompatible)
+  - `[Multiple]` — multi-select / cherry-pick any combination
   - `[Yes / No]` — binary do/don't
   - `[Confirm]` — straightforward topic with no open choices
-- **Multi-Round Edge-Case Clearing:** If answers reveal new edge cases or architectural conflicts, run one tight follow-up NATO round covering only the newly uncovered decisions before writing code.
+- **Free-Text Reminder:** Include a 1-line footer: *"(You can reply with tags like `Alpha 1, Bravo 2 3`, add custom notes to any pick, or type your own direction instead.)"*
+- **Visual Preview Fallback (Strictly When Requested):** Write a self-contained HTML/CSS/JS preview inside root `preview/` beside `docs/` (never inside `docs/`, kebab-case), Mermaid for logic flows, or a Before -> After table for file ops.
 
 ```markdown
 **ALPHA — [Short Topic Name]**
-* **Findings & Plan:** [Concise plain-English intent, findings, or proposed changes.]
-* **`[Yes / No]` — Alpha:** [Clear do/don't question in simple English?]
+* **Findings & Plan:** [Concise plain-English context + Markdown Pros/Cons table if comparing options.]
+* **`[Pick One]` — [Either/Or question — choosing one rules out the other:]**
+  * **Alpha 1 *(recommended)*:** [Option] — [What this means in practice.]
+  * **Alpha 2:** [Option] — [What this means in practice.]
 
 **BRAVO — [Short Topic Name]**
-* **Findings & Plan:** [Concise plain-English intent, findings, or proposed changes.]
-* **`[Pick One]` — [Single-choice question?]**
-  * **Bravo 1 *(recommended)*:** [Option] — [What this means in practice.]
-  * **Bravo 2:** [Option] — [What this means in practice.]
-* **`[Multiple]` — [Cherry-pickable parts or optional extras?]**
-  * **Bravo 3:** [Option] — [Simple explanation.]
-  * **Bravo 4:** [Option] — [Simple explanation.]
-
-**CHARLIE — [Short Topic Name]**
-* **Findings & Plan:** [Straightforward item with no open choices.]
-* **`[Confirm]` — Charlie:** [Short reconfirmation prompt?]
+* **Findings & Plan:** [Concise plain-English context.]
+* **`[Multiple]` — [Pick any compatible combination (or add custom text):]**
+  * **Bravo 1 *(recommended)*:** [Option] — [Simple explanation.]
+  * **Bravo 2:** [Option] — [Simple explanation.]
 ```
-
-## 2. Fallback Visual Previews (Strictly When Requested)
-
-When the harness cannot render inline interactive widgets (`generative_ui`) and the user explicitly asks for a visual preview:
-- **UI/UX or Visual Changes:** Create a self-contained HTML/CSS/JS preview inside root `preview/` beside `docs/` (never inside `docs/`), using kebab-case (e.g., `preview/theme-toggle.html`).
-- **Logic / Flow Changes:** Render an Obsidian- & GitHub-compatible Mermaid flowchart with `classDef` colors, a **Legend** subgraph, and labeled directional arrows.
-- **File / System Operations:** Present a Before -> After table (`Target | Action | Outcome`).

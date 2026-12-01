@@ -1,8 +1,8 @@
 # Universal Workflow & Template Reference (`WORKFLOW_REF.md`)
 > **1-Line Summary:** On-demand progressive-disclosure reference paired with `AGENTS.md` — slice only the section you need via `grep -n "^## " "%USERPROFILE%\.agent-templates\WORKFLOW_REF.md"`.
 
-## 1. Fallback Interactive Gate & Visual Preview Templates
-*(Use native harness tools like `ask_question`, `/grill-me`, or `generative_ui` first. Use this fallback — or `skills/interactive-gate/SKILL.md` — only in harnesses lacking native interactive questioning/UI.)*
+## 1. Adaptive Interactive Gate & Visual Preview Templates
+*(In skill-capable harnesses with native tools like `ask_question` + `generative_ui`, load `skills/interactive-gate/SKILL.md`. In text-only harnesses, use this fallback: include a plain-English Markdown `Option | Pros | Cons | Hybrid / Notes` table before multi-option decisions, auto-hide Hybrid on strict Either/Or `[Pick One]` choices, and remind the user they can combine picks with custom text or reply with their own direction.)*
 
 ### Required Path B Fallback Template (Single Merged Agenda — No Separate Report Above)
 Put each topic's concise **Findings & Plan** directly inside its own NATO block (`ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `ECHO`, `FOXTROT` — always `BRAVO`, never `Beta`), followed immediately by its decision prompt (`[Pick One]`, `[Multiple]`, `[Yes / No]`, or `[Confirm]`):
