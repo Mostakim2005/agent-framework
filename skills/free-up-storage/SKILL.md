@@ -1,13 +1,16 @@
 ---
 name: free-up-storage
 description: >-
-  Streamlined Windows PC storage audit and safe cleanup workflow ("Free Up Storage").
-  Use whenever the user asks to free up storage, clean up C: or E: drive bloat, audit
-  redundant or duplicate apps, prune .gemini conversation history, check leftover updater/dev
-  caches, or analyze WizTree/storage lists. Filters durable gains from regenerating caches,
-  checks LinkType/junctions/hardlinks, cross-references ecosystem-registry.json and running
-  processes, uses web search and live API checks for unfamiliar apps, and separates user-space
-  cleanups from Administrator PowerShell commands.
+  Streamlined Windows PC storage audit and safe cleanup workflow ("Free Up Storage" / "FreeUpSpace").
+  Use whenever the user asks to free up storage or free up space, clean up C: or E: drive bloat,
+  inspect C:\ root clutter (VC_RED.cab, VC_RED.MSI, eula.*.txt, install.res.*.dll, AMD, Temp,
+  OneDriveTemp, $SysReset), scan TEMP and cache folders, check Delivery Optimization Cache or
+  Windows Update cache (SoftwareDistribution\Download, Windows.old), audit redundant or duplicate
+  apps, prune .gemini conversation history, check leftover updater/dev caches, or analyze
+  WizTree/storage lists. Filters durable gains from regenerating caches, checks
+  LinkType/junctions/hardlinks, cross-references ecosystem-registry.json and running processes,
+  uses web search and live API checks for unfamiliar apps, and separates user-space cleanups from
+  Administrator PowerShell commands.
 ---
 
 # Free Up Storage (`free-up-storage`)
@@ -49,7 +52,8 @@ Use these resources to avoid guessing before recommending deletions:
 
 ### Phase 2: Path B Confirmation Gate (Merged NATO Agenda)
 Present one single merged agenda grouped by topic (`ALPHA`, `BRAVO`, `CHARLIE`, ...) so the user decides once:
-- **Guaranteed Safe Caches:** `npm-cache`, `pip\cache` (if 0 wheels), `*-updater` installers, `go clean -cache`, `uv cache clean`, `Temp` >24h non-excluded, `CBS\AC\Temp`, `.part` dead downloads.
+- **Guaranteed Safe Caches:** `npm-cache`, `pip\cache` (if 0 wheels), `*-updater` installers, `go clean -cache`, `uv cache clean`, `Temp` >24h non-excluded, `C:\Temp`, `C:\AMD`, `C:\` VC++ 2008 leftovers (`VC_RED.*`, `eula.*.txt`, `install.res.*.dll`), `CBS\AC\Temp`, `.part` dead downloads.
+- **Windows System Caches (Admin / Storage Sense):** `C:\Windows\Temp`, `C:\Windows\SoftwareDistribution\Download` (Windows Update cache), Delivery Optimization Cache (`Delete-DeliveryOptimizationCache -Force`), `C:\$SysReset`, `C:\OneDriveTemp`, and `C:\Windows.old` (via Storage Sense / Disk Cleanup).
 - **Conditional / Dev Toolchains:** `.nuget\packages` & `.NET SDK` / `CodeBlocks` (if builds run on GitHub), `Downloads` installers/duplicates.
 - **App Overlaps & Comparisons:** Duplicate installs (e.g., dual `Obsidian`), orphan services, overlapping utilities (e.g., `PDF-XChange` vs. `PDF Annotator` — explain intersections, differences, and free OSS alternatives).
 - **`.gemini` & Vault Pruning:** Show exact kept vs. marked-for-deletion counts/MB (pinned + latest 1/project + last N normal chats; vault `.freebuff` rehearsal snapshots or unused plugin folders).

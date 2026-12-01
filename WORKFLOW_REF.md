@@ -17,7 +17,7 @@
 ## 2. Repo Naming, Licensing, Shared Libraries & Ecosystem Registry
 
 - **Naming & Hygiene:** GitHub repos use `kebab-case` (`music-manager`); local folders use `Title Case` with spaces (`Music Manager`); upstream forks preserve exact upstream casing (`DeepTutor`, `GaussBoard`). Keep source modular with strict `.gitignore`; treat `git archive` snapshots as strictly one-time actions.
-- **Licensing:** Keep `LICENSE` for **PolyForm Noncommercial 1.0.0** (preserve upstream license on forks) and maintain `THIRD_PARTY_NOTICES.md` split into *"Ships inside the app"* and *"Build / test only — not shipped"* with upstream license links.
+- **Licensing:** Default `LICENSE` is **PolyForm Noncommercial 1.0.0** (preserve upstream license on forks), **but it is never a blocker**—if reusing code or libraries from another source creates any license conflict, freely change the project's `LICENSE` to whatever compatible license is needed so the feature can be built and shipped. Always maintain `THIRD_PARTY_NOTICES.md` split into *"Ships inside the app"* and *"Build / test only — not shipped"* with upstream license links.
 - **Shared Assets vs. OS-Default Tools:** Keep CLI/runtime tools in OS-default paths (`PATH`, `%USERPROFILE%\.local\bin`, `site-packages`, system SDKs). Store non-auto-discoverable offline JS/WASM assets (`katex`, `tesseract`, `mermaid`, `pdfjs`, `3dmol`, `alpinejs`, `d3`, `threejs`, `vue`, `marked`) once in `%LOCALAPPDATA%\SharedLibraries` (`LOCAL_COMMON_LIBRARIES`) and resolve local apps/ports/toolchains from `%USERPROFILE%\.local\share\ecosystem-registry.json` (`LOCAL_ECOSYSTEM_REGISTRY`), writing JSON as **UTF-8 without BOM**.
 
 ## 3. Patch-Ready `Downloads\` Reports & Post-Change Report Template

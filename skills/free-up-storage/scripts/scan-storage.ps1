@@ -89,3 +89,19 @@ foreach ($u in @("$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop")) {
         [pscustomobject]@{ SizeMB=[math]::Round($_.Length/1MB, 1); LastWrite=$_.LastWriteTime; File=$_.FullName }
     } | Sort-Object SizeMB -Descending | Format-Table -AutoSize
 }
+
+Write-Host "`n=== 9. C:\ ROOT CLUTTER, WINDOWS UPDATE & DELIVERY OPTIMIZATION ==="
+$rootClutter = @('C:\VC_RED.cab','C:\VC_RED.MSI','C:\AMD','C:\Temp','C:\OneDriveTemp','C:\$SysReset','C:\Windows.old')
+foreach ($rc in $rootClutter) {
+    if (Test-Path -LiteralPath $rc) {
+        Write-Output ("RootItem: {0} | SizeMB={1}" -f $rc, (Get-DirMB $rc))
+    }
+}
+Write-Output ("Windows Temp (C:\Windows\Temp): {0} MB" -f (Get-DirMB 'C:\Windows\Temp'))
+Write-Output ("Windows Update Cache (SoftwareDistribution\Download): {0} MB" -f (Get-DirMB 'C:\Windows\SoftwareDistribution\Download'))
+$doSvc = Get-Service DoSvc -ErrorAction SilentlyContinue
+Write-Output ("Delivery Optimization Service (DoSvc): {0} ({1})" -f $doSvc.Status, $doSvc.StartType)
+$doSnap = Get-DeliveryOptimizationPerfSnapThisMonth -ErrorAction SilentlyContinue
+if ($doSnap) {
+    Write-Output ("Delivery Optimization This Month: DownHttp={0:N2} MB | DownCacheHost={1:N2} MB | Upload={2:N2} MB" -f ($doSnap.DownloadHttpBytes/1MB), ($doSnap.DownloadCacheHostBytes/1MB), (($doSnap.UploadLanBytes + $doSnap.UploadInternetBytes)/1MB))
+}

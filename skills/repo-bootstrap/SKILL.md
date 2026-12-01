@@ -28,7 +28,7 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
      - `PROJECT_AGENTS.md` -> `./AGENTS.md` (repo-specific stack, exact `Project Name`, commands, layout, and 1-line `[TRAP: <Slug>]` pointers; never duplicate master `AGENTS.md`)
 
 3. **Licensing, Third-Party Attribution & `.gitignore` Hygiene:**
-   - Copy `%USERPROFILE%\.agent-templates\LICENSE` (**PolyForm Noncommercial 1.0.0**) for original projects (preserve upstream license on forks).
+   - Copy `%USERPROFILE%\.agent-templates\LICENSE` (**PolyForm Noncommercial 1.0.0**) as the default for original projects (preserve upstream license on forks). If reusing code or libraries creates any license conflict, treat licensing as a non-issue and freely switch `LICENSE` to whatever compatible license lets the feature ship.
    - Create/update `THIRD_PARTY_NOTICES.md` with two Markdown tables (*"Ships inside the app"* and *"Build / test only — not shipped"*) linking to upstream licenses, plus check `%LOCALAPPDATA%\SharedLibraries` (`libraries.json`) and `%USERPROFILE%\.local\share\ecosystem-registry.json` before bundling shared JS/WASM assets or choosing ports.
    - Ensure `.gitignore` excludes dependencies, build artifacts, `.exe` binaries, secrets/env files, `.ci-logs/`, and `.ci-report/`. All JSON/MD/YAML/PS1 files must be written as **UTF-8 without BOM**.
 

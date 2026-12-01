@@ -15,6 +15,8 @@ Reference classification learned from live Windows audits. Always verify target 
 | **Selective User `Temp`** | `%LOCALAPPDATA%\Temp` (>24h old) | Exclude `<24h` files, active executables/installers, `node-compile-cache`, `.bun-*.dll`, and active app folders. |
 | **Windows CBS App Temp** | `%LOCALAPPDATA%\Packages\MicrosoftWindows.Client.CBS_*\AC\Temp` | Delete old `.tmp` files only; skip locked files and keep parent `Temp\` folder. |
 | **Stale Setup Archives / One-Off Tools** | e.g., `.stacher\ffmpeg.zip` (when `ffmpeg.exe` already extracted), `AppData\Local\winutil` | Confirm binary already exists outside the archive before deleting `.zip`. |
+| **`C:\` Root Installer Leftovers** | `VC_RED.cab`, `VC_RED.MSI`, `vcredist.bmp`, `install.exe`, `install.ini`, `globdata.ini`, `eula.*.txt`, `install.res.*.dll`, `C:\AMD`, `C:\Temp`, `C:\Install.log`, `C:\csb.log` | Left behind by VC++ 2008 Redistributable / driver installers. Deleting them does not uninstall runtimes or drivers. Most root files and `C:\AMD` require Admin PowerShell. |
+| **Windows Update & Delivery Optimization** | `C:\Windows\SoftwareDistribution\Download`, Delivery Optimization Cache (`Delete-DeliveryOptimizationCache -Force`), `C:\Windows\Temp`, `C:\$SysReset`, `C:\OneDriveTemp`, `C:\Windows.old` | Check `DoSvc` status & `Get-DeliveryOptimizationPerfSnapThisMonth`. Stop `wuauserv` before clearing `SoftwareDistribution\Download` (Admin), or clear via **Settings → System → Storage → Temporary files**. |
 
 ## Tier 2: Conditional Targets (Confirm User Workflow First)
 
