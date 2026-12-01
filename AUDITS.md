@@ -165,10 +165,11 @@ Assess how reliably bugs are caught in CI and diagnosed in the wild.
 * **Structured Logging & Error Context:** Flag silent catches, vague `"Something went wrong"` errors, or noisy `console.log` spam. Recommend leveled logging with operation context and sanitized inputs.
 * **Diagnostics & Reproducibility:** Check for health/status CLI checks (`--json`) or a "Copy Diagnostic Info" action (version, OS, redacted config, recent error tail).
 
-## Module 10: Simplification, Deduplication, Modularization & Pruning
+## Module 10: Simplification, Intent-vs-Execution Challenge & Pruning
 
 Aggressively reduce complexity without losing real capability.
 
+* **Intent-vs-Execution Challenge (First-Principles Simplification):** Do not only tidy convoluted code in place—step back, compare each feature's live implementation (`docs/ARCHITECTURE.md`) against its pure user intention (`docs/PRODUCT.md`), and ask whether a fundamentally simpler, cleaner, and more robust execution method achieves the exact same outcome with fewer moving parts. Log any replaced execution method as a `[DECISION]` pivot in `docs/DECISIONS_AND_TRAPS.md`.
 * **Logic & Function Simplification:** Flatten deeply nested conditionals, god functions, convoluted state machines, and boilerplate with guard clauses, lookup tables, or pure helpers.
 * **Deduplication & Merging:** Merge copy-pasted utilities, duplicate storage/API wrappers, overlapping UI components, and redundant config schemas into one canonical module.
 * **Modularization & Pruning:** Split monolithic files mixing UI, business logic, and I/O into single-responsibility modules; prune over-engineered indirection and low-value feature bloat.

@@ -63,6 +63,7 @@ Any confirmed occurrence of the following is `HIGH` severity on sight, regardles
 - State change carried by motion alone, leaving no color, icon, or label when animation is disabled.
 
 ### Prefer the Cheaper Fix (Apply Earliest Working Step)
+*(Always separate user intent in `docs/PRODUCT.md` from the current UI surface—check if a simpler, lower-friction interaction satisfies the same intent before polishing complex chrome.)*
 1. **Delete** — remove redundant wrappers, decorative separators space can carry, high-frequency animations, or redundant ARIA on native elements.
 2. **Use the platform** — native HTML/OS controls and native focus rings over custom rebuilds.
 3. **Reuse what the project has** — existing design tokens, spacing steps, and motion curves before adding new ones.

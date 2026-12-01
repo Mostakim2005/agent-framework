@@ -25,7 +25,7 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
 | **Module 7** | UI Layout Bugs & Contrast Defects | Overflow/z-index clipping, non-token colors, contrast inversions *(full UI parity -> `uiux-audit`)* |
 | **Module 8** | Code-Level Accessibility Defects | Broken focus traps/rings, non-semantic tags, missing ARIA *(ergonomic parity -> `uiux-audit`)* |
 | **Module 9** | Testability, Logging & Diagnostics | Critical-path test gaps, structured logs, `--json` health/diagnostics |
-| **Module 10** | Simplification & Pruning | Flattening god functions, deduplication, single-responsibility splits |
+| **Module 10** | Simplification & Intent-vs-Execution | Challenging execution methods against `PRODUCT.md` intent for simpler/more robust designs, flattening god functions, deduplication |
 | **Module 11** | Architecture & Robustness | Structural bottlenecks, fault isolation, standalone/shared extraction |
 | **Module 12** | Automation & Agent Readiness | Headless core decoupling, `--json` CLI, URI/API/MCP entrypoints |
 | **Module 13** | OSS/Software Reuse & Ecosystem | Library/app adoption, `SharedLibraries`, Build vs. Adopt vs. Bridge vs. Composable/Hybrid cherry-picking |

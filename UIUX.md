@@ -9,7 +9,7 @@ When invoked on any repository (e.g., *"Run `UIUX.md` against this repo"* or *"R
 1. **Detect Target Platform First:** Inspect build configs, source files, and UI frameworks to identify native platform idioms (desktop window/tray/panel, mobile screen/FAB/bottom sheet, web app/drawer/dialog, or host-extension surfaces). Map every agnostic primitive below to its idiomatic target equivalent without importing alien patterns.
 2. **Pre-Audit Waiver & Decision Scan (Respect Recorded Choices):** Run `grep -A 1 "^### \[" docs/` and inspect `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` first. Honor existing `[TRAP]` UI invariants and previously recorded `[DECISION]` waivers (`N/A — Conflicting`, `N/A — Cumbersome`) so repeat audits never re-propose already-waived chrome unless live code drifted.
 3. **Audit Live Code, Not Just Docs:** Inspect actual layouts, stylesheets, tokens, and event handlers—never trust `README.md` or specs without source verification.
-4. **Apply the 3-Gate Feasibility Test Before Recommending:** Ensure parity upgrades reduce friction rather than adding redundant chrome.
+4. **Apply the 3-Gate Feasibility Test & Intent-vs-Surface Check Before Recommending:** Separate the user's underlying intention (`docs/PRODUCT.md`) from the current UI chrome—check whether a simpler, lower-friction interaction or surface achieves the exact same intent with fewer moving parts, and ensure every parity upgrade reduces friction rather than adding redundant chrome.
 
 ### 1.1 Five-State Verdict Taxonomy
 

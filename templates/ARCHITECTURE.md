@@ -1,5 +1,5 @@
 # System Architecture & Visual Flows (`ARCHITECTURE.md`)
-> **1-Line Summary:** Single living visual map of how the app works, why we chose each tool, canonical implementation code anchors, color-coded feature/subsystem flowcharts, and safe extension recipes. *(Build and test commands live in root `AGENTS.md`.)*
+> **1-Line Summary:** **Execution Method (How — Replaceable):** Single living visual map of how the app currently fulfills `docs/PRODUCT.md` intent, why we chose each tool, canonical implementation code anchors, color-coded feature/subsystem flowcharts, and safe extension recipes. *(Bridged from intent via `docs/DECISIONS_AND_TRAPS.md`; build and test commands live in root `AGENTS.md`.)*
 
 ## 1. High-Level Visual System Map
 * **Plain-English Overview:** [2–3 simple sentences explaining how the user interface, core logic, and storage connect from start to finish.]

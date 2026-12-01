@@ -1,5 +1,5 @@
 # Product Intent & Feature Map (`PRODUCT.md`)
-> **1-Line Summary:** Permanent source of truth for what the app must do and feel like, linking every active feature to its architecture flow, trap guards, and verification test. *(Implementation code anchors live in `docs/ARCHITECTURE.md`.)*
+> **1-Line Summary:** **Intention (What & Why — Invariant):** Permanent source of truth for what the app must do and feel like (decoupled from any specific implementation method), linking every active feature to its architecture flow, trap guards, and verification test. *(Bridged via `docs/DECISIONS_AND_TRAPS.md`; execution method and code anchors live in `docs/ARCHITECTURE.md`.)*
 
 ## 1. Core Vision & User Experience Intent
 * **What This App Does (Plain English):** [1–2 sentences]

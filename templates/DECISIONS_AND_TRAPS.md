@@ -1,5 +1,5 @@
 # Architectural Decisions, Waivers & Landmines (`DECISIONS_AND_TRAPS.md`)
-> **1-Line Summary:** Records architectural pivots, intentional audit/UI waivers, who made each choice, and critical engineering traps never to touch. *(Keep 1-line `[TRAP: <Slug>]` pointers in root `AGENTS.md` and implementation anchors in `docs/ARCHITECTURE.md`.)*
+> **1-Line Summary:** **Bridge (`PRODUCT.md` → `ARCHITECTURE.md`):** Records architectural pivots, rejected execution methods, intentional audit/UI waivers, who made each choice, and critical engineering traps discovered while turning product intent into working architecture. *(Keep 1-line `[TRAP: <Slug>]` pointers in root `AGENTS.md` and implementation anchors in `docs/ARCHITECTURE.md`.)*
 
 ## 1. Architectural Decisions, Pivots & Audit Waivers
 
