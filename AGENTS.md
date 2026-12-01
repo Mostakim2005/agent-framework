@@ -56,3 +56,4 @@ Before **every** `git commit`:
 
 ## 8. Live User Preferences (Auto-Captured)
 *(All preferences up to 2026-12-01 have been consolidated into Sections 1–7. Append newly discovered preferences below.)*
+- [PREF: Serena-MCP-First | 2026-12-01 | Workflow] When Serena MCP is available in the session, prefer Serena's symbolic LSP tools (`activate_project`, `get_symbols_overview`, `find_symbol`, `find_referencing_symbols`, `replace_symbol_body`, `rename_symbol`) over reading full source files or raw `grep` on medium/large codebases to save tokens and improve structural accuracy.
