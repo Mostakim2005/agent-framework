@@ -5,6 +5,10 @@ SECTION8_REVIEW.md
 .ci-logs/
 .ci-report/
 
+# Python bytecode
+__pycache__/
+*.py[cod]
+
 # OS / Editor artifacts
 .DS_Store
 Thumbs.db
