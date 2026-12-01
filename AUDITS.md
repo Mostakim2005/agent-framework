@@ -189,13 +189,13 @@ Ensure core capabilities can be driven by scripts and AI agents without GUI clic
 * **Scriptable Entry Points:** Audit or spec CLI flags with deterministic exit codes, `--json` output, URI schemes, loopback HTTP/IPC endpoints, or MCP tools (syncing ports/CLIs in `ecosystem-registry.json`).
 * **Idempotency & Guardrails:** Support `--dry-run`/preview modes, strict input validation, idempotent re-runs, and confirmation flags for destructive actions.
 
-## Module 13: External Leverage, OSS Reuse & Dedicated App Ecosystem
+## Module 13: External Leverage, OSS/Software Reuse & Dedicated App Ecosystem
 
-Prevent reinventing the wheel by checking external open-source and local shared assets first.
+Prevent reinventing the wheel by checking external open-source, source-available, personal-use-allowed, or proprietary software and local shared assets first.
 
-* **Battle-Tested Libraries & Shared Assets:** Recommend maintained, license-compatible OSS libraries (and check `%LOCALAPPDATA%\SharedLibraries` / `THIRD_PARTY_NOTICES.md` impact) to replace fragile hand-rolled parsers, editors, virtual lists, or crypto.
-* **Feature Harvesting:** Identify comparable OSS plugins/apps whose proven patterns, algorithms, or workflows can be adapted or forked.
-* **Build vs. Adopt vs. Bridge:** Candidly recommend whether to **Replace** a weak custom module with a dedicated OSS app, **Bridge** to it via CLI/URI/API/MCP, or **Merge** overlapping local tools.
+* **Battle-Tested Libraries & Shared Assets:** Recommend maintained, license/terms-compatible libraries or tools (and check `%LOCALAPPDATA%\SharedLibraries` / `THIRD_PARTY_NOTICES.md` impact) to replace fragile hand-rolled parsers, editors, virtual lists, or crypto.
+* **Feature Harvesting & Composable / Hybrid Reuse (Not All-or-Nothing):** Identify comparable plugins, forks, or apps whose proven modules, patterns, algorithms, or workflows can be adapted or forked. Never force a binary all-or-nothing choice between Fork A, Fork B, or custom code—when candidates each excel at different parts, evaluate **cherry-picking and combining compatible parts** across multiple options alongside custom-written code wherever bespoke logic is cleaner or better suited (verifying license and architectural compatibility).
+* **Build vs. Adopt vs. Bridge vs. Hybrid:** Candidly recommend whether to **Replace** a weak custom module with a dedicated app/library, **Bridge** to it via CLI/URI/API/MCP, **Merge** overlapping local tools, or **Compose** a hybrid of cherry-picked external parts + targeted custom code.
 
 ## Module 14: Lateral Features, QoL Upgrades & Ecosystem Ripple
 

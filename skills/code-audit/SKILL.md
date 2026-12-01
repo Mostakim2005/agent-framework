@@ -28,7 +28,7 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
 | **Module 10** | Simplification & Pruning | Flattening god functions, deduplication, single-responsibility splits |
 | **Module 11** | Architecture & Robustness | Structural bottlenecks, fault isolation, standalone/shared extraction |
 | **Module 12** | Automation & Agent Readiness | Headless core decoupling, `--json` CLI, URI/API/MCP entrypoints |
-| **Module 13** | OSS Reuse & External Ecosystem | Library adoption, `SharedLibraries`, Build vs. Adopt vs. Bridge |
+| **Module 13** | OSS/Software Reuse & Ecosystem | Library/app adoption, `SharedLibraries`, Build vs. Adopt vs. Bridge vs. Composable/Hybrid cherry-picking |
 | **Module 14** | Lateral Features & Ecosystem | Companion features, QoL upgrades, full Ecosystem Ripple checks |
 | **Module 15** | Agent Handoff & Closure Loop | Deduplication, unified `Phase 1–4` execution plan, verification & doc closure |
 
