@@ -22,10 +22,11 @@ Guides Path B planning, architectural decisions (`PRODUCT.md` → `DECISIONS_AND
    - **Either/Or (Mutually Exclusive):** Explicitly state when choosing one option invalidates the others, enforce **single-select**, and **auto-hide any Hybrid option** when mixing is technically incompatible.
    - **Composable / Multi-Select:** When parts from multiple options can be combined (e.g., Fork A + Fork B + targeted custom code), explicitly enable **multi-select** and surface a **Hybrid / Cherry-Pick** path.
 3. **Free-Text Always Welcome:** Always allow (and briefly remind the user in 1 line) that they can combine selected options with custom text feedback — or skip selecting any option and type their own direction in **"Other"** (native) or directly in chat.
-4. **Multi-Round Edge-Case Grilling (`/grill-me` Loop):**
-   - Start with the highest-leverage decisions (intent, execution method, reuse/hybrid choices).
-   - After the user answers, inspect for newly uncovered edge cases, conflicts, or trade-offs. Run focused follow-up rounds covering *only* unresolved blockers, and stop the instant the plan is unambiguous.
-   - Never ask trivial yes/no questions that can be answered by safe engineering defaults.
+4. **Ongoing Dynamic Branching Loop (`/grill-me` State Machine):**
+   - **Round 1 (Core Intent, Execution Method & Reuse):** Challenge the execution method against `docs/PRODUCT.md` intent and evaluate composable OSS/software reuse or hybrid combinations.
+   - **Dynamic Follow-Up Rounds (2, 3, ...):** After every user reply (including custom free-text notes), check whether the chosen path **unlocked new downstream decisions** (e.g., picking a hybrid fork mix raises a license-isolation or API-bridge question, or a UI choice raises an edge-case state question). If yes, immediately run a focused follow-up round covering **only** those newly unlocked branches — updating the `generative_ui` preview whenever UI choices evolve.
+   - **Convergence & Anti-Fatigue Guard:** Start every follow-up round with a 1-line tracker (`Locked so far: [...] | Still open: [...]`). Stop automatically the instant no meaningful ambiguities remain, and offer a **"Looks good — proceed with safe defaults for the rest"** escape hatch once core decisions are settled. Never ask trivial yes/no questions that safe engineering defaults already answer.
+   - **Handoff:** Once converged, record the finalized choices and rejected paths in `docs/DECISIONS_AND_TRAPS.md` → `docs/ARCHITECTURE.md` → code.
 
 ---
 
@@ -33,11 +34,13 @@ Guides Path B planning, architectural decisions (`PRODUCT.md` → `DECISIONS_AND
 
 Use this mode whenever the harness provides native interactive questioning (`ask_question`) and/or inline HTML rendering (`generative_ui`).
 
-### 1. Live Visual Previews (`generative_ui`) — Automatic for UI/UX & Layout Choices
+### 1. Live Visual Previews (`generative_ui` + Offline `SharedLibraries`) — Automatic for UI/UX Choices
 Whenever a decision involves **UI/UX, layout, theme, visual hierarchy, or interactive flow**, render a compact live preview **above** the `ask_question` prompt so the user sees and interacts with the options before deciding:
 - **Inline Widget (`<= 450px` tall):** Write a self-contained HTML artifact (`UserFacing: true`, `RequestFeedback: false`) using Antigravity's allowlisted Tailwind script (`https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js`), flush transparent body (`bg-transparent text-[var(--foreground)] p-0 m-0`), and semantic Light/Dark tokens (`--card`, `--card-border`, `--foreground`, `--muted-foreground`, `--primary`), then embed via `<agent-embed src="file:///<artifact_path>/widget.html"></agent-embed>`.
 - **Standalone Artifact (`> 450px` tall):** Omit `<agent-embed>` and link the side-pane artifact when full-page space is needed.
-- **Heavy / External JS Libraries (e.g., Three.js):** `generative_ui` blocks external CDNs by CSP. Use vanilla inline JS/SVG/Canvas inside `generative_ui` by default; only inline from `%LOCALAPPDATA%\SharedLibraries` or fall back to a standalone `preview/*.html` file if an external library like Three.js is genuinely required.
+- **Offline Library Inlining (Bypass CDN CSP Blocks):** `generative_ui` blocks external CDNs and `file://` `<script src>` tags. Whenever a preview benefits from reactivity, charts, SVG graphs, or Markdown rendering, **inline** the minified bundle directly from `%LOCALAPPDATA%\SharedLibraries` (`libraries.json`) inside `<script>...</script>`:
+  - *Small / inline-ready:* `alpinejs\alpine.min.js` (~44 KB), `marked\marked.min.js` (~39 KB), `vue\vue.global.prod.js` (~154 KB), `chartjs`, `lucide\lucide.min.js`, `d3\d3.min.js` (~273 KB).
+  - *Heavy / standalone-preferred:* `threejs\three.module.min.js` (~675 KB) or `mermaid` — prefer standalone `preview/*.html` (or local vendor copy) rather than bloating an inline chat widget.
 - Remember: `generative_ui` is a sandboxed preview (it does not submit form state back to the agent) — always pair it with `ask_question` below to capture the user's structured decision.
 
 ### 2. Structured Questions (`ask_question`)
