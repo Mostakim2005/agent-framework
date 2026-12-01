@@ -16,6 +16,7 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
 
 1. **Classify Repository Mode (Never Guess on No-Remote Repos):**
    - Run `GIT_TERMINAL_PROMPT=0 git remote -v`.
+   - Copy `%USERPROFILE%\.agent-templates\templates\validate-repo.py` -> `scripts/validate-repo.py` (shared UTF-8/doc/anchor validator used by both `ci.yml` and `local-ci.ps1`).
    - **GitHub-Backed (`https://github.com/Mostakim2005/<repo>` present):** Use `.github/workflows/ci.yml` from `%USERPROFILE%\.agent-templates\templates\ci.yml`. Naming: `kebab-case` on GitHub, `Title Case` with spaces locally, or exact upstream casing for forks (`DeepTutor`, `GaussBoard`).
    - **Top-Secret Local-Only (No Remote):** Confirm with the user if unsure; **NEVER** create a GitHub repo, add a remote, or push externally. Copy `%USERPROFILE%\.agent-templates\templates\local-ci.ps1` to repo root instead of `.github/workflows/`.
 

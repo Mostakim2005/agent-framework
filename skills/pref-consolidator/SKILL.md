@@ -2,7 +2,7 @@
 name: pref-consolidator
 description: >-
   Extracts, deduplicates, and consolidates Section 8 live user preferences (- [PREF: ...]) across
-  master AGENTS.md and all 7 agent harnesses using extract-prefs.ps1, folds universal rules cleanly
+  master AGENTS.md and all 7 agent harnesses using sync-all.ps1 -Extract, folds universal rules cleanly
   into Sections 1-7 without duplicating clauses, and syncs all harnesses, skills, and GitHub via
   sync-all.ps1. Use when the user asks to extract preferences, review or consolidate Section 8,
   promote rules to global AGENTS.md, or sync agent harnesses.
@@ -16,7 +16,7 @@ Manages cross-harness preference rescue, deduplication, consolidation into maste
 
 1. **Extract & Inspect Current Harness State:**
    - Run the non-interactive extractor:
-     `powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.agent-templates\extract-prefs.ps1"`
+     `powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.agent-templates\sync-all.ps1" -Extract`
    - Read `%USERPROFILE%\.agent-templates\SECTION8_REVIEW.md` (gitignored) to inspect link health across all 7 harnesses (`Antigravity`, `DeepSeekHarness`, `OpenCode`, `CommandCode`, `ClaudeCode`, `Codex`, `Freebuff`) and review every unique `- [PREF: Slug | YYYY-MM-DD | Category]` entry.
 
 2. **Route by Semantic Scope:**

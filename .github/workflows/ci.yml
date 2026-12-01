@@ -41,12 +41,12 @@ jobs:
 
           required = [
               "AGENTS.md",
+              "WORKFLOW_REF.md",
               "AUDITS.md",
               "UIUX.md",
               "LICENSE",
               ".gitignore",
               "sync-all.ps1",
-              "extract-prefs.ps1",
               "run-sync.bat",
               "run-extract.bat",
               "templates/PRODUCT.md",
@@ -55,6 +55,7 @@ jobs:
               "templates/PROJECT_AGENTS.md",
               "templates/ci.yml",
               "templates/local-ci.ps1",
+              "templates/validate-repo.py",
               "skills/code-audit/SKILL.md",
               "skills/uiux-audit/SKILL.md",
               "skills/repo-bootstrap/SKILL.md",
@@ -163,10 +164,10 @@ jobs:
 
           agents_text = (root / "AGENTS.md").read_text(encoding="utf-8")
           for ref_file in [
+              "WORKFLOW_REF.md",
               "AUDITS.md",
               "UIUX.md",
               "sync-all.ps1",
-              "extract-prefs.ps1",
               "run-sync.bat",
               "run-extract.bat",
               "templates/PRODUCT.md",
@@ -174,6 +175,7 @@ jobs:
               "templates/DECISIONS_AND_TRAPS.md",
               "templates/local-ci.ps1",
               "templates/ci.yml",
+              "templates/validate-repo.py",
               "skills/code-audit/SKILL.md",
               "skills/uiux-audit/SKILL.md",
               "skills/repo-bootstrap/SKILL.md",
@@ -218,7 +220,7 @@ jobs:
             Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
             Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force
           }
-          $results = @('./sync-all.ps1', './extract-prefs.ps1', './templates/local-ci.ps1') | Invoke-ScriptAnalyzer -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseSingularNouns, PSUseBOMForUnicodeEncodedFile
+          $results = @('./sync-all.ps1', './templates/local-ci.ps1') | Invoke-ScriptAnalyzer -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseSingularNouns, PSUseBOMForUnicodeEncodedFile
           if ($results) {
             $formatted = ($results | Format-Table -AutoSize | Out-String)
             $formatted | Set-Content -Path .ci-logs/02-lint-powershell.log -Encoding UTF8

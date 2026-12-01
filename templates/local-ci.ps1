@@ -16,7 +16,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $env:GIT_TERMINAL_PROMPT = '0'
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-$utf8Strict = New-Object System.Text.UTF8Encoding($false, $true)
 
 $repoRoot = (Get-Location).Path
 $folderName = Split-Path -Leaf $repoRoot
@@ -72,181 +71,35 @@ function Invoke-GitCapture {
 function Test-RepoStructureAndDocParity {
     param([string]$RootPath)
 
-    $errors = New-Object System.Collections.Generic.List[string]
-    $warnings = New-Object System.Collections.Generic.List[string]
-
-    $trackedRaw = Invoke-GitCapture @('ls-files')
-    $trackedFiles = if ($trackedRaw) { $trackedRaw -split "`r?`n" } else { @() }
-
-    $disposableRx = [regex]::new(' - (Local )?CI Failure Report| - (Code|Security|UIUX) Audit', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    $textExts = @('.json', '.md', '.yml', '.yaml', '.ps1', '.toml')
-
-    foreach ($rel in $trackedFiles) {
-        if (-not $rel) { continue }
-        $fullPath = Join-Path $RootPath $rel
-        if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) { continue }
-        $ext = [System.IO.Path]::GetExtension($fullPath).ToLowerInvariant()
-        $leaf = [System.IO.Path]::GetFileName($fullPath)
-
-        if ($rel.StartsWith('.ci-logs/') -or $rel.StartsWith('.ci-report/') -or ($ext -eq '.md' -and $disposableRx.IsMatch($leaf))) {
-            $errors.Add("Disposable report or CI artifact committed to git: $rel")
-        }
-        if (($rel.StartsWith('docs/') -or $rel.StartsWith('docs\')) -and ($ext -eq '.html' -or $ext -eq '.htm')) {
-            $errors.Add("HTML file inside docs/ (move visual previews to preview/): $rel")
-        }
-        if ($textExts -contains $ext) {
-            $bytes = [System.IO.File]::ReadAllBytes($fullPath)
-            if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
-                $errors.Add("UTF-8 BOM detected (must be UTF-8 without BOM): $rel")
-            }
-            try {
-                $decoded = $utf8Strict.GetString($bytes)
-            } catch {
-                $errors.Add("Invalid UTF-8 encoding in ${rel}: $($_.Exception.Message)")
-                continue
-            }
-            if ($ext -eq '.json' -and $decoded.Trim().Length -gt 0) {
-                try {
-                    $null = $decoded | ConvertFrom-Json -ErrorAction Stop
-                } catch {
-                    $errors.Add("Invalid JSON in ${rel}: $($_.Exception.Message)")
-                }
-            }
+    $validator = Join-Path $RootPath 'scripts\validate-repo.py'
+    if (-not (Test-Path -LiteralPath $validator -PathType Leaf)) {
+        return [pscustomobject]@{
+            Passed = $false
+            Output = '[ERROR] Missing scripts/validate-repo.py (copy from %USERPROFILE%\.agent-templates\templates\validate-repo.py).'
         }
     }
 
-    $headerRx = [regex]::new('^### \[(FEATURE|WISHLIST|SUBSYSTEM|FLOW|DECISION|TRAP): ([^\]]+)\] \| Aliases: .+\S')
-    $refRx = [regex]::new('\[(FEATURE|WISHLIST|SUBSYSTEM|FLOW|DECISION|TRAP): ([^\]]+)\]')
-    $colonAnchorRx = [regex]::new('`([^`\r\n]+?\.[A-Za-z0-9_+-]+)\s*::\s*([A-Za-z_][A-Za-z0-9_.:$]*)`|`([^`\r\n]+?\.[A-Za-z0-9_+-]+)`\s*::\s*`([A-Za-z_][A-Za-z0-9_.:$]*)`')
-    $legacyBulletRx = [regex]::new('^\s*[-*]\s+`([^`\r\n]+?\.[A-Za-z0-9_+-]+)`\s*->\s*(.+)$')
-    $backtickIdentRx = [regex]::new('`([A-Za-z_][A-Za-z0-9_.:$]*)`')
-
-    $definedIds = @{}
-    $docsDir = Join-Path $RootPath 'docs'
-    $docFiles = @()
-    if (Test-Path -LiteralPath $docsDir -PathType Container) {
-        $docFiles = @(Get-ChildItem -LiteralPath $docsDir -Filter '*.md' -Recurse -File | Sort-Object FullName)
-    }
-
-    foreach ($doc in $docFiles) {
-        $rel = $doc.FullName.Substring($RootPath.Length).TrimStart('\', '/') -replace '\\', '/'
-        $lines = [System.IO.File]::ReadAllLines($doc.FullName, [System.Text.Encoding]::UTF8)
-        $inFence = $false
-        for ($i = 0; $i -lt $lines.Count; $i++) {
-            $line = $lines[$i]
-            if ($line.TrimStart().StartsWith('```')) {
-                $inFence = -not $inFence
-                continue
-            }
-            if ($inFence) { continue }
-            if ($line.StartsWith('### [')) {
-                $hm = $headerRx.Match($line)
-                if (-not $hm.Success) {
-                    $errors.Add("${rel}:$($i + 1) invalid doc header format: $line")
-                } else {
-                    $tagId = "$($hm.Groups[1].Value): $($hm.Groups[2].Value)"
-                    if ($definedIds.ContainsKey($tagId)) {
-                        $errors.Add("${rel}:$($i + 1) duplicate [$tagId] (already in $($definedIds[$tagId]))")
-                    } else {
-                        $definedIds[$tagId] = "${rel}:$($i + 1)"
-                    }
-                }
-                $nextLine = if (($i + 1) -lt $lines.Count) { $lines[$i + 1] } else { '' }
-                if (-not $nextLine.StartsWith('> **1-Line Summary:**')) {
-                    $errors.Add("${rel}:$($i + 2) missing immediate '> **1-Line Summary:**' after header")
-                }
-            }
+    $pythonCmd = Get-Command python3 -ErrorAction SilentlyContinue
+    if (-not $pythonCmd) { $pythonCmd = Get-Command python -ErrorAction SilentlyContinue }
+    if (-not $pythonCmd) {
+        return [pscustomobject]@{
+            Passed = $false
+            Output = '[ERROR] Python 3 not found on PATH; install Python 3 to run scripts/validate-repo.py.'
         }
     }
 
-    $scanTargets = New-Object System.Collections.Generic.List[System.IO.FileInfo]
-    foreach ($df in $docFiles) { $scanTargets.Add($df) }
-    $agentsRootFile = Join-Path $RootPath 'AGENTS.md'
-    if (Test-Path -LiteralPath $agentsRootFile -PathType Leaf) {
-        $scanTargets.Add((Get-Item -LiteralPath $agentsRootFile))
+    $prevEAP = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $out = & $pythonCmd.Source $validator 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEAP
     }
-
-    $fileCache = @{}
-    $placeholderPrefixes = @('src/path/', 'path/to/', 'tests/feature.test.', 'fileA', 'fileB')
-
-    foreach ($md in $scanTargets) {
-        $rel = $md.FullName.Substring($RootPath.Length).TrimStart('\', '/') -replace '\\', '/'
-        $lines = [System.IO.File]::ReadAllLines($md.FullName, [System.Text.Encoding]::UTF8)
-        $inFence = $false
-        for ($i = 0; $i -lt $lines.Count; $i++) {
-            $line = $lines[$i]
-            if ($line.TrimStart().StartsWith('```')) {
-                $inFence = -not $inFence
-                continue
-            }
-            if ($inFence) { continue }
-
-            if ((Test-Path -LiteralPath $docsDir -PathType Container) -and (-not $line.StartsWith('### ['))) {
-                foreach ($rm in $refRx.Matches($line)) {
-                    $slug = $rm.Groups[2].Value
-                    $tagId = "$($rm.Groups[1].Value): $slug"
-                    if (($slug -eq 'Slug') -or ($slug -match '<') -or ($slug.StartsWith('Descriptive-') -and (-not $definedIds.ContainsKey($tagId)))) { continue }
-                    if (-not $definedIds.ContainsKey($tagId)) {
-                        $errors.Add("${rel}:$($i + 1) broken cross-link [$tagId] (not defined in docs/)")
-                    }
-                }
-            }
-
-            if ($line -match '^\s*[-*]\s+\*\*Verified By:\*\*\s*(.*)$') {
-                if (-not $Matches[1].Trim()) {
-                    $errors.Add("${rel}:$($i + 1) empty 'Verified By:' field")
-                }
-            }
-
-            $anchorsToCheck = New-Object System.Collections.Generic.List[object]
-            foreach ($cm in $colonAnchorRx.Matches($line)) {
-                $tPath = if ($cm.Groups[1].Success) { $cm.Groups[1].Value } else { $cm.Groups[3].Value }
-                $tSym = if ($cm.Groups[2].Success) { $cm.Groups[2].Value } else { $cm.Groups[4].Value }
-                $anchorsToCheck.Add([pscustomobject]@{ Path = $tPath; Symbol = $tSym })
-            }
-            $lm = $legacyBulletRx.Match($line)
-            if ($lm.Success) {
-                $tPath = $lm.Groups[1].Value
-                foreach ($sm in $backtickIdentRx.Matches($lm.Groups[2].Value)) {
-                    $anchorsToCheck.Add([pscustomobject]@{ Path = $tPath; Symbol = $sm.Groups[1].Value })
-                }
-            }
-
-            foreach ($anc in $anchorsToCheck) {
-                $norm = ($anc.Path.Trim() -replace '\\', '/')
-                $isPlaceholder = $false
-                foreach ($pfx in $placeholderPrefixes) {
-                    if ($norm.StartsWith($pfx)) { $isPlaceholder = $true; break }
-                }
-                if ($isPlaceholder -or ($norm -match '[<>\[\]*%$]')) { continue }
-
-                $targetFull = Join-Path $RootPath ($norm -replace '/', '\')
-                if (-not (Test-Path -LiteralPath $targetFull -PathType Leaf)) {
-                    $errors.Add("${rel}:$($i + 1) anchor file not found: $norm")
-                    continue
-                }
-                if (-not $fileCache.ContainsKey($norm)) {
-                    $fileCache[$norm] = [System.IO.File]::ReadAllText($targetFull, [System.Text.Encoding]::UTF8)
-                }
-                $targetBody = $fileCache[$norm]
-                $parts = ($anc.Symbol.Trim() -split '(?:\.|::)+') | Where-Object { $_ -ne '' }
-                foreach ($part in $parts) {
-                    if (-not $targetBody.Contains($part)) {
-                        $errors.Add("${rel}:$($i + 1) anchor symbol '$part' (from '$($anc.Symbol)') not found in $norm")
-                    }
-                }
-            }
-        }
+    return [pscustomobject]@{
+        Passed = ($code -eq 0)
+        Output = ($out -join "`n").Trim()
     }
-
-    $logLines = New-Object System.Collections.Generic.List[string]
-    foreach ($w in $warnings) { $logLines.Add($w) }
-    if ($errors.Count -gt 0) {
-        foreach ($e in $errors) { $logLines.Add("[ERROR] $e") }
-        return [pscustomobject]@{ Passed = $false; Output = ($logLines -join "`n") }
-    }
-    $logLines.Add("Structure, UTF-8, cross-link ($($definedIds.Count) doc node(s)), and code/test anchor checks passed.")
-    return [pscustomobject]@{ Passed = $true; Output = ($logLines -join "`n") }
 }
 
 # Safety guard: warn if a GitHub remote is configured (those repos should use GitHub-First CI)

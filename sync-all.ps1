@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Symlink-first synchronization for master AGENTS.md and companion skills across AI agent harnesses with Section 8 rescue and safe Git push.
+  Symlink/HardLink synchronization and Section 8 preference extraction across all AI agent harnesses.
 
 .DESCRIPTION
-  Links (or copies as fallback when run without Admin/Developer Mode) master AGENTS.md to:
+  Links master AGENTS.md (SymbolicLink -> HardLink -> copy fallback) to all 7 harnesses:
   1. Antigravity       : %USERPROFILE%\.gemini\AGENTS.md
   2. DeepSeek Harness  : %USERPROFILE%\.dsh\AGENTS.md
   3. OpenCode          : %USERPROFILE%\.config\opencode\AGENTS.md
@@ -13,17 +13,17 @@
   7. Freebuff          : %USERPROFILE%\.AGENTS.md
 
   Also links (via NTFS Directory Junctions, with folder-copy fallback) every skill in
-  %USERPROFILE%\.agent-templates\skills\* into:
-  1. Antigravity       : %USERPROFILE%\.gemini\config\skills\<skill>
-  2. Claude Code       : %USERPROFILE%\.claude\skills\<skill>
-  3. Codex             : %USERPROFILE%\.codex\skills\<skill>
-  4. OpenCode          : %USERPROFILE%\.config\opencode\skills\<skill>
-  5. Universal Agents  : %USERPROFILE%\.agents\skills\<skill>
+  %USERPROFILE%\.agent-templates\skills\* into all 5 skill directories.
+
+  Pass -Extract to generate SECTION8_REVIEW.md (harness link status + unique Section 8 prefs)
+  without modifying links or pushing to GitHub.
 #>
 [CmdletBinding()]
 param(
     [string]$TemplatesDir,
     [string]$CommitMessage,
+    [string]$OutputFile,
+    [switch]$Extract,
     [switch]$NoGitPush,
     [switch]$CopyOnly
 )
@@ -67,18 +67,41 @@ function Get-TextHash([string]$Path) {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
 }
 
-function Test-PointsToMaster([string]$Path, [string]$MasterFullPath) {
-    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+function Get-MasterLinkKind([string]$Path, [string]$MasterFullPath) {
+    if (-not (Test-Path -LiteralPath $Path)) { return 'Missing' }
     $item = Get-Item -LiteralPath $Path -Force
-    if ($item.LinkType -ne 'SymbolicLink') { return $false }
-    $targets = @($item.Target)
-    if ($targets.Count -eq 0 -or -not $targets[0]) { return $false }
-    try {
-        $resolvedTarget = (Resolve-Path -LiteralPath $targets[0] -ErrorAction Stop).Path
-        return ($resolvedTarget -ieq $MasterFullPath)
-    } catch {
-        return $false
+    if ($item.LinkType -eq 'SymbolicLink') {
+        $targets = @($item.Target)
+        if ($targets.Count -gt 0 -and $targets[0]) {
+            try {
+                if ((Resolve-Path -LiteralPath $targets[0] -ErrorAction Stop).Path -ieq $MasterFullPath) {
+                    return 'SymbolicLink'
+                }
+            } catch {
+                return 'BrokenSymlink'
+            }
+        }
+        return 'OtherSymlink'
     }
+    if ($item.LinkType -eq 'HardLink') {
+        foreach ($t in @($item.Target)) {
+            if (-not $t) { continue }
+            try {
+                if ((Resolve-Path -LiteralPath $t -ErrorAction Stop).Path -ieq $MasterFullPath) {
+                    return 'HardLink'
+                }
+            } catch {
+                continue
+            }
+        }
+        return 'OtherHardLink'
+    }
+    return 'DetachedCopy'
+}
+
+function Test-PointsToMaster([string]$Path, [string]$MasterFullPath) {
+    $kind = Get-MasterLinkKind -Path $Path -MasterFullPath $MasterFullPath
+    return ($kind -eq 'SymbolicLink' -or $kind -eq 'HardLink')
 }
 
 function Test-DirPointsToSource([string]$DestDir, [string]$SourceFullPath) {
@@ -142,6 +165,82 @@ function Get-Section8Pref([string]$Path) {
     return $prefs
 }
 
+function Invoke-ExtractSection8([string]$MasterFullPath, [string]$OutPath) {
+    $targets = [ordered]@{ 'Master' = $MasterFullPath }
+    foreach ($entry in $harnesses.GetEnumerator()) {
+        $targets[$entry.Key] = $entry.Value
+    }
+
+    $prefSources = [ordered]@{}
+    $statusRows = New-Object System.Collections.Generic.List[string]
+
+    foreach ($entry in $targets.GetEnumerator()) {
+        $name = $entry.Key
+        $path = $entry.Value
+        $status = if ($name -eq 'Master') {
+            'Master'
+        } else {
+            switch (Get-MasterLinkKind -Path $path -MasterFullPath $MasterFullPath) {
+                'SymbolicLink'  { 'Symlinked to Master' }
+                'HardLink'      { 'HardLinked to Master' }
+                'BrokenSymlink' { 'Broken Symlink' }
+                'OtherSymlink'  { 'Symlink (Other Target)' }
+                'OtherHardLink' { 'HardLink (Other Target)' }
+                'Missing'       { 'Missing' }
+                default         { 'Detached Copy' }
+            }
+        }
+        $prefs = Get-Section8Pref $path
+        $statusRows.Add("| $name | $status | $($prefs.Count) |")
+
+        foreach ($pref in $prefs) {
+            if (-not $prefSources.Contains($pref)) {
+                $prefSources[$pref] = New-Object System.Collections.Generic.List[string]
+            }
+            if (-not $prefSources[$pref].Contains($name)) {
+                $prefSources[$pref].Add($name)
+            }
+        }
+    }
+
+    $timestamp = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.AppendLine('# Section 8 Preference Extraction Report')
+    [void]$sb.AppendLine("Generated: $timestamp")
+    [void]$sb.AppendLine('')
+    [void]$sb.AppendLine('## Harness Link Status')
+    [void]$sb.AppendLine('| Harness | Status | Section 8 Entries |')
+    [void]$sb.AppendLine('| --- | --- | --- |')
+    foreach ($row in $statusRows) {
+        [void]$sb.AppendLine($row)
+    }
+    [void]$sb.AppendLine('')
+    [void]$sb.AppendLine("## Unique Section 8 Preferences ($($prefSources.Count))")
+
+    if ($prefSources.Count -eq 0) {
+        [void]$sb.AppendLine('*(No Section 8 preferences found across Master or any harness.)*')
+    } else {
+        foreach ($kv in $prefSources.GetEnumerator()) {
+            $sources = ($kv.Value -join ', ')
+            $flag = if (-not $kv.Value.Contains('Master')) { ' **[NOT IN MASTER YET]**' } else { '' }
+            [void]$sb.AppendLine("$($kv.Key) *(from: $sources)*$flag")
+        }
+    }
+
+    [void]$sb.AppendLine('')
+    [void]$sb.AppendLine('## Frontier LLM Consolidation Prompt')
+    [void]$sb.AppendLine('> Consolidate the unique Section 8 preferences above into Sections 1-7 of master `AGENTS.md` without duplicating existing rules, clear the consolidated bullets from Section 8, and run `run-sync.bat` to push to GitHub.')
+
+    [System.IO.File]::WriteAllText($OutPath, $sb.ToString(), $utf8NoBom)
+    Write-Host "[DONE] Extracted $($prefSources.Count) unique Section 8 preference(s) -> $OutPath" -ForegroundColor Green
+}
+
+if ($Extract) {
+    $resolvedOut = if ($OutputFile) { $OutputFile } else { Join-Path $TemplatesDir 'SECTION8_REVIEW.md' }
+    Invoke-ExtractSection8 -MasterFullPath $masterPath -OutPath $resolvedOut
+    exit 0
+}
+
 function Invoke-Git([string[]]$GitArgs) {
     $prevEAP = $ErrorActionPreference
     try {
@@ -174,7 +273,7 @@ function Get-AutoCommitMessage([string[]]$StatusLines, [int]$RescuedCount) {
 
         $scope = if ($norm -eq 'AGENTS.md') {
             'agents'
-        } elseif ($norm -eq 'AUDITS.md' -or $norm -eq 'UIUX.md') {
+        } elseif ($norm -eq 'AUDITS.md' -or $norm -eq 'UIUX.md' -or $norm -eq 'WORKFLOW_REF.md') {
             'audits'
         } elseif ($norm.StartsWith('skills/')) {
             'skills'
@@ -208,7 +307,7 @@ function Get-AutoCommitMessage([string[]]$StatusLines, [int]$RescuedCount) {
     return "chore($scopeTag): sync $preview$suffix"
 }
 
-# Step 1: Rescue any unique Section 8 preferences from detached/non-symlink harness copies
+# Step 1: Rescue any unique Section 8 preferences from detached/non-linked harness copies
 $masterPrefs = Get-Section8Pref $masterPath
 $rescuedPrefs = New-Object System.Collections.Generic.List[string]
 
@@ -235,9 +334,9 @@ if ($rescuedPrefs.Count -gt 0) {
 
 $masterContent = [System.IO.File]::ReadAllText($masterPath, [System.Text.Encoding]::UTF8)
 $masterHash = Get-TextHash $masterPath
-$symlinkFallbackHit = $false
+$copyFallbackHit = $false
 
-# Step 2: Ensure every harness AGENTS.md is symlinked to Master (or fall back cleanly to copy)
+# Step 2: Ensure every harness AGENTS.md is linked to Master (SymbolicLink -> HardLink -> copy fallback)
 foreach ($entry in $harnesses.GetEnumerator()) {
     $hName = $entry.Key
     $hPath = $entry.Value
@@ -246,22 +345,29 @@ foreach ($entry in $harnesses.GetEnumerator()) {
         New-Item -ItemType Directory -Path $hDir -Force | Out-Null
     }
 
-    if (-not $CopyOnly -and (Test-PointsToMaster $hPath $masterPath)) {
-        Write-Host "  = $hName AGENTS.md is symlinked to Master." -ForegroundColor Gray
+    $linkKind = Get-MasterLinkKind -Path $hPath -MasterFullPath $masterPath
+    if (-not $CopyOnly -and ($linkKind -eq 'SymbolicLink' -or $linkKind -eq 'HardLink')) {
+        Write-Host "  = $hName AGENTS.md is linked ($linkKind) to Master." -ForegroundColor Gray
         continue
     }
 
     if (-not $CopyOnly) {
-        try {
-            if (Test-Path -LiteralPath $hPath) {
-                Remove-Item -LiteralPath $hPath -Force
+        $linked = $false
+        foreach ($tryKind in @('SymbolicLink', 'HardLink')) {
+            try {
+                if (Test-Path -LiteralPath $hPath) {
+                    Remove-Item -LiteralPath $hPath -Force
+                }
+                New-Item -ItemType $tryKind -Path $hPath -Target $masterPath -Force | Out-Null
+                Write-Host "  -> Linked $hName AGENTS.md via $tryKind ($hPath -> Master)" -ForegroundColor Green
+                $linked = $true
+                break
+            } catch {
+                continue
             }
-            New-Item -ItemType SymbolicLink -Path $hPath -Target $masterPath -Force | Out-Null
-            Write-Host "  -> Linked $hName AGENTS.md ($hPath -> Master)" -ForegroundColor Green
-            continue
-        } catch {
-            $symlinkFallbackHit = $true
         }
+        if ($linked) { continue }
+        $copyFallbackHit = $true
     }
 
     $currentHash = Get-TextHash $hPath
@@ -273,8 +379,8 @@ foreach ($entry in $harnesses.GetEnumerator()) {
     }
 }
 
-if ($symlinkFallbackHit) {
-    Write-Host "[TIP] File symlink creation needs a one-time 'Run as Administrator' (or Windows Developer Mode). Used safe file copy instead." -ForegroundColor Yellow
+if ($copyFallbackHit) {
+    Write-Host '[TIP] SymbolicLink and HardLink both failed (cross-volume or permissions). Used safe file copy instead.' -ForegroundColor Yellow
 }
 
 # Step 2b: Sync companion skills into Antigravity + all skill-capable harnesses via NTFS Junctions (or safe copy)
