@@ -21,7 +21,7 @@
 
 ## 3. Repository Layout
 * `src/` — [1-line map of key source modules]
-* `scripts/validate-repo.py` — Shared UTF-8, doc header, cross-link, and `::` anchor validator
+* `scripts/` — Shared `validate-repo.py` and `report-ci-failure.py` CI helpers
 * `docs/` — `PRODUCT.md` (Intent) → `DECISIONS_AND_TRAPS.md` (Bridge) → `ARCHITECTURE.md` (Execution)
 
 ## 4. Critical Trap Pointers (1-Line Warnings Only)

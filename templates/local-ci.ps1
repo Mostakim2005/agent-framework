@@ -178,65 +178,30 @@ foreach ($stage in $stages) {
 }
 
 if ($failedStage) {
-    $branch = Invoke-GitCapture @('rev-parse', '--abbrev-ref', 'HEAD')
-    $sha = Invoke-GitCapture @('rev-parse', 'HEAD')
-    $shortSha = if ($sha.Length -ge 8) { $sha.Substring(0, 8) } else { $sha }
+    $reporter = Join-Path $repoRoot 'scripts\report-ci-failure.py'
+    $pythonCmd = Get-Command python3 -ErrorAction SilentlyContinue
+    if (-not $pythonCmd) { $pythonCmd = Get-Command python -ErrorAction SilentlyContinue }
 
-    $diffHeading = 'Uncommitted & Staged Changes (`git diff HEAD`)'
-    $diffStat = Invoke-GitCapture @('diff', 'HEAD', '--stat', '--no-color')
-    $diffPatch = Invoke-GitCapture @('diff', 'HEAD', '--no-color')
-    if (-not $diffStat) {
-        $diffHeading = 'Latest Commit (`git show HEAD`)'
-        $diffStat = Invoke-GitCapture @('show', '--stat', '--no-color', '--format=', 'HEAD')
-        $diffPatch = Invoke-GitCapture @('show', '--no-color', '--format=', 'HEAD')
+    $ciLogDir = Join-Path $repoRoot '.ci-logs'
+    if (-not (Test-Path -LiteralPath $ciLogDir)) {
+        New-Item -ItemType Directory -Path $ciLogDir -Force | Out-Null
     }
-    if ($diffPatch.Length -gt 12000) {
-        $diffPatch = $diffPatch.Substring(0, 12000) + "`n... [diff truncated] ..."
+    $resultsJson = Join-Path $ciLogDir 'local-results.json'
+    $payload = [ordered]@{
+        repoTitle   = $repoTitle
+        results     = $results
+        failedStage = $failedStage
+    } | ConvertTo-Json -Depth 5
+    [System.IO.File]::WriteAllText($resultsJson, $payload, $utf8NoBom)
+
+    if ((Test-Path -LiteralPath $reporter -PathType Leaf) -and $pythonCmd) {
+        & $pythonCmd.Source $reporter --mode local --results-json $resultsJson --output-dir $downloadsDir
+    } else {
+        $fallbackPath = Join-Path $downloadsDir "$repoTitle - Local CI Failure Report.md"
+        $fallbackBody = "# $repoTitle - Local CI Failure Report`n`nFailed Stage: $($failedStage.Stage) ($($failedStage.Command))`n`n``````text`n$($failedStage.Output)`n``````"
+        [System.IO.File]::WriteAllText($fallbackPath, $fallbackBody + "`n", $utf8NoBom)
+        Write-Host "[REPORT] Saved fallback failure report to: $fallbackPath" -ForegroundColor Yellow
     }
-
-    $timestamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss UTC')
-    $reportPath = Join-Path $downloadsDir "$repoTitle - Local CI Failure Report.md"
-
-    $md = New-Object System.Collections.Generic.List[string]
-    $md.Add("# $repoTitle - Local CI Failure Report")
-    $md.Add('')
-    $md.Add('## Metadata')
-    $md.Add('| Field | Value |')
-    $md.Add('| :--- | :--- |')
-    $md.Add("| **Repository** | ``$repoTitle`` (Top-Secret Local-Only) |")
-    $md.Add("| **Branch** | ``$branch`` |")
-    $md.Add("| **Commit** | ``$shortSha`` (``$sha``) |")
-    $md.Add("| **Failed Stage** | ``$($failedStage.Stage)`` - ``$($failedStage.Command)`` |")
-    $md.Add("| **Generated** | $timestamp |")
-    $md.Add('')
-    $md.Add('## Stage Ledger')
-    $md.Add('| Stage | Status | Command |')
-    $md.Add('| :--- | :--- | :--- |')
-    foreach ($r in $results) {
-        $md.Add("| $($r.Stage) | $($r.Status) | ``$($r.Command)`` |")
-    }
-    $md.Add('')
-    $md.Add('## Failing Stage Output')
-    $md.Add('```text')
-    $md.Add($(if ($failedStage.Output) { $failedStage.Output } else { '(no output captured)' }))
-    $md.Add('```')
-    $md.Add('')
-    $md.Add("## $diffHeading Summary")
-    $md.Add('```text')
-    $md.Add($(if ($diffStat) { $diffStat } else { '(no diff available)' }))
-    $md.Add('```')
-    $md.Add('')
-    $md.Add("## $diffHeading Excerpt")
-    $md.Add('```diff')
-    $md.Add($(if ($diffPatch) { $diffPatch } else { '(no diff available)' }))
-    $md.Add('```')
-    $md.Add('')
-    $md.Add('## Git-Patch Handoff Checklist')
-    $md.Add('- Identify exact failing file paths and symbols (`path/to/file.ext :: symbolName`) from the output above.')
-    $md.Add('- Generate minimal, verified `.patch` file(s) (`git apply --check`) targeting the exact failing symbols.')
-
-    [System.IO.File]::WriteAllText($reportPath, ($md -join "`n") + "`n", $utf8NoBom)
-    Write-Host "[REPORT] Saved patch-ready failure report to: $reportPath" -ForegroundColor Yellow
     exit 1
 }
 
