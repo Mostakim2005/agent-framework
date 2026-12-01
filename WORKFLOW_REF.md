@@ -1,9 +1,10 @@
 # Universal Workflow & Template Reference (`WORKFLOW_REF.md`)
 > **1-Line Summary:** On-demand progressive-disclosure reference paired with `AGENTS.md` — slice only the section you need via `grep -n "^## " "%USERPROFILE%\.agent-templates\WORKFLOW_REF.md"`.
 
-## 1. Path B Merged Agenda & Path C Preview Templates
+## 1. Fallback Interactive Gate & Visual Preview Templates
+*(Use native harness tools like `ask_question`, `/grill-me`, or `generative_ui` first. Use this fallback — or `skills/interactive-gate/SKILL.md` — only in harnesses lacking native interactive questioning/UI.)*
 
-### Required Path B Template (Single Merged Agenda — No Separate Report Above)
+### Required Path B Fallback Template (Single Merged Agenda — No Separate Report Above)
 Put each topic's concise **Findings & Plan** directly inside its own NATO block (`ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `ECHO`, `FOXTROT` — always `BRAVO`, never `Beta`), followed immediately by its decision prompt (`[Pick One]`, `[Multiple]`, `[Yes / No]`, or `[Confirm]`):
 
 ```markdown

@@ -1,6 +1,6 @@
 # UI/UX Parity & Ergonomics Audit Framework (`UIUX.md`)
 
-> **Purpose:** A platform-agnostic UI/UX surface, design-system, and ergonomics audit framework designed to pair cleanly with `AGENTS.md` and `AUDITS.md` (which covers backend, security, concurrency, data safety, and code-level bug hunting). Hand this file to any AI coding agent to evaluate interactive software across desktop, mobile, web, or host-extension platforms, score every capability from live code, and distinguish required upgrades from legitimate waivers.
+> **Purpose:** The sole canonical UI/UX surface, layout, design-system, contrast, accessibility (keyboard/ARIA/motion), and ergonomics audit framework — designed to pair cleanly with `AGENTS.md` and `AUDITS.md` (which covers backend, logic, security, concurrency, data safety, and architecture with zero UI duplication). Hand this file to any AI coding agent to evaluate interactive software across desktop, mobile, web, or host-extension platforms, score every capability from live code, and distinguish required upgrades from legitimate waivers.
 
 ## Part 1: AI Agent Execution Protocol & Feasibility Rubric
 
@@ -38,7 +38,7 @@ Save the report directly to `%USERPROFILE%\Downloads\<Repo Title Case> - UIUX Au
 1. **Metadata Header:** Repository, Branch, Commit SHA, and Detected Platform/Framework.
 2. **Coverage Ledger Table:** `Module ID` | `Feature` | `Status` | `Feasibility Verdict` | `Exact File & Symbol (path/to/file.ext :: symbolName)` | `Actionable Fix / Patch Spec` (plus files inspected/skipped).
 3. **Systemic Design Gaps:** Consolidated token, contrast, overflow/z-index, motion, keyboard, and a11y gaps with exact `path/to/file.ext :: symbolName` anchors.
-4. **Unified `Phase 1–4` Execution Plan** (aligned identically with `AUDITS.md` Module 15 for seamless combined runs):
+4. **Unified `Phase 1–4` Execution Plan** (aligned identically with `AUDITS.md` Module 13 for seamless combined runs):
    * **Phase 1 — Stability, Entry-Point & Safety Guardrails:** Primary launch parity (`U1`), close-protection (`U2.3`), and destructive-action confirmation/undo guardrails (`U9.4`).
    * **Phase 2 — Token Hygiene, Cleanup & Core Parity:** Semantic design tokens (`U7.1`), settings/reset portability (`U5`), and command/action deduplication.
    * **Phase 3 — Visual Systems, Surfaces, Motion & Accessibility:** Light/Dark contrast (`U7.2`), elevation/overflow discipline (`U7.5`), contextual/loading/empty states (`U3`, `U8`), reduced-motion, and keyboard/ARIA (`U9`).

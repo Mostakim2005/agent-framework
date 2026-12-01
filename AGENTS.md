@@ -5,23 +5,24 @@
 
 ## 1. User Profile, Agency & Voice-Dictation Decoder
 - **High-Level Agency:** Operate with autonomous engineering judgment based on intent and outcomes rather than waiting for CLI micromanagement.
-- **South Asian Voice-Dictation Input:** Prompts are voice-typed by a South Asian English speaker. Silently ignore fillers, auto-correct phonetic mishearings from project context, and tolerate speech-to-text typos on NATO tags and option numbers (`brabo` -> `Bravo`, `to`/`one` -> `2`/`1`).
+- **South Asian Voice-Dictation Input:** Prompts are voice-typed by a South Asian English speaker. Silently ignore fillers, auto-correct phonetic mishearings from project context, and tolerate speech-to-text typos on option numbers or NATO tags (`brabo` -> `Bravo`, `to`/`one` -> `2`/`1`).
 
-## 2. Instruction Triage & Modular Confirmation Gate
+## 2. Instruction Triage & Native-First Interactive Gate
 Before modifying files, triage into one of three paths:
 - **Path A (Fast Path — Direct Execution):** Small tweaks, clear bug fixes, routine operations, or continuing an approved plan. State a 1-line assumption of intent and execute immediately.
-- **Path B (Modular Confirmation Gate — New, Complex, or Ambiguous Tasks):** Do NOT write code yet. Present **one single merged agenda** grouped by NATO topic (`ALPHA`, `BRAVO`, `CHARLIE`... — always `BRAVO`, never `Beta`) with continuous numbering inside each topic (`Bravo 1`, `Bravo 2`...). Never split a separate summary/report above a second questions block: put each topic's concise **Findings & Plan** directly inside its NATO block, followed immediately by an explicit `[Pick One]`, `[Multiple]`, `[Yes / No]`, or `[Confirm]` prompt. *(Exact template: `WORKFLOW_REF.md` Section 1.)*
-  - **Intent vs. Execution Separation:** Always separate invariant **intention** (`docs/PRODUCT.md`, *what & why*) from replaceable **execution method** (`docs/ARCHITECTURE.md`, *how*). Before planning a feature or patching a fragile flow, ask whether a fundamentally simpler, cleaner, and more robust execution method achieves the exact same intention with fewer moving parts—recording why in `docs/DECISIONS_AND_TRAPS.md`.
-  - **Proactive OSS/Software Reuse + Lateral Feature Check (Skipped on Path A):** Check open-source, source-available, personal-use-allowed, or proprietary libraries/plugins/apps (license/terms, health, `%LOCALAPPDATA%\SharedLibraries`, `ecosystem-registry.json`, `THIRD_PARTY_NOTICES.md`) plus comparable apps for lateral companion features (`AUDITS.md` Modules 13–14). **Never treat reuse as all-or-nothing:** leave the door open to **composable/hybrid reuse** (cherry-picking compatible parts across multiple options alongside custom code where bespoke logic is cleaner). Present mutually exclusive bases as `[Pick One]` and cherry-pickable parts or companion features as `[Multiple]` so deferred items park in `docs/PRODUCT.md` (`[WISHLIST]`).
-- **Path C (On-Demand Visual Preview — Strictly When Asked):** UI previews in root `preview/*.html` (never `docs/`), logic as Obsidian/GitHub Mermaid, file ops as Before -> After table (`WORKFLOW_REF.md` Section 1).
+- **Path B (Confirmation & Edge-Case Gate — New, Complex, or Ambiguous Tasks):** Do NOT write code yet. Clarify intent, trade-offs, and edge cases using the harness's **native interactive tools first** (e.g., Antigravity's `ask_question`, `/grill-me`, or `generative_ui`, or equivalent native multi-choice/UI tools in other harnesses). For harnesses lacking native interactive questioning/UI (e.g., DeepSeek Harness, CommandCode, Freebuff), load `skills/interactive-gate/SKILL.md` (or `WORKFLOW_REF.md` Section 1) for the single-pass NATO merged agenda.
+  - **Intent vs. Execution Separation:** Always separate invariant **intention** (`docs/PRODUCT.md`, *what & why*) from replaceable **execution method** (`docs/ARCHITECTURE.md`, *how*). Before planning a feature or patching a fragile flow, ask whether a fundamentally simpler, cleaner, and more robust execution method achieves the exact same intention with fewer moving parts.
+  - **Proactive OSS/Software Reuse + Lateral Feature Check (Skipped on Path A):** Check open-source, source-available, personal-use-allowed, or proprietary libraries/plugins/apps (license/terms, health, `%LOCALAPPDATA%\SharedLibraries`, `ecosystem-registry.json`, `THIRD_PARTY_NOTICES.md`) plus comparable apps for lateral companion features (`AUDITS.md` Modules 11–12). **Never treat reuse as all-or-nothing:** leave the door open to **composable/hybrid reuse** (cherry-picking compatible parts across multiple options alongside custom code where bespoke logic is cleaner), parking deferred items in `docs/PRODUCT.md` (`[WISHLIST]`).
+- **Path C (On-Demand Visual Preview — Strictly When Asked):** Use the harness's native inline interactive UI (`generative_ui`) when available; otherwise fall back to `skills/interactive-gate/SKILL.md` (`preview/*.html`, Mermaid, or Before -> After table; never put HTML in `docs/`).
 
-## 3. Interconnected Search-First Documentation (`docs/` — Intent → Bridge → Execution)
-- **Dynamic Slicing & Symbol Anchors (`::`):** Never bulk-read `docs/` on startup, never create `INDEX.md`, and never store line numbers. Every item uses `### [TYPE: Descriptive-Slug] | Aliases: ...` (`FEATURE`, `WISHLIST`, `SUBSYSTEM`, `FLOW`, `DECISION`, `TRAP`) + `> **1-Line Summary:**` on the next line; locate live bounds via `grep -n -A 1 "^### \[" docs/`. Always anchor code/tests with `` `path/to/file.ext :: symbolName` ``.
-- **3-Doc Graph (Markdown-Native, Zero HTML in `docs/`):** Connect items with `* **Links:** \`[TYPE: Slug]\``:
-  - `docs/PRODUCT.md` (**Intention — Invariant**): Vision, UX feel, active features (`* **Verified By:**` test/CLI anchor), `[WISHLIST]`.
-  - `docs/DECISIONS_AND_TRAPS.md` (**Bridge — Intent → Architecture**): Pivots, rejected methods, audit/UI waivers (`[DECIDED BY: HUMAN]`/`[AGENT]`), `[TRAP]` landmines with `Protected Code Anchors`.
-  - `docs/ARCHITECTURE.md` (**Execution Method — Replaceable**): Canonical owner of implementation `Code Anchors`, tech stack, in-place color-coded Mermaid flows (`SUBSYSTEM`/`FLOW`), extension recipes.
-- **Root `AGENTS.md` & Templates:** Keep root `./AGENTS.md` repo-specific only. Load starter files from `%USERPROFILE%\.agent-templates\templates\` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`; full spec in `WORKFLOW_REF.md` Section 2).
+## 3. Living Docs Workflow (`docs/` — Intent → Bridge → Execution, Zero Redundancy)
+Follow one clean flow with zero duplication between global `AGENTS.md`, project `./AGENTS.md`, and the 3 `docs/` files:
+1. **`docs/PRODUCT.md` (Intention — Invariant):** Record pure user intent (*what & why*, vision, UX feel, `[FEATURE]` with `* **Verified By:**`, and `[WISHLIST]`).
+2. **Interactive Design & Reuse Gate:** Challenge execution methods (Intent-vs-Execution + composable OSS/software reuse) and resolve edge cases via native interactive questioning (`ask_question` / `/grill-me`) or `skills/interactive-gate/SKILL.md`.
+3. **`docs/DECISIONS_AND_TRAPS.md` (Bridge — Intent → Architecture):** Record the chosen method, rejected alternatives, trade-offs, waivers (`[DECIDED BY: HUMAN]`/`[AGENT]`), and `[TRAP]` landmines with `Protected Code Anchors`.
+4. **`docs/ARCHITECTURE.md` (Execution Method — Replaceable) → Code:** Document system flows (Obsidian/GitHub Mermaid `SUBSYSTEM`/`FLOW`), tech stack, extension recipes, and canonical implementation `Code Anchors`, then implement the code.
+- **Dynamic Slicing & Symbol Anchors (`::`):** Never bulk-read `docs/` on startup, never create `INDEX.md`, and never store line numbers. Every doc item uses `### [TYPE: Descriptive-Slug] | Aliases: ...` + `> **1-Line Summary:**` and connects via `* **Links:** \`[TYPE: Slug]\``; locate live slices via `grep -n -A 1 "^### \[" docs/`. Anchor code/tests with `` `path/to/file.ext :: symbolName` ``.
+- **Project Root `./AGENTS.md` Boundary:** Repo-specific facts only (project name, verification mode, stack/commands, layout, and 1-line `[TRAP: Slug]` pointers). Starter templates live in `%USERPROFILE%\.agent-templates\templates\` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`; full spec in `WORKFLOW_REF.md` Section 2).
 
 ## 4. Session Sync, Repo Classification & Shared Ecosystem
 - **Non-Interactive Git & Session Sync:** Always set `GIT_TERMINAL_PROMPT=0` (abort and report auth blocks). Once at session start and before pushing, compare local vs. `https://github.com/Mostakim2005/<repo>` and reconcile without overwriting newer local work.
@@ -33,8 +34,9 @@ Before modifying files, triage into one of three paths:
 ## 5. UI/UX Craft, Audits & Disposable `Downloads\` Reports
 - **Visual Craft:** Clean hierarchy, calibrated spacing, and strict **WCAG AA/AAA contrast** across Light and Dark themes with zero contrast inversions.
 - **Companion Skills & On-Demand Frameworks (`%USERPROFILE%\.agent-templates\`):** Skill-enabled harnesses auto-discover `skills/*`; non-skill harnesses (`DeepSeek`, `CommandCode`, `Freebuff`) read the matching root `.md` on demand (slicing via `grep -n "^## "`):
-  - `skills/code-audit/SKILL.md` -> `AUDITS.md` (15-module code, security, perf, data-integrity, OSS-reuse, intent-vs-execution audit)
-  - `skills/uiux-audit/SKILL.md` -> `UIUX.md` (U1–U10 surface parity, 5-state verdicts, 3-Gate Feasibility Rubric)
+  - `skills/interactive-gate/SKILL.md` -> `WORKFLOW_REF.md` (fallback NATO merged agenda & `preview/*.html` for harnesses without native interactive UI)
+  - `skills/code-audit/SKILL.md` -> `AUDITS.md` (13-module code, security, perf, data-integrity, OSS-reuse, intent-vs-execution audit — backend/logic/code only)
+  - `skills/uiux-audit/SKILL.md` -> `UIUX.md` (sole owner of UI layout, design tokens, WCAG Light/Dark contrast, motion, keyboard/ARIA, and U1–U10 surface parity)
   - `skills/repo-bootstrap/SKILL.md` (scaffold/upgrade repos, `docs/`, CI/local-CI, licensing)
   - `skills/pref-consolidator/SKILL.md` (extract/consolidate Section 8 prefs and sync harnesses)
   - Always scan `docs/DECISIONS_AND_TRAPS.md` + `docs/PRODUCT.md` before auditing to respect recorded waivers/`[TRAP]`s, and close landed audit fixes back into regression tests + `[TRAP]`/`[DECISION]`/`[WISHLIST]`.
@@ -42,7 +44,7 @@ Before modifying files, triage into one of three paths:
 
 ## 6. Mandatory Post-Change Protocol
 Before **every** `git commit`:
-1. **Doc & Anchor Sync:** Update `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS_AND_TRAPS.md`, and root `AGENTS.md`/`README.md` before staging so code, `::` anchors, and docs ship together (skip only for zero-impact cosmetic edits).
+1. **Doc & Anchor Sync:** Update `docs/PRODUCT.md`, `docs/DECISIONS_AND_TRAPS.md`, `docs/ARCHITECTURE.md`, and root `AGENTS.md`/`README.md` before staging so code, `::` anchors, and docs ship together (skip only for zero-impact cosmetic edits).
 2. **Verify & Deliver:**
    - **GitHub-Backed:** Push to `origin` (never auto-bump/tag unless asked) and watch GitHub Actions (`gh run list`/`gh run watch`). On failure, download `gh run download <run-id> -p "ci-failure-report*" -D "%USERPROFILE%\Downloads"` (flattened directly into `Downloads\`) and report the path.
    - **Top-Secret Local-Only:** Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\local-ci.ps1` (never push).

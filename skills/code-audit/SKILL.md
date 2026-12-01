@@ -2,15 +2,16 @@
 name: code-audit
 description: >-
   Performs modular or full-repo code, security (Cloudflare 6-phase), concurrency, performance,
-  data-integrity, accessibility-bug, OSS-reuse, and lateral-ecosystem audits using the 15-module
-  AUDITS.md framework, emitting git-patch-ready reports to Downloads and routing durable findings
-  into living docs and tests. Use whenever the user asks to audit a codebase, run security/bug/perf
-  checks, evaluate OSS reuse or lateral features, or run specific modules of AUDITS.md.
+  data-integrity, OSS/software-reuse, intent-vs-execution, and lateral-ecosystem audits using the
+  13-module AUDITS.md framework, emitting git-patch-ready reports to Downloads and routing durable
+  findings into living docs and tests. Use whenever the user asks to audit a codebase, run
+  security/bug/perf checks, evaluate OSS reuse or lateral features, or run specific modules of
+  AUDITS.md. (For UI layout, tokens, contrast, motion, keyboard/ARIA, and surface parity, use uiux-audit.)
 ---
 
 # Modular Codebase Audit Skill (`code-audit`)
 
-Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AUDITS.md` (`~/.agent-templates/AUDITS.md`).
+Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AUDITS.md` (`~/.agent-templates/AUDITS.md`). Focused strictly on code, logic, security, performance, data, architecture, automation, and ecosystem — zero overlap with `uiux-audit`.
 
 ## Module Index (Slice Only What You Need)
 
@@ -22,22 +23,20 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
 | **Module 4** | Data Integrity, Migrations & Backups | UTF-8 no-BOM atomic writes, schema migrations, round-trip fidelity |
 | **Module 5** | Privacy, Offline-First & Network Hygiene | Hidden outbound calls, offline resilience, `127.0.0.1` loopback hygiene |
 | **Module 6** | Doc/Test Parity, Dead Code & Cross-Refs | `Links:` + `Verified By:` + `::` anchor parity, dead code, ghost settings |
-| **Module 7** | UI Layout Bugs & Contrast Defects | Overflow/z-index clipping, non-token colors, contrast inversions *(full UI parity -> `uiux-audit`)* |
-| **Module 8** | Code-Level Accessibility Defects | Broken focus traps/rings, non-semantic tags, missing ARIA *(ergonomic parity -> `uiux-audit`)* |
-| **Module 9** | Testability, Logging & Diagnostics | Critical-path test gaps, structured logs, `--json` health/diagnostics |
-| **Module 10** | Simplification & Intent-vs-Execution | Challenging execution methods against `PRODUCT.md` intent for simpler/more robust designs, flattening god functions, deduplication |
-| **Module 11** | Architecture & Robustness | Structural bottlenecks, fault isolation, standalone/shared extraction |
-| **Module 12** | Automation & Agent Readiness | Headless core decoupling, `--json` CLI, URI/API/MCP entrypoints |
-| **Module 13** | OSS/Software Reuse & Ecosystem | Library/app adoption, `SharedLibraries`, Build vs. Adopt vs. Bridge vs. Composable/Hybrid cherry-picking |
-| **Module 14** | Lateral Features & Ecosystem | Companion features, QoL upgrades, full Ecosystem Ripple checks |
-| **Module 15** | Agent Handoff & Closure Loop | Deduplication, unified `Phase 1–4` execution plan, verification & doc closure |
+| **Module 7** | Testability, Logging & Diagnostics | Critical-path test gaps, structured logs, `--json` health/diagnostics |
+| **Module 8** | Simplification & Intent-vs-Execution | Challenging execution methods against `PRODUCT.md` intent for simpler/more robust designs, flattening god functions, deduplication |
+| **Module 9** | Architecture & Robustness | Structural bottlenecks, fault isolation, standalone/shared extraction |
+| **Module 10** | Automation & Agent Readiness | Headless core decoupling, `--json` CLI, URI/API/MCP entrypoints |
+| **Module 11** | OSS/Software Reuse & Hybrid Composition | Library/app adoption, `SharedLibraries`, Build vs. Adopt vs. Bridge vs. Composable/Hybrid cherry-picking |
+| **Module 12** | Lateral Features & Ecosystem | Companion features, QoL upgrades, full Ecosystem Ripple checks |
+| **Module 13** | Agent Handoff & Closure Loop | Deduplication, unified `Phase 1–4` execution plan, verification & doc closure |
 
 ## Execution Procedure
 
 1. **Load Only Requested Modules (Save Context):**
    - Locate live line offsets dynamically in `%USERPROFILE%\.agent-templates\AUDITS.md`:
      `grep -n "^## " "%USERPROFILE%\.agent-templates\AUDITS.md"` (or PowerShell `Select-String -Pattern '^## ' "$env:USERPROFILE\.agent-templates\AUDITS.md"`).
-   - Always read `## Global Operating Rules` plus **only** the target `## Module N` line slices (`StartLine`–`EndLine`) requested by the user (or batch Phases A `1–5`, B `6–9`, C `10–14`, `15` for full large-repo audits).
+   - Always read `## Global Operating Rules` plus **only** the target `## Module N` line slices (`StartLine`–`EndLine`) requested by the user (or batch Phases A `1–5`, B `6–9`, C `10–12`, `13` for full large-repo audits).
 2. **Pre-Audit Waiver & Trap Scan:**
    - Run `grep -n -A 1 "^### \[" docs/` in the target repo first and read matching `[DECISION]`, `[TRAP]`, and `[WISHLIST]` slices so intentional waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected OSS swaps) are respected rather than re-flagged.
 3. **Adversarial Verification:**

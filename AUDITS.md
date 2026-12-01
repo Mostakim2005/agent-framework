@@ -1,12 +1,12 @@
 # Modular Codebase Audit Framework (`AUDITS.md`)
 
-A modular, agent-ready instruction set for performing thorough, candid audits of any codebase (apps, plugins, extensions, CLIs, or libraries). Each module can be run **individually**, **in selected combinations** (e.g., *"Audit this repo using `AUDITS.md` Modules 1, 2, and 7"*), or **sequentially phase-by-phase** alongside `UIUX.md` without losing depth.
+A modular, agent-ready instruction set for performing thorough, candid **code, security, performance, data, architecture, and ecosystem** audits of any codebase (apps, plugins, extensions, CLIs, or libraries). Each module can be run **individually**, **in selected combinations** (e.g., *"Audit this repo using `AUDITS.md` Modules 1, 2, and 8"*), or **sequentially phase-by-phase** alongside `UIUX.md` without overlap. *(Scope boundary: UI layout, overflow/z-index, design tokens, Light/Dark WCAG contrast, motion, keyboard/focus, ARIA, and surface ergonomics live exclusively in `UIUX.md` / `uiux-audit` — never duplicated here.)*
 
 ## How to Invoke This Framework
 
 * **Single-Module Deep Dive:** `"Audit this codebase using Module 2 of AUDITS.md."`
-* **Targeted Subset:** `"Audit this codebase using Modules 1, 4, 7, and 14 of AUDITS.md."`
-* **Phased Full Audit (Recommended for Large Repos):** `"Run AUDITS.md sequentially in batches: Phase A (Modules 1–5), Phase B (Modules 6–9), Phase C (Modules 10–14), then Module 15 for the handoff plan."`
+* **Targeted Subset:** `"Audit this codebase using Modules 1, 4, 8, and 11 of AUDITS.md."`
+* **Phased Full Audit (Recommended for Large Repos):** `"Run AUDITS.md sequentially in batches: Phase A (Modules 1–5), Phase B (Modules 6–9), Phase C (Modules 10–12), then Module 13 for the handoff plan."`
 * **Full Single-Pass Audit (Small Repos Only):** `"Audit this codebase using all modules in AUDITS.md."`
 
 ## Quick-Reference Module Index
@@ -19,15 +19,13 @@ A modular, agent-ready instruction set for performing thorough, candid audits of
 | **Module 4** | Data Integrity, Migrations & Backups | Atomic writes, schema migrations, round-trip fidelity, crash recovery |
 | **Module 5** | Privacy, Offline-First & Network Hygiene | Hidden outbound calls, local-first resilience, log/API data-leak prevention |
 | **Module 6** | Parity, Dead Code & Cross-Refs | Doc/anchor/test parity (`Links:` + `Verified By:`), stubs, stale code, ghost settings |
-| **Module 7** | UI Layout Bugs & Contrast Defects | Overflow/z-index clipping, non-token color leaks, Light/Dark contrast inversions *(full UI parity -> `UIUX.md`)* |
-| **Module 8** | Code-Level Accessibility Defects | Broken keyboard reachability, missing focus traps/rings, non-semantic tags, missing ARIA *(ergonomic parity -> `UIUX.md`)* |
-| **Module 9** | Testability, Logging & Diagnostics | Critical-path test coverage, structured logs, debug/diagnostic export modes |
-| **Module 10** | Simplification & Pruning | Logic/function/architecture simplification, deduplication, merging, modularization |
-| **Module 11** | Architecture & Robustness | Structural decisions, resilience, error boundaries, plugin-to-app readiness |
-| **Module 12** | Automation & Agent Readiness | Headless core decoupling, CLI flags, JSON output, URI schemes, local API/MCP hooks |
-| **Module 13** | OSS Reuse & External Ecosystem | Libraries to adopt/fork, sibling plugins/apps to harvest, dedicated OSS app alternatives |
-| **Module 14** | Lateral Features & Ecosystem | Companion features, QoL upgrades, automatic "Ecosystem Ripple" completion |
-| **Module 15** | Agent Handoff & Closure Loop | Unified `Phase 1–4` execution plan, verification checklist, and living-doc/test closure routing |
+| **Module 7** | Testability, Logging & Diagnostics | Critical-path test coverage, structured logs, debug/diagnostic export modes |
+| **Module 8** | Simplification & Intent-vs-Execution | Challenging execution methods against `PRODUCT.md` intent, deduplication, modularization |
+| **Module 9** | Architecture & Robustness | Structural decisions, resilience, error boundaries, plugin-to-app readiness |
+| **Module 10** | Automation & Agent Readiness | Headless core decoupling, CLI flags, JSON output, URI schemes, local API/MCP hooks |
+| **Module 11** | OSS/Software Reuse & Hybrid Composition | Libraries/apps to adopt/fork/bridge/cherry-pick alongside targeted custom code |
+| **Module 12** | Lateral Features & Ecosystem | Companion features, QoL upgrades, automatic "Ecosystem Ripple" completion |
+| **Module 13** | Agent Handoff & Closure Loop | Unified `Phase 1–4` execution plan, verification checklist, and living-doc/test closure routing |
 
 ## Global Operating Rules (Apply to Every Module)
 
@@ -141,23 +139,7 @@ Verify that what is documented, configured, and wired works end-to-end. *(For fu
 * **Stale Code, Dead Functions & Feature Husks:** Flag unused exports, unreachable branches, orphaned CSS rules, abandoned migrations, leftover debug code, and half-built TODO husks that need completion or deletion.
 * **Wiring & Ghost Settings:** Verify every setting, toggle, CLI flag, menu item, and hotkey is consumed by live logic (no "ghost settings" saved to config but never read) with zero broken route/command IDs.
 
-## Module 7: UI Layout Bugs, Overflow/Z-Index & Contrast Defects
-
-Audit **code-level visual and layout defects**. *(For full UI surface parity, progressive disclosure, iconography, motion, and 3-Gate Feasibility scoring across U1–U10, run `UIUX.md` instead of duplicating surface checklists here.)*
-
-* **Overflow, Clipping & Z-Index Bugs:** Text/content overflowing containers, clipped modals/dropdowns/tooltips inside `overflow: hidden` ancestors, accidental horizontal scrollbars on narrow panes, and competing `z-index` contexts burying popovers or dialogs.
-* **Hardcoded Color Leaks & Contrast Inversions:** Raw hex/RGB literals bypassing CSS theme tokens, Light/Dark contrast drops below WCAG AA (`4.5:1` text / `3:1` controls), broken selection/focus highlights, and SVGs/icons/charts turning invisible on dark or light surfaces.
-* **Broken Non-Happy UI States:** Unhandled async rejections leaving frozen spinners, blank crash screens, or unguarded destructive actions firing without confirmation/undo.
-
-## Module 8: Code-Level Accessibility (a11y) & Focus Defects
-
-Audit **broken keyboard and assistive mechanics** in code. *(For full keyboard-first ergonomics, shortcut discoverability, and touch-target parity, pair with `UIUX.md` Module U9.)*
-
-* **Keyboard Traps & Focus Regressions:** Interactive controls unreachable via `Tab`/arrow keys, missing `:focus-visible` indicators, dialogs failing to trap focus or `Escape`-dismiss cleanly, or failing to restore focus on close.
-* **Non-Semantic Markup & Missing ARIA:** Clickable `<div>`/`<span>` tags instead of native `<button>`/`<a>`, icon-only controls missing `aria-label`, unassociated form `<label>` elements, and dynamic status/error updates missing `aria-live` announcements.
-* **OS Motion & High-Contrast Violations:** Animations ignoring `prefers-reduced-motion: reduce`, locked tiny `px` text breaking zoom, or status indicators relying on color alone.
-
-## Module 9: Testability, Logging & Diagnostics
+## Module 7: Testability, Logging & Diagnostics
 
 Assess how reliably bugs are caught in CI and diagnosed in the wild.
 
@@ -165,16 +147,16 @@ Assess how reliably bugs are caught in CI and diagnosed in the wild.
 * **Structured Logging & Error Context:** Flag silent catches, vague `"Something went wrong"` errors, or noisy `console.log` spam. Recommend leveled logging with operation context and sanitized inputs.
 * **Diagnostics & Reproducibility:** Check for health/status CLI checks (`--json`) or a "Copy Diagnostic Info" action (version, OS, redacted config, recent error tail).
 
-## Module 10: Simplification, Intent-vs-Execution Challenge & Pruning
+## Module 8: Simplification, Intent-vs-Execution Challenge & Pruning
 
 Aggressively reduce complexity without losing real capability.
 
 * **Intent-vs-Execution Challenge (First-Principles Simplification):** Do not only tidy convoluted code in place—step back, compare each feature's live implementation (`docs/ARCHITECTURE.md`) against its pure user intention (`docs/PRODUCT.md`), and ask whether a fundamentally simpler, cleaner, and more robust execution method achieves the exact same outcome with fewer moving parts. Log any replaced execution method as a `[DECISION]` pivot in `docs/DECISIONS_AND_TRAPS.md`.
 * **Logic & Function Simplification:** Flatten deeply nested conditionals, god functions, convoluted state machines, and boilerplate with guard clauses, lookup tables, or pure helpers.
-* **Deduplication & Merging:** Merge copy-pasted utilities, duplicate storage/API wrappers, overlapping UI components, and redundant config schemas into one canonical module.
+* **Deduplication & Merging:** Merge copy-pasted utilities, duplicate storage/API wrappers, overlapping components, and redundant config schemas into one canonical module.
 * **Modularization & Pruning:** Split monolithic files mixing UI, business logic, and I/O into single-responsibility modules; prune over-engineered indirection and low-value feature bloat.
 
-## Module 11: Architectural Decisions & Structural Robustness
+## Module 9: Architectural Decisions & Structural Robustness
 
 Evaluate macro-level design choices limiting reliability, extensibility, or maintainability.
 
@@ -182,7 +164,7 @@ Evaluate macro-level design choices limiting reliability, extensibility, or main
 * **Fault Isolation & Resilience:** Verify error boundaries and graceful degradation when optional services (e.g., local proxies, plugins, network) are offline.
 * **Standalone / Shared Readiness:** When auditing a plugin or script outgrowing its host, specify the core decoupling and CLI/API/shared-library extraction path.
 
-## Module 12: Automation & Agent Readiness (CLI, API, URI & MCP)
+## Module 10: Automation & Agent Readiness (CLI, API, URI & MCP)
 
 Ensure core capabilities can be driven by scripts and AI agents without GUI clicks.
 
@@ -190,7 +172,7 @@ Ensure core capabilities can be driven by scripts and AI agents without GUI clic
 * **Scriptable Entry Points:** Audit or spec CLI flags with deterministic exit codes, `--json` output, URI schemes, loopback HTTP/IPC endpoints, or MCP tools (syncing ports/CLIs in `ecosystem-registry.json`).
 * **Idempotency & Guardrails:** Support `--dry-run`/preview modes, strict input validation, idempotent re-runs, and confirmation flags for destructive actions.
 
-## Module 13: External Leverage, OSS/Software Reuse & Dedicated App Ecosystem
+## Module 11: External Leverage, OSS/Software Reuse & Dedicated App Ecosystem
 
 Prevent reinventing the wheel by checking external open-source, source-available, personal-use-allowed, or proprietary software and local shared assets first.
 
@@ -198,7 +180,7 @@ Prevent reinventing the wheel by checking external open-source, source-available
 * **Feature Harvesting & Composable / Hybrid Reuse (Not All-or-Nothing):** Identify comparable plugins, forks, or apps whose proven modules, patterns, algorithms, or workflows can be adapted or forked. Never force a binary all-or-nothing choice between Fork A, Fork B, or custom code—when candidates each excel at different parts, evaluate **cherry-picking and combining compatible parts** across multiple options alongside custom-written code wherever bespoke logic is cleaner or better suited (verifying license and architectural compatibility).
 * **Build vs. Adopt vs. Bridge vs. Hybrid:** Candidly recommend whether to **Replace** a weak custom module with a dedicated app/library, **Bridge** to it via CLI/URI/API/MCP, **Merge** overlapping local tools, or **Compose** a hybrid of cherry-picked external parts + targeted custom code.
 
-## Module 14: Lateral Features, QoL Upgrades & Ecosystem Ripple
+## Module 12: Lateral Features, QoL Upgrades & Ecosystem Ripple
 
 Make existing features feel complete and cohesive. *(For cross-platform UI patterns like Unified Action Registry and Density Toggle, see `UIUX.md` Part 3.)*
 
@@ -208,7 +190,7 @@ Make existing features feel complete and cohesive. *(For cross-platform UI patte
   * **Data Views / Editors:** Search/sort/filter, empty/loading/error triad, virtualization for large sets, undo/redo, dirty-state protection, and crash recovery.
   * **External Sync / Integrations:** Connection health indicator, offline queue/retry with backoff, rate-limit handling, and manual refresh trigger.
 
-## Module 15: Agent Handoff Packaging, Unified Phases & Closure Loop
+## Module 13: Agent Handoff Packaging, Unified Phases & Closure Loop
 
 *(Closing module—run after selected modules or combined `AUDITS.md` + `UIUX.md` audits to produce one execution-ready roadmap.)*
 
