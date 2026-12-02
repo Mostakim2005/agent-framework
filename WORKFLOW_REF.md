@@ -10,6 +10,8 @@ On-demand reference paired with `AGENTS.md`. Most procedures also live in focuse
   - `docs/DECISIONS_AND_TRAPS.md` (**Bridge — Choices & Landmines**): Key architectural pivots, rejected approaches, intentional waivers, and do-not-touch engineering traps with protected symbol anchors. Never log trivial syntax fixes.
   - `docs/ARCHITECTURE.md` (**Execution Method — How, Replaceable**): Plain-English system overview, tech stack rationale, core subsystems/flows, symbol anchors, and extension recipes.
   - `docs/DIAGRAMS.md` (**Human-Only Mermaid Visuals — Optional**): Separate 4th doc strictly for human readers; create or update **only when explicitly requested**.
+  - `docs/RUNBOOK.md` (**Milestone Operations & CLI Guide — Optional**): Created/updated at milestones via `skills/ops-kit/SKILL.md` alongside Python stdlib `scripts/doctor.py` + `.bat` shims so humans and weak/low-quota models can run, navigate, and diagnose apps deterministically.
+  - `HANDOVER.md` (**Disposable Mid-Task Snapshot — Optional**): Created via `skills/handover/SKILL.md` only when pausing mid-task or swapping models/agents; delete once the task finishes.
 - **Project Root `./AGENTS.md` Boundary:** Repo-specific facts only (project name, verification mode, commands, runtime/ports, layout, and 1-line trap warnings). Never duplicate global `AGENTS.md`.
 - **When to Update Docs:** Update `docs/` when user-facing behavior, architecture, or a real trap changes — skip doc updates for trivial edits.
 

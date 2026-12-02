@@ -54,6 +54,7 @@ jobs:
               "templates/ARCHITECTURE.md",
               "templates/DECISIONS_AND_TRAPS.md",
               "templates/DIAGRAMS.md",
+              "templates/RUNBOOK.md",
               "templates/PROJECT_AGENTS.md",
               "templates/ci.yml",
               "templates/local-ci.ps1",
@@ -63,6 +64,8 @@ jobs:
               "skills/code-audit/SKILL.md",
               "skills/uiux-audit/SKILL.md",
               "skills/repo-bootstrap/SKILL.md",
+              "skills/ops-kit/SKILL.md",
+              "skills/handover/SKILL.md",
               "skills/ci-reports/SKILL.md",
               "skills/pref-consolidator/SKILL.md",
           ]
@@ -143,6 +146,7 @@ jobs:
               "templates/ARCHITECTURE.md",
               "templates/DECISIONS_AND_TRAPS.md",
               "templates/DIAGRAMS.md",
+              "templates/RUNBOOK.md",
               "templates/local-ci.ps1",
               "templates/ci.yml",
               "templates/validate-repo.py",
@@ -151,6 +155,8 @@ jobs:
               "skills/code-audit/SKILL.md",
               "skills/uiux-audit/SKILL.md",
               "skills/repo-bootstrap/SKILL.md",
+              "skills/ops-kit/SKILL.md",
+              "skills/handover/SKILL.md",
               "skills/ci-reports/SKILL.md",
               "skills/pref-consolidator/SKILL.md",
           ]:
