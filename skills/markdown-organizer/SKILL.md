@@ -32,12 +32,17 @@ Turns sprawling, multi-paste, or multi-version Markdown notes and Obsidian vault
 
 *(Resolve `scripts/md_audit.py` relative to this `SKILL.md` if `%USERPROFILE%\.agent-templates` is absent.)*
 
-### Optional Step 0: Vault-Wide Triage (`vault-scan`)
-When working on an Obsidian vault, run `vault-scan` first to rank candidate messy/duplicated/broken notes (renders a live ASCII progress bar to `stderr` while keeping `--json` stdout clean):
+### Optional Step 0: Vault-Wide Triage (`vault-scan`) & Ensuring Obsidian Is Open
+When working on an Obsidian vault—especially if you plan to **rename or move notes**—ensure Obsidian is open first so Obsidian's native *"Automatically update internal links"* updates all `[[wikilinks]]` and embeds across the vault:
 
 ```powershell
-python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" vault-scan "<vault_dir>" --top 25
+python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" ensure-obsidian --vault-name "<VaultName>" --json
+python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" vault-scan "<vault_dir>" --ensure-obsidian --top 25
 ```
+
+- `ensure-obsidian` checks `http://127.0.0.1:27125/health` (Obsidian Agent Manager) and `Obsidian.exe`; if closed, it launches Obsidian (looking up `ecosystem-registry.json` / `%LOCALAPPDATA%\Programs\Obsidian\Obsidian.exe` or `obsidian://open?vault=...`) as an independent desktop app and waits for the bridge.
+- **Link-Safe Note Renames & Moves:** Never use raw `mv` / `Move-Item` / `os.rename()` on Obsidian notes. With Obsidian open, rename/move notes via **Obsidian Agent Manager** (`obsidian_move_note` / `app.fileManager.renameFile`)—or native `obsidian rename` / `obsidian move` if CLI is enabled in Obsidian Settings—so Obsidian updates all backlinks automatically.
+- **Heading Trap Even When Obsidian Is Open:** Obsidian auto-updates `[[Note]]` links on file renames, **not** `[[Note#Heading]]` links when you edit a heading inside a file. Always keep `--vault "<vault_dir>"` on `scan` and `verify` so `md_audit.py` blocks breaking incoming `#Heading` or `^block-id` anchors.
 
 ### Step 1: Pre-Edit Scan, Backlink Check & Safe `.bak` Snapshot
 Run `md_audit.py scan` on the target note. Pass `--vault "<vault_dir>"` for Obsidian notes so incoming `#Heading` and `^block-id` anchors are listed, and optionally `--backup-dir "<temp_bak_dir>"` to keep `.bak` files outside the active Obsidian Sync folder:

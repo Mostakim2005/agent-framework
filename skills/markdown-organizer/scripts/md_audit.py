@@ -10,7 +10,12 @@ import os
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections import Counter, defaultdict
 from typing import Any
 
@@ -809,6 +814,179 @@ def cmd_vault_scan(vault_root: pathlib.Path, excludes: set[str], top_n: int, as_
     return 0
 
 
+def find_obsidian_executable(explicit_exe: str | None = None) -> pathlib.Path | None:
+    if explicit_exe:
+        p = pathlib.Path(explicit_exe)
+        if p.is_file():
+            return p
+    reg_path = pathlib.Path.home() / ".local" / "share" / "ecosystem-registry.json"
+    if reg_path.is_file():
+        try:
+            reg = json.loads(reg_path.read_text(encoding="utf-8"))
+            exe = reg.get("apps", {}).get("obsidian", {}).get("executable")
+            if exe and pathlib.Path(exe).is_file():
+                return pathlib.Path(exe)
+        except Exception:
+            pass
+    if os.name == "nt":
+        local_app = os.environ.get("LOCALAPPDATA", "")
+        if local_app:
+            cand = pathlib.Path(local_app) / "Programs" / "Obsidian" / "Obsidian.exe"
+            if cand.is_file():
+                return cand
+    found = shutil.which("obsidian") or shutil.which("Obsidian")
+    return pathlib.Path(found) if found else None
+
+
+def probe_agent_manager_health(port: int = 27125, timeout: float = 1.5) -> dict[str, Any] | None:
+    url = f"http://127.0.0.1:{port}/health"
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status == 200:
+                return json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return None
+    return None
+
+
+def is_obsidian_process_running() -> bool:
+    if os.name == "nt":
+        try:
+            out = subprocess.run(
+                ["tasklist", "/FI", "IMAGENAME eq Obsidian.exe", "/NH"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            ).stdout
+            return "Obsidian.exe" in out
+        except Exception:
+            return False
+    try:
+        res = subprocess.run(["pgrep", "-xi", "obsidian"], capture_output=True, timeout=5)
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
+def ensure_obsidian_running(
+    vault_name: str | None = None,
+    port: int = 27125,
+    wait_seconds: int = 15,
+    no_launch: bool = False,
+    explicit_exe: str | None = None,
+) -> dict[str, Any]:
+    health = probe_agent_manager_health(port=port)
+    proc_running = is_obsidian_process_running()
+    if health and health.get("ok"):
+        active_vault = health.get("vaultName")
+        return {
+            "ok": True,
+            "status": "already_running",
+            "launched": False,
+            "process_running": True,
+            "bridge_ready": True,
+            "bridge_url": f"http://127.0.0.1:{port}",
+            "active_vault": active_vault,
+            "vault_matches": (vault_name is None or active_vault == vault_name),
+        }
+
+    if proc_running and not health:
+        launched = False
+        if vault_name and not no_launch and os.name == "nt":
+            os.startfile(f"obsidian://open?vault={urllib.parse.quote(vault_name)}")  # type: ignore[attr-defined]
+            launched = True
+            deadline = time.monotonic() + min(wait_seconds, 10)
+            while time.monotonic() < deadline:
+                health = probe_agent_manager_health(port=port)
+                if health and health.get("ok"):
+                    return {
+                        "ok": True,
+                        "status": "already_running_uri_opened",
+                        "launched": launched,
+                        "process_running": True,
+                        "bridge_ready": True,
+                        "bridge_url": f"http://127.0.0.1:{port}",
+                        "active_vault": health.get("vaultName"),
+                        "vault_matches": (vault_name is None or health.get("vaultName") == vault_name),
+                    }
+                time.sleep(0.5)
+        return {
+            "ok": True,
+            "status": "process_running_no_bridge",
+            "launched": launched,
+            "process_running": True,
+            "bridge_ready": False,
+            "bridge_url": None,
+            "active_vault": None,
+            "vault_matches": None,
+        }
+
+    if no_launch:
+        return {
+            "ok": False,
+            "status": "not_running",
+            "launched": False,
+            "process_running": False,
+            "bridge_ready": False,
+            "bridge_url": None,
+            "active_vault": None,
+            "vault_matches": None,
+        }
+
+    exe = find_obsidian_executable(explicit_exe)
+    if exe is None and not (vault_name and os.name == "nt"):
+        return {
+            "ok": False,
+            "status": "executable_not_found",
+            "launched": False,
+            "process_running": False,
+            "bridge_ready": False,
+            "bridge_url": None,
+            "active_vault": None,
+            "vault_matches": None,
+        }
+
+    if vault_name and os.name == "nt":
+        os.startfile(f"obsidian://open?vault={urllib.parse.quote(vault_name)}")  # type: ignore[attr-defined]
+    elif os.name == "nt":
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        subprocess.Popen([str(exe)], creationflags=flags, close_fds=True)
+    else:
+        subprocess.Popen([str(exe)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    deadline = time.monotonic() + max(1, wait_seconds)
+    while time.monotonic() < deadline:
+        health = probe_agent_manager_health(port=port)
+        if health and health.get("ok"):
+            active_vault = health.get("vaultName")
+            return {
+                "ok": True,
+                "status": "launched",
+                "launched": True,
+                "process_running": True,
+                "bridge_ready": True,
+                "bridge_url": f"http://127.0.0.1:{port}",
+                "active_vault": active_vault,
+                "vault_matches": (vault_name is None or active_vault == vault_name),
+            }
+        if is_obsidian_process_running() and time.monotonic() + 1 >= deadline:
+            break
+        time.sleep(0.5)
+
+    proc_now = is_obsidian_process_running()
+    return {
+        "ok": proc_now,
+        "status": "launched_no_bridge" if proc_now else "launch_timeout",
+        "launched": True,
+        "process_running": proc_now,
+        "bridge_ready": False,
+        "bridge_url": None,
+        "active_vault": None,
+        "vault_matches": None,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Audit, scan duplicates/syntax, estimate tokens, and verify lossless Markdown & Obsidian edits."
@@ -838,7 +1016,16 @@ def main() -> int:
     p_vscan.add_argument("vault", help="Path to Obsidian vault directory")
     p_vscan.add_argument("--top", type=int, default=25, help="Show top N candidate files")
     p_vscan.add_argument("--exclude", action="append", default=[], help="Extra directory names to skip")
+    p_vscan.add_argument("--ensure-obsidian", action="store_true", help="Launch Obsidian if closed so native rename/link updates are ready")
     p_vscan.add_argument("--json", action="store_true", help="Emit JSON output")
+
+    p_obs = sub.add_parser("ensure-obsidian", help="Check if Obsidian (and Agent Manager bridge) is running, and launch it if needed.")
+    p_obs.add_argument("--vault-name", help="Optional vault name to focus/open via obsidian:// URI")
+    p_obs.add_argument("--port", type=int, default=27125, help="Obsidian Agent Manager bridge port (default 27125)")
+    p_obs.add_argument("--wait", type=int, default=15, help="Seconds to wait for bridge readiness after launch")
+    p_obs.add_argument("--no-launch", action="store_true", help="Check status only without launching Obsidian")
+    p_obs.add_argument("--obsidian-exe", help="Explicit path to Obsidian executable")
+    p_obs.add_argument("--json", action="store_true", help="Emit JSON output")
 
     args = parser.parse_args()
 
@@ -924,8 +1111,30 @@ def main() -> int:
         return 0 if result["passed"] else 1
 
     if args.cmd == "vault-scan":
+        vpath = pathlib.Path(args.vault)
+        if args.ensure_obsidian:
+            obs = ensure_obsidian_running(vault_name=vpath.name)
+            if not args.json:
+                print(f"Obsidian status: {obs['status']} (bridge_ready={obs['bridge_ready']}, vault={obs['active_vault']})")
         excludes = DEFAULT_VAULT_EXCLUDES | set(args.exclude)
-        return cmd_vault_scan(pathlib.Path(args.vault), excludes, args.top, args.json)
+        return cmd_vault_scan(vpath, excludes, args.top, args.json)
+
+    if args.cmd == "ensure-obsidian":
+        obs = ensure_obsidian_running(
+            vault_name=args.vault_name,
+            port=args.port,
+            wait_seconds=args.wait,
+            no_launch=args.no_launch,
+            explicit_exe=args.obsidian_exe,
+        )
+        if args.json:
+            print(json.dumps(obs, indent=2))
+        else:
+            print(
+                f"Obsidian: {obs['status']} | process={obs['process_running']} | "
+                f"bridge_ready={obs['bridge_ready']} | active_vault={obs['active_vault']}"
+            )
+        return 0 if obs["ok"] else 1
 
     return 2
 
