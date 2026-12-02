@@ -16,7 +16,7 @@ Compact fallback index paired with `AGENTS.md`. Each procedure has **one canonic
 - `repo-sync/SKILL.md` — Git doc-staleness (`>=5` non-doc commits or `vX.Y.Z` tag bumps), `file :: symbol` / script interconnectedness, and `.agent-templates` parity checker + auto-updater (`scripts/check_sync.py`).
 - `markdown-organizer/SKILL.md` — Lossless Markdown/Obsidian deduplication, multi-version merge, broken-syntax repair, `.bak` audit-gated cleanup, and token reporting (`scripts/md_audit.py`; defers code-anchored repo `docs/` to `repo-sync`).
 - `ecosystem/SKILL.md` — Searches and updates `ecosystem-registry.json`, `SharedLibraries\libraries.json`, and `%USERPROFILE%\.local\bin` via `scripts/ecosystem_tool.py`.
-- `ops-kit/SKILL.md` — Milestone `docs/RUNBOOK.md`, CLI navigation guides, Python stdlib `scripts/doctor.py` + `.bat`/`.ps1` shims (`--json`/`--smoke`/`--report`), multi-app `ECOSYSTEM_GUIDE.md`, and optional human-only Mermaid diagrams.
+- `ops-kit/SKILL.md` — Milestone `docs/RUNBOOK.md` (with Targeted Test & Smoke Matrix + Weak-Model Task Playbooks), CLI navigation guides, starter `templates/doctor.py` + `doctor.bat` (`--json`/`--smoke`/`--report`), `scripts/ecosystem-doctor.py`, multi-app `ECOSYSTEM_GUIDE.md`, and optional human-only Mermaid diagrams.
 - `handover/SKILL.md` — Disposable <=40-line `HANDOVER.md` snapshot and weak-model / low-quota fallback mode.
 - `ci-reports/SKILL.md` — Disposable `Downloads\` report naming, `gh run download` workflow, and 5-part patch-ready CI/audit report format.
 - `pref-consolidator/SKILL.md` — Section 8 preference routing/consolidation and on-demand harness sync (`sync-all.ps1` / `run-sync.bat` / `run-extract.bat`).

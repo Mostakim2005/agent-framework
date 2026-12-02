@@ -187,17 +187,61 @@ def check_interconnectedness(root: pathlib.Path) -> dict:
         except Exception as exc:
             warnings.append(f"Could not parse package.json: {exc}")
 
-    # Check Run & Recover script references in AGENTS.md
-    if (root / "AGENTS.md").is_file():
-        agents_text = (root / "AGENTS.md").read_text(encoding="utf-8", errors="replace")
-        for m in re.finditer(r"`\.\\([A-Za-z0-9_.-]+\.(?:bat|ps1))`", agents_text):
-            rel_script = m.group(1)
-            if not (root / rel_script).is_file():
-                missing_scripts.append(f"AGENTS.md references '.\\{rel_script}', file not found")
+    # Check Run & Recover / RUNBOOK script references in AGENTS.md and docs/RUNBOOK.md
+    for md_rel in ("AGENTS.md", "docs/RUNBOOK.md"):
+        md_file = root / md_rel
+        if not md_file.is_file():
+            continue
+        in_fence = False
+        for idx, line in enumerate(md_file.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
+            if line.lstrip().startswith("```"):
+                in_fence = not in_fence
+                continue
+            if in_fence or any(marker in line for marker in ("[e.g.,", "[path/", "<")):
+                continue
+            for m in re.finditer(r"`\.\\([A-Za-z0-9_.-]+\.(?:bat|ps1))`", line):
+                rel_script = m.group(1)
+                if not (root / rel_script).is_file():
+                    missing_scripts.append(f"{md_rel}:{idx} references '.\\{rel_script}', file not found")
+            for m in re.finditer(r"\bpython(?:3)?\s+(?:\.\\|\./)?(scripts/[A-Za-z0-9_.-]+\.py)\b", line):
+                rel_py = m.group(1)
+                if not (root / rel_py).is_file():
+                    missing_scripts.append(f"{md_rel}:{idx} references '{rel_py}', file not found")
+
+    # Check pyproject.toml [project.scripts] vs `uv run <cmd>` in AGENTS.md / docs/RUNBOOK.md
+    pyproject_path = root / "pyproject.toml"
+    if pyproject_path.is_file():
+        try:
+            import tomllib  # Python 3.11+
+            py_data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+            py_scripts = set((py_data.get("project", {}) or {}).get("scripts", {}).keys())
+            dev_runners = {"pytest", "ruff", "mypy", "pyright", "python", "python3", "pip-audit", "playwright", "uvicorn", "fastapi"}
+            if py_scripts:
+                for md_rel in ("AGENTS.md", "docs/RUNBOOK.md"):
+                    md_file = root / md_rel
+                    if not md_file.is_file():
+                        continue
+                    md_txt = md_file.read_text(encoding="utf-8", errors="replace")
+                    for m in re.finditer(r"`uv run ([A-Za-z0-9_.-]+)\b", md_txt):
+                        cmd_name = m.group(1)
+                        if cmd_name not in py_scripts and cmd_name not in dev_runners:
+                            missing_scripts.append(f"{md_rel} references 'uv run {cmd_name}', missing from pyproject.toml [project.scripts]")
+        except Exception as exc:
+            warnings.append(f"Could not parse pyproject.toml: {exc}")
 
     # Check core docs existence
     expected_docs = ["docs/PRODUCT.md", "docs/DECISIONS_AND_TRAPS.md", "docs/ARCHITECTURE.md"]
     missing_docs = [d for d in expected_docs if not (root / d).is_file()]
+
+    # Ops-kit milestone advisory (non-blocking warning)
+    ops_kit_advisory = []
+    has_runbook = (root / "docs" / "RUNBOOK.md").is_file()
+    has_doctor = (root / "scripts" / "doctor.py").is_file() or (root / "doctor.py").is_file()
+    has_code_dir = any((root / d).is_dir() for d in ("src", "app", "packages", "plugin"))
+    if has_runbook and not has_doctor:
+        ops_kit_advisory.append("docs/RUNBOOK.md exists without scripts/doctor.py — consider adding starter templates/doctor.py via ops-kit")
+    if not has_runbook and has_code_dir:
+        ops_kit_advisory.append("Code directory present without docs/RUNBOOK.md — run ops-kit at your first workable milestone or vX.Y.Z tag")
 
     # Check THIRD_PARTY_NOTICES.md if manifests declare dependencies
     if any((root / m).is_file() for m in ("package.json", "pyproject.toml", "Cargo.toml", "go.mod")):
@@ -209,6 +253,7 @@ def check_interconnectedness(root: pathlib.Path) -> dict:
         "broken_anchors": broken_anchors,
         "missing_scripts": missing_scripts,
         "missing_docs": missing_docs,
+        "ops_kit_advisory": ops_kit_advisory,
         "warnings": warnings,
     }
 
@@ -299,7 +344,7 @@ def render_markdown(report: dict) -> str:
         f"- **Missing Docs:** `{', '.join(inter['missing_docs']) or 'none'}`",
         f"- **Missing Script Refs:** `{len(inter['missing_scripts'])}`",
     ])
-    for item in [*inter["broken_anchors"], *inter["missing_scripts"], *inter["warnings"]]:
+    for item in [*inter["broken_anchors"], *inter["missing_scripts"], *inter.get("ops_kit_advisory", []), *inter["warnings"]]:
         lines.append(f"  - {item}")
 
     lines.extend([

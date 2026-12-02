@@ -36,5 +36,6 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
 
 4. **Wire Verification Stages & Register in Local Ecosystem:**
    - Populate stack commands in root `AGENTS.md` Section 2 and wire them into `.github/workflows/ci.yml` Stages 1–8 (or `local-ci.ps1` Stages 01–07).
-   - Keep `scripts/validate-repo.py` and `scripts/report-ci-failure.py` enabled so UTF-8 no-BOM, valid JSON, disposable-artifact blocking, optional `file :: symbol` anchor checks, and failure reports run automatically.
+   - Keep `scripts/validate-repo.py` and `scripts/report-ci-failure.py` enabled so UTF-8 no-BOM, valid JSON, disposable-artifact blocking, optional `file :: symbol` anchor checks, `RUNBOOK.md` script checks, and failure reports run automatically.
+   - **Hybrid Ops Cadence:** Stub `./AGENTS.md` (with `Run & Recover` + exact test commands) and `tests/` incrementally from Day 1; defer generating full `docs/RUNBOOK.md` and customizing `templates/doctor.py` + `templates/doctor.bat` until the first workable milestone via `skills/ops-kit/SKILL.md`.
    - If the new project is a durable app, service/port, CLI, or MCP server, register it in `ecosystem-registry.json` via `skills/ecosystem/SKILL.md` (`ecosystem_tool.py register`, checking `ports` first).

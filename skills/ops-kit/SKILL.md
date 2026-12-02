@@ -12,11 +12,15 @@ description: >-
 
 # Milestone Operations Kit & Runbook Builder (`ops-kit`)
 
-Use this skill **when building is done or after a major milestone** (not on every routine commit) to package deterministic runbooks, CLI guides, health/diagnostic scripts, and optional ecosystem maps so any human or low-context/weaker model (AA 30–35) can operate and troubleshoot the system reliably.
+Use this skill **at the first workable milestone, when a repeatable workflow stabilizes, or at `vX.Y.Z` tags** (not on every routine commit—see the Hybrid Cadence below) so any human or low-context/weaker model (AA 30–35) can operate, verify, and troubleshoot the system reliably.
+
+## Hybrid Cadence (Tests Incremental, Runbooks Milestone-Driven)
+- **During Active Build (Every Feature):** Keep unit/integration tests, `--json` CLI flags, `/health` endpoints, `./AGENTS.md` verify commands, and `docs/DECISIONS_AND_TRAPS.md` traps up to date alongside the code.
+- **At Milestones / `vX.Y.Z` Tags (`ops-kit`):** Package `docs/RUNBOOK.md`, `scripts/doctor.py` + `doctor.bat`, and any repeatable **Weak-Model Task Playbooks** once ports, flags, and flows stabilize.
 
 ## Core Design Principles
-- **Scripts > Prompts:** Replace multi-step instructions with 1-command `.bat` / `.ps1` shims calling self-contained **Python 3 standard-library** scripts (zero pip dependencies, works offline, <150 lines where possible).
-- **Weak-Model & Low-Quota Friendly:** Keep every command copy-pasteable, deterministic, and backed by machine-readable `--json` output plus a concise human summary.
+- **Scripts > Prompts:** Copy and customize `%USERPROFILE%\.agent-templates\templates\doctor.py` and `doctor.bat` (Python 3 stdlib only, zero pip deps, deterministic `--json` schema, exit codes `0`/`1`).
+- **Weak-Model & Low-Quota Friendly:** Keep every command copy-pasteable, include a **Targeted Test & Smoke Matrix** so weaker models don't guess test filenames, and use `=== CHANGE ONLY THIS BLOCK ===` parameter headers in repeatable task playbooks.
 - **Single Source of Truth:** For multi-app ecosystems, read ports, paths, and health endpoints from `%USERPROFILE%\.local\share\ecosystem-registry.json` instead of hardcoding values in multiple files.
 - **Human-Only Diagrams:** Keep Mermaid/visual diagrams strictly inside `docs/diagrams/` (e.g., `docs/diagrams/system-map.md`, `docs/diagrams/ecosystem.md`, or `.canvas` when helpful) only when requested, never inside agent-focused runbook sections.
 
@@ -31,12 +35,14 @@ Use this skill **when building is done or after a major milestone** (not on ever
 - Copy/adapt `%USERPROFILE%\.agent-templates\templates\RUNBOOK.md` -> `docs/RUNBOOK.md`:
   1. **Quickstart Commands:** Exact 1-line Start, Stop, Restart, Health Check (`doctor.bat`), Smoke Test, and Safe Reset commands.
   2. **CLI Navigation Guide:** Compact table of every CLI command/subcommand, key flags (especially `--json`, `--dry-run`, `--status`), and 1-line examples so weaker models can drive the app without reading source code.
-  3. **Diagnostics & Report Collection:** Where logs live, how to run `doctor.bat --json`, and how to save a diagnostic bundle/report to `%USERPROFILE%\Downloads\` if escalation is needed.
-  4. **Common Failures -> Exact Fix Table:** Top 3–8 real failure modes (port in use, dependency offline, stale lock/cache, env var missing) with exact 1-line recovery commands.
+  3. **Targeted Test & Smoke Matrix:** Feature/Area -> exact unit/integration test command (`pytest tests/test_x.py -q`) -> 1-line smoke check so weak models verify changes fast without guessing paths.
+  4. **Diagnostics & Report Collection:** Where logs live, how to run `doctor.bat --json`, and how to save a diagnostic bundle/report to `%USERPROFILE%\Downloads\` if escalation is needed.
+  5. **Common Failures -> Exact Fix Table:** Top 3–8 real failure modes (port in use, dependency offline, stale lock/cache, env var missing) with exact 1-line recovery commands.
+  6. **Repeatable Weak-Model Task Playbooks *(When Applicable)*:** For batch/maintenance flows meant for cheap/non-frontier models, use a top `=== CHANGE ONLY THIS BLOCK ===` config header, inline lock/single-writer rules, per-item checkpointing + live ASCII progress, and an exact final verification command.
 - Sync the top 4–6 commands into the **Run & Recover** block at the top of root `./AGENTS.md` so even a low-quota model sees them immediately on turn 1.
 
 ### 3. Generate Deterministic Diagnostic & Smoke-Test Scripts (`scripts/doctor.py` + `doctor.bat`)
-Create a self-contained, zero-dependency Python 3 script (`scripts/doctor.py`) plus a 1-click Windows shim (`doctor.bat` or `scripts/doctor.bat`):
+Copy `%USERPROFILE%\.agent-templates\templates\doctor.py` -> `scripts/doctor.py` and `%USERPROFILE%\.agent-templates\templates\doctor.bat` -> `doctor.bat`, then customize the `CONFIG` block for the app:
 - **Checks to include (tailor to the app):**
   - Required runtimes/binaries on `PATH` and versions
   - Required config files / env vars / UTF-8 JSON validity
@@ -60,7 +66,7 @@ When documenting how multiple apps work together:
   - **App & Service Map Table:** App name, local path, port/URL, start/stop command, health endpoint (synced with `ecosystem-registry.json`).
   - **Startup Order & Dependencies:** Which services must come up first (e.g., local LLM/embedding server -> RAG/backend -> frontend/desktop app).
   - **Cross-App Workflows & Scripts:** Exact commands/scripts that bridge apps (exports, syncs, webhooks, CLI pipes).
-  - **Ecosystem Doctor (`ecosystem-doctor.py` + `.bat`):** Reads `ecosystem-registry.json`, checks every registered service/port/endpoint in one pass, and emits a single PASS/FAIL dashboard or `--json` report.
+  - **Ecosystem Doctor (`scripts/ecosystem-doctor.py`):** Already included in `skills/ops-kit/scripts/ecosystem-doctor.py`—reads `%USERPROFILE%\.local\share\ecosystem-registry.json`, checks every registered service/port/health endpoint, app path, and toolchain with a live ASCII progress bar, and supports `--json` / `--report`.
 
 ### 5. Optional Human-Only Diagrams (`docs/diagrams/`)
 If the user requests visual diagrams, create or update files inside `docs/diagrams/` (strictly for humans; default to Mermaid `.md`, use `.canvas`/`.svg`/`.png` only when justified, and keep HTML disposable in `Downloads\`):

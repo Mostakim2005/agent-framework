@@ -104,6 +104,23 @@ def main() -> int:
                 sym = cm.group(2) or cm.group(4)
                 check_anchor(rel, idx + 1, f_path, sym)
 
+    # Validate script references inside docs/RUNBOOK.md when a milestone runbook exists
+    runbook_path = root / "docs" / "RUNBOOK.md"
+    if runbook_path.is_file():
+        bat_re = re.compile(r"`\.\\([A-Za-z0-9_.-]+\.(?:bat|ps1))`")
+        py_script_re = re.compile(r"\bpython(?:3)?\s+(?:\.\\|\./)?(scripts/[A-Za-z0-9_.-]+\.py)\b")
+        for idx, line in iter_non_fenced_lines(runbook_path):
+            if any(marker in line for marker in ("[e.g.,", "[path/", "<")):
+                continue
+            for m in bat_re.finditer(line):
+                rel_script = m.group(1)
+                if not (root / rel_script).is_file():
+                    errors.append(f"docs/RUNBOOK.md:{idx + 1} references '.\\{rel_script}', file not found")
+            for m in py_script_re.finditer(line):
+                rel_py = m.group(1)
+                if not (root / rel_py).is_file():
+                    errors.append(f"docs/RUNBOOK.md:{idx + 1} references '{rel_py}', file not found")
+
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

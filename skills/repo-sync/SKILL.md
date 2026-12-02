@@ -35,7 +35,8 @@ python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" -
    - **Auto-update** stale sections so they match live code (new/changed features, `Verified By:` tests, architecture flows, `file :: symbol` anchors, `RUNBOOK.md` CLI commands, and `THIRD_PARTY_NOTICES.md`).
    - Only update `docs/diagrams/` if the user explicitly requested diagram updates (never force diagram churn).
 2. **Interconnectedness Repair:**
-   - Fix any `broken_anchors` (`file :: symbol` pointing to renamed or moved functions), `missing_scripts` (`./AGENTS.md` referencing nonexistent `npm run` / `.bat` scripts), or missing core docs (`PRODUCT.md`, `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`).
+   - Fix any `broken_anchors` (`file :: symbol` pointing to renamed or moved functions), `missing_scripts` (`./AGENTS.md` or `docs/RUNBOOK.md` referencing nonexistent `.bat`/`.ps1`/`scripts/*.py`/`npm run`/`uv run` commands), or missing core docs (`PRODUCT.md`, `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`).
+   - If `ops_kit_advisory` flags missing `docs/RUNBOOK.md` or `scripts/doctor.py` on a workable milestone or `vX.Y.Z` tag, run `skills/ops-kit/SKILL.md` to generate/update them.
    - If the repo's port, CLI, MCP endpoint, or shared library changed (or a durable app isn't registered yet), sync its entry via `skills/ecosystem/SKILL.md` (`ecosystem_tool.py register`).
 3. **`.agent-templates` Parity Upgrade:**
    - **Unmodified CI Helpers (`scripts/validate-repo.py`, `scripts/report-ci-failure.py`):** Auto-copy the latest canonical versions from `%USERPROFILE%\.agent-templates\templates\` (or `https://raw.githubusercontent.com/Mostakim2005/agent-templates/main/templates/`).
