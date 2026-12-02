@@ -205,4 +205,19 @@ if ($failedStage) {
     exit 1
 }
 
+# Non-blocking doc & tag staleness advisory
+$inGit = Invoke-GitCapture @('rev-parse', '--is-inside-work-tree')
+if ($inGit -eq 'true') {
+    $headTags = (Invoke-GitCapture @('tag', '--points-at', 'HEAD')) -split "`r?`n" | Where-Object { $_ -match '^v?\d+\.\d+' }
+    $lastDocSha = Invoke-GitCapture @('log', '-n', '1', '--format=%H', '--', 'docs/', 'README.md', 'AGENTS.md')
+    $nonDocCount = 0
+    if ($lastDocSha) {
+        $rawCnt = Invoke-GitCapture @('rev-list', '--count', "$lastDocSha..HEAD")
+        if ($rawCnt -match '^\d+$') { $nonDocCount = [int]$rawCnt }
+    }
+    if (($headTags.Count -gt 0 -and $nonDocCount -gt 0) -or ($nonDocCount -ge 5)) {
+        Write-Host "[WARN] Docs may be stale ($nonDocCount commit(s) since last docs/ update; tag(s): $($headTags -join ', ')). Consider running repo-sync." -ForegroundColor Yellow
+    }
+}
+
 Write-Host "[DONE] All configured local CI stages passed for $repoTitle." -ForegroundColor Green

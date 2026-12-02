@@ -101,6 +101,23 @@ jobs:
           "$PYTHON_BIN" scripts/validate-repo.py 2>&1 | tee .ci-logs/09-structure-docs.log
           echo "PASSED" > .ci-logs/09-structure-docs.status
 
+      - name: 10. Doc & Tag Staleness Advisory (Non-Blocking)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release'
+        shell: bash
+        run: |
+          PYTHON_BIN=$(command -v python3 || command -v python)
+          "$PYTHON_BIN" - <<'PY' || true
+          import subprocess
+          def git(*args):
+              return subprocess.run(["git", *args], capture_output=True, text=True, check=False).stdout.strip()
+          last_doc = git("log", "-n", "1", "--format=%H", "--", "docs/", "README.md", "AGENTS.md")
+          n = int(git("rev-list", "--count", f"{last_doc}..HEAD") or 0) if last_doc else int(git("rev-list", "--count", "HEAD") or 0)
+          if n > 0:
+              print(f"::warning::Release tag bumped with {n} commit(s) since last docs/ update. Consider running repo-sync.")
+          else:
+              print("Doc staleness check passed for release tag.")
+          PY
+
       - name: Generate patch-ready CI failure report
         if: failure()
         shell: bash

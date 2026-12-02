@@ -1,0 +1,47 @@
+---
+name: repo-sync
+description: >-
+  Checks whether an entire repository is interconnected and up to date: detects code-vs-docs
+  staleness across git commits and vX.Y.Z release tags, verifies file :: symbol anchors, CLI/CI
+  script references, and THIRD_PARTY_NOTICES.md, and audits parity against the latest
+  %USERPROFILE%\.agent-templates\templates\ (falling back to GitHub Mostakim2005/agent-templates).
+  Auto-updates stale docs and unmodified helper scripts, asking only on destructive or ambiguous
+  changes. Trigger when asked to "update the docs" / "check repo sync", before bumping/pushing
+  a vX.Y.Z tag, or when >=5 non-doc commits have piled up since the last docs/ update.
+---
+
+# Repository Sync, Doc Staleness & Template Parity Skill (`repo-sync`)
+
+Runs a fast, deterministic Python stdlib check against git history, cross-file links, and `%USERPROFILE%\.agent-templates\templates\` so documentation, scripts, and CI never silently drift behind code.
+
+## When to Trigger
+1. **Explicit Request:** User asks to *"update the docs"*, *"sync docs"*, *"check if the repo is stale"*, or *"upgrade to latest agent-templates"*.
+2. **Release / Tag Gate:** Automatically before creating or pushing any `vX.Y.Z` release tag.
+3. **Accumulated Commit Drift:** Automatically when `>=5` non-doc commits have piled up since the last commit touching `docs/` or `README.md`.
+
+## Execution Procedure (Auto-Fix Docs & Scripts; Ask Only When Destructive/Ambiguous)
+
+### 1. Run the Deterministic Sync Check First (Saves Context)
+Run `check_sync.py` from this skill folder (passing `--fetch-github` if `%USERPROFILE%\.agent-templates` is not present locally):
+```powershell
+python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" --json --fetch-github
+```
+*(In non-Windows environments or when running from the synced skill directory, resolve `scripts/check_sync.py` relative to this `SKILL.md`.)*
+
+### 2. Inspect & Reconcile All 3 Pillars
+1. **Git Drift (Code vs. Docs):**
+   - Inspect `git log --stat <last_doc_commit>..HEAD` (or since the last `v*` tag) for changed files in `src/`, entrypoints, manifests (`package.json`, `pyproject.toml`), CLI flags, or workflows.
+   - Read `docs/PRODUCT.md`, `docs/DECISIONS_AND_TRAPS.md`, `docs/ARCHITECTURE.md`, optional `docs/RUNBOOK.md`, `README.md`, and `./AGENTS.md` directly.
+   - **Auto-update** stale sections so they match live code (new/changed features, `Verified By:` tests, architecture flows, `file :: symbol` anchors, `RUNBOOK.md` CLI commands, and `THIRD_PARTY_NOTICES.md`).
+   - Only update `docs/diagrams/` if the user explicitly requested diagram updates (never force diagram churn).
+2. **Interconnectedness Repair:**
+   - Fix any `broken_anchors` (`file :: symbol` pointing to renamed or moved functions), `missing_scripts` (`./AGENTS.md` referencing nonexistent `npm run` / `.bat` scripts), or missing core docs (`PRODUCT.md`, `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`).
+3. **`.agent-templates` Parity Upgrade:**
+   - **Unmodified CI Helpers (`scripts/validate-repo.py`, `scripts/report-ci-failure.py`):** Auto-copy the latest canonical versions from `%USERPROFILE%\.agent-templates\templates\` (or `https://raw.githubusercontent.com/Mostakim2005/agent-templates/main/templates/`).
+   - **Legacy Syntax Migration:** Automatically replace deprecated `[TYPE: Slug] | Aliases:` / `> **1-Line Summary:**` / `Links:` boilerplate in `docs/` with clean plain-Markdown headings + optional `file :: symbol` anchors, and migrate `docs/DIAGRAMS.md` -> `docs/diagrams/overview.md` if present.
+   - **Custom/Repo-Specific Files (`./AGENTS.md`, `ci.yml`, `local-ci.ps1`):** Merge missing structural pieces (such as Section 1 `Run & Recover` in `./AGENTS.md` or the non-blocking tag/staleness check in CI) **while preserving all repo-specific stack commands, trap warnings, and custom steps**.
+   - **Guardrail:** If a template upgrade would overwrite heavy custom CI logic, delete existing files, or resolve an ambiguous architectural intent (e.g., whether a changed behavior was intentional or a bug), **pause and ask via `skills/interactive-gate/SKILL.md` (`ask_question`) before changing it**.
+
+### 3. Verify Before Finishing
+- Run `python scripts/validate-repo.py` (if present) and re-run `check_sync.py` to confirm `broken_anchors`, `missing_scripts`, and `legacy_patterns` are resolved.
+- Summarize what docs, anchors, and templates were updated and why.

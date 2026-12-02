@@ -39,6 +39,7 @@ Before modifying files, triage into one of three paths:
 Load these only when the task needs them (skill-enabled harnesses auto-discover `skills/*`; non-skill harnesses read the `.md` files directly):
 - `skills/interactive-gate/SKILL.md` — Path B pre-build thinking frameworks, constructive pushback, comparison tables, `ask_question`, plus `references/` (`generative-ui.md`, `nato-fallback.md`).
 - `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades, `templates/*` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `diagrams/overview.md`, `RUNBOOK.md`, `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`, `report-ci-failure.py`), repo naming, flexible PolyForm licensing, `THIRD_PARTY_NOTICES.md`, `%LOCALAPPDATA%\SharedLibraries`, and `ecosystem-registry.json`.
+- `skills/repo-sync/SKILL.md` — Checks git doc-staleness (`>=5` non-doc commits or `vX.Y.Z` tag bumps), `file :: symbol` / script / `THIRD_PARTY_NOTICES.md` interconnectedness, and `.agent-templates` parity; auto-fixes stale docs and unmodified helpers.
 - `skills/ops-kit/SKILL.md` — Milestone Operations Kit: builds/updates `docs/RUNBOOK.md`, CLI navigation guides, Python stdlib `doctor.py` + `.bat`/`.ps1` shims (`--json`/`--report`), multi-app ecosystem guides, and optional human-only Mermaid diagrams so apps stay runnable on weak/low-quota models.
 - `skills/handover/SKILL.md` — Disposable <=40-line `HANDOVER.md` snapshot and weak-model / low-quota fallback mode for mid-task model or agent swaps.
 - `skills/ci-reports/SKILL.md` — Disposable `Downloads\` report naming, patch-ready 5-part CI failure/audit format, and `gh run download` workflow.
@@ -48,7 +49,7 @@ Load these only when the task needs them (skill-enabled harnesses auto-discover 
 - `WORKFLOW_REF.md` — Consolidated quick reference for the procedures above.
 
 ## 6. Post-Change Verification & Delivery
-1. **Update Docs When Meaningful:** Update `docs/` (and root `./AGENTS.md` if needed) whenever user-facing behavior, architecture, or a real trap changes — skip doc churn on trivial edits.
+1. **Update Docs When Meaningful (Auto-Sync on Milestones/Tags):** Update `docs/` (and root `./AGENTS.md` if needed) whenever user-facing behavior, architecture, or a real trap changes — skip doc churn on trivial edits. Run `skills/repo-sync/SKILL.md` when asked to update docs, before bumping any `vX.Y.Z` tag, or when `>=5` non-doc commits pile up since the last `docs/` update.
 2. **Verify & Deliver:**
    - **GitHub-Backed:** Push to `origin` (never auto-bump/tag unless asked) and watch GitHub Actions (`gh run list` / `gh run watch`). On failure, follow `skills/ci-reports/SKILL.md` to download the failure report to `%USERPROFILE%\Downloads\`.
    - **Top-Secret Local-Only:** Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\local-ci.ps1` (never push).
