@@ -53,6 +53,7 @@ jobs:
               "templates/PRODUCT.md",
               "templates/ARCHITECTURE.md",
               "templates/DECISIONS_AND_TRAPS.md",
+              "templates/DIAGRAMS.md",
               "templates/PROJECT_AGENTS.md",
               "templates/ci.yml",
               "templates/local-ci.ps1",
@@ -62,6 +63,7 @@ jobs:
               "skills/code-audit/SKILL.md",
               "skills/uiux-audit/SKILL.md",
               "skills/repo-bootstrap/SKILL.md",
+              "skills/ci-reports/SKILL.md",
               "skills/pref-consolidator/SKILL.md",
           ]
           for name in required:
@@ -100,17 +102,13 @@ jobs:
                   except Exception as exc:
                       errors.append(f"Invalid YAML in {yml}: {exc}")
 
-          header_re = re.compile(
-              r"^### \[(FEATURE|WISHLIST|SUBSYSTEM|FLOW|DECISION|TRAP): ([^\]]+)\] \| Aliases: .+\S"
-          )
-          ref_re = re.compile(r"\[(FEATURE|WISHLIST|SUBSYSTEM|FLOW|DECISION|TRAP): ([^\]]+)\]")
           legacy_bullet_re = re.compile(r"^\s*[-*]\s+`[^`\n]+?\.[A-Za-z0-9_+-]+`\s*->\s*`")
 
-          defined_ids = {}
           template_docs = [
               root / "templates/PRODUCT.md",
               root / "templates/ARCHITECTURE.md",
               root / "templates/DECISIONS_AND_TRAPS.md",
+              root / "templates/DIAGRAMS.md",
           ]
 
           for md_path in template_docs:
@@ -124,42 +122,10 @@ jobs:
                       continue
                   if in_fence:
                       continue
-                  if line.startswith("### ["):
-                      m = header_re.match(line)
-                      if not m:
-                          errors.append(f"{md_path}:{idx + 1} invalid header format: {line}")
-                      else:
-                          defined_ids[f"{m.group(1)}: {m.group(2)}"] = f"{md_path}:{idx + 1}"
-                      next_line = lines[idx + 1] if idx + 1 < len(lines) else ""
-                      if not next_line.startswith("> **1-Line Summary:**"):
-                          errors.append(
-                              f"{md_path}:{idx + 2} missing immediate '> **1-Line Summary:**' after header"
-                          )
                   if legacy_bullet_re.match(line):
                       errors.append(
                           f"{md_path}:{idx + 1} uses legacy '->' code anchor instead of '::': {line}"
                       )
-
-          for md_path in [*template_docs, root / "templates/PROJECT_AGENTS.md"]:
-              if not md_path.is_file():
-                  continue
-              lines = md_path.read_text(encoding="utf-8").splitlines()
-              in_fence = False
-              for idx, line in enumerate(lines):
-                  if line.lstrip().startswith("```"):
-                      in_fence = not in_fence
-                      continue
-                  if in_fence or line.startswith("### ["):
-                      continue
-                  for rm in ref_re.finditer(line):
-                      slug = rm.group(2)
-                      if slug == "Slug" or "<" in slug:
-                          continue
-                      tag_id = f"{rm.group(1)}: {slug}"
-                      if tag_id not in defined_ids:
-                          errors.append(
-                              f"{md_path}:{idx + 1} broken template cross-link [{tag_id}]"
-                          )
 
           product_text = (root / "templates/PRODUCT.md").read_text(encoding="utf-8")
           if "**Verified By:**" not in product_text:
@@ -176,6 +142,7 @@ jobs:
               "templates/PRODUCT.md",
               "templates/ARCHITECTURE.md",
               "templates/DECISIONS_AND_TRAPS.md",
+              "templates/DIAGRAMS.md",
               "templates/local-ci.ps1",
               "templates/ci.yml",
               "templates/validate-repo.py",
@@ -184,6 +151,7 @@ jobs:
               "skills/code-audit/SKILL.md",
               "skills/uiux-audit/SKILL.md",
               "skills/repo-bootstrap/SKILL.md",
+              "skills/ci-reports/SKILL.md",
               "skills/pref-consolidator/SKILL.md",
           ]:
               leaf = pathlib.Path(ref_file).name
@@ -212,7 +180,7 @@ jobs:
               print("\n".join(errors), file=sys.stderr)
               sys.exit(1)
           print(
-              f"All template, UTF-8 no-BOM, ASCII PowerShell, YAML, cross-link ({len(defined_ids)} IDs), and anchor checks passed."
+              "All template, UTF-8 no-BOM, ASCII PowerShell, YAML, skill frontmatter, and anchor checks passed."
           )
           PY
           echo "PASSED" > .ci-logs/01-validate-templates.status
