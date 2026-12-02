@@ -138,7 +138,55 @@ def parse_field_value(raw: str):
     return raw
 
 
+def register_library_entry(args) -> dict:
+    lib_path = pathlib.Path(args.libraries)
+    manifest = read_json(lib_path)
+    if not manifest:
+        manifest = {
+            "manifestVersion": "1.1.0",
+            "rootPath": str(lib_path.parent),
+            "updatedAt": "",
+            "description": "Central shared offline runtime libraries repository",
+            "libraries": [],
+        }
+
+    libs = manifest.setdefault("libraries", [])
+    if not isinstance(libs, list):
+        raise ValueError(f"'libraries' in {lib_path} is not a JSON array.")
+
+    idx = next((i for i, item in enumerate(libs) if isinstance(item, dict) and item.get("id") == args.key), None)
+    if args.value_json:
+        entry = json.loads(args.value_json)
+        if not isinstance(entry, dict):
+            raise ValueError("--value-json for --target libraries must be a JSON object.")
+    elif args.field:
+        entry = dict(libs[idx]) if idx is not None else {"id": args.key, "bundledInApp": False, "bundledPath": "", "status": "ready"}
+        for item in args.field:
+            if "=" not in item:
+                raise ValueError(f"Invalid --field '{item}' (expected key=value).")
+            fk, fv = item.split("=", 1)
+            entry[fk.strip()] = parse_field_value(fv.strip())
+    else:
+        raise ValueError("Provide --field key=value or --value-json <json> for --target libraries.")
+
+    entry["id"] = args.key
+    if idx is not None:
+        libs[idx] = entry
+    else:
+        libs.append(entry)
+
+    manifest["updatedAt"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    atomic_write_json(lib_path, manifest)
+    return {"updated": f"libraries.{args.key}", "libraries_path": str(lib_path), "value": entry}
+
+
 def register_entry(args) -> dict:
+    if args.target == "libraries":
+        return register_library_entry(args)
+
+    if not args.section:
+        raise ValueError("--section is required when --target is 'registry'.")
+
     reg_path = pathlib.Path(args.registry)
     registry = read_json(reg_path)
     if not registry:
@@ -230,9 +278,10 @@ def main() -> int:
     p_ports = sub.add_parser("ports", help="List all registered localhost ports to avoid collisions")
     p_ports.add_argument("--json", action="store_true", help="Emit JSON output")
 
-    p_reg = sub.add_parser("register", help="Add or update an entry in ecosystem-registry.json (UTF-8 no-BOM)")
-    p_reg.add_argument("--section", choices=["apps", "services", "toolchains", "paths"], required=True)
-    p_reg.add_argument("--key", required=True, help="camelCase key name (e.g., myApp)")
+    p_reg = sub.add_parser("register", help="Add or update an entry in ecosystem-registry.json or SharedLibraries libraries.json (UTF-8 no-BOM)")
+    p_reg.add_argument("--target", choices=["registry", "libraries"], default="registry", help="Target manifest (default: registry)")
+    p_reg.add_argument("--section", choices=["apps", "services", "toolchains", "paths"], help="Registry section (required when --target registry)")
+    p_reg.add_argument("--key", required=True, help="camelCase key (registry) or library id (libraries)")
     p_reg.add_argument("--field", action="append", help="Object field key=value (repeatable; safe in PowerShell)")
     p_reg.add_argument("--value", help="Plain string value (for toolchains or paths)")
     p_reg.add_argument("--value-json", help="Raw JSON value")

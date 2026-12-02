@@ -36,13 +36,15 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
 2. **Consult the Integration Contract:** When linking multiple local apps (Obsidian, Anki, DeepTutor, RAG Manager, Cloud Manager, etc.), read the `contract` file listed in `ecosystem-registry.json` (`ECOSYSTEM_INTEGRATION_CONTRACT.md`) for shared URI/HTTP/MCP conventions.
 3. **Never Hardcode Occupied Ports:** Run `ecosystem_tool.py ports` before assigning a new localhost port.
 
-## 4. Registering New Apps, Ports, or Toolchains
-Whenever you create a new local app, assign a service port, or install a reusable CLI toolchain, register it atomically in UTF-8 without BOM:
+## 4. Registering New Apps, Ports, Toolchains, or SharedLibraries
+Automatically register any **new durable/reusable** app, service/port, CLI toolchain, or `%LOCALAPPDATA%\SharedLibraries` asset via `ecosystem_tool.py` in UTF-8 without BOM (skip throwaway scratch scripts or temporary test servers):
 ```powershell
-# Register an app or service (quote-safe --field syntax)
+# Register an app or service (quote-safe --field syntax; checks for port collisions)
 python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --section apps --key myApp --field repo=C:\path\to\repo --field port=8795 --field url=http://127.0.0.1:8795
 
 # Register a CLI toolchain binary
 python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --section toolchains --key myCli --value C:\Users\kazir\.local\bin\my-cli.exe
+
+# Register a SharedLibraries asset in %LOCALAPPDATA%\SharedLibraries\libraries.json
+python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --target libraries --key my-lib --field name="My Lib" --field version=1.0.0 --field category="Utilities" --field sharedPath=C:\Users\kazir\AppData\Local\SharedLibraries\my-lib\my-lib.min.js
 ```
-*(For `SharedLibraries\libraries.json`, add/update its metadata entry in UTF-8 without BOM.)*

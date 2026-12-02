@@ -34,6 +34,7 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
    - Create/update `THIRD_PARTY_NOTICES.md` with two Markdown tables (*"Ships inside the app"* and *"Build / test only — not shipped"*) linking to upstream licenses, plus check `%LOCALAPPDATA%\SharedLibraries` (`libraries.json`) and `%USERPROFILE%\.local\share\ecosystem-registry.json` before bundling shared JS/WASM assets or choosing ports.
    - Ensure `.gitignore` excludes dependencies, build artifacts, `.exe` binaries, secrets/env files, `.ci-logs/`, and `.ci-report/`. All JSON/MD/YAML/PS1 files must be written as **UTF-8 without BOM**.
 
-4. **Wire Verification Stages:**
+4. **Wire Verification Stages & Register in Local Ecosystem:**
    - Populate stack commands in root `AGENTS.md` Section 2 and wire them into `.github/workflows/ci.yml` Stages 1–8 (or `local-ci.ps1` Stages 01–07).
    - Keep `scripts/validate-repo.py` and `scripts/report-ci-failure.py` enabled so UTF-8 no-BOM, valid JSON, disposable-artifact blocking, optional `file :: symbol` anchor checks, and failure reports run automatically.
+   - If the new project is a durable app, service/port, CLI, or MCP server, register it in `ecosystem-registry.json` via `skills/ecosystem/SKILL.md` (`ecosystem_tool.py register`, checking `ports` first).

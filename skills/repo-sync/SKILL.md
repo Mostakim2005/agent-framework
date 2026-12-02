@@ -36,6 +36,7 @@ python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" -
    - Only update `docs/diagrams/` if the user explicitly requested diagram updates (never force diagram churn).
 2. **Interconnectedness Repair:**
    - Fix any `broken_anchors` (`file :: symbol` pointing to renamed or moved functions), `missing_scripts` (`./AGENTS.md` referencing nonexistent `npm run` / `.bat` scripts), or missing core docs (`PRODUCT.md`, `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`).
+   - If the repo's port, CLI, MCP endpoint, or shared library changed (or a durable app isn't registered yet), sync its entry via `skills/ecosystem/SKILL.md` (`ecosystem_tool.py register`).
 3. **`.agent-templates` Parity Upgrade:**
    - **Unmodified CI Helpers (`scripts/validate-repo.py`, `scripts/report-ci-failure.py`):** Auto-copy the latest canonical versions from `%USERPROFILE%\.agent-templates\templates\` (or `https://raw.githubusercontent.com/Mostakim2005/agent-templates/main/templates/`).
    - **Legacy Syntax Migration:** Automatically replace deprecated `[TYPE: Slug] | Aliases:` / `> **1-Line Summary:**` / `Links:` boilerplate in `docs/` with clean plain-Markdown headings + optional `file :: symbol` anchors, and migrate `docs/DIAGRAMS.md` -> `docs/diagrams/overview.md` if present.
