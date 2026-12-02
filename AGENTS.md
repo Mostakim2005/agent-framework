@@ -38,7 +38,7 @@ Load these only when the task needs them (skill-enabled harnesses auto-discover 
 - `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades, `templates/*` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `DIAGRAMS.md`, `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`, `report-ci-failure.py`), repo naming, flexible PolyForm licensing, `THIRD_PARTY_NOTICES.md`, `%LOCALAPPDATA%\SharedLibraries`, and `ecosystem-registry.json`.
 - `skills/ci-reports/SKILL.md` — Disposable `Downloads\` report naming, patch-ready 5-part CI failure/audit format, and `gh run download` workflow.
 - `skills/pref-consolidator/SKILL.md` — Routing/consolidating Section 8 preferences and syncing all 7 harnesses (`sync-all.ps1` / `run-sync.bat` / `run-extract.bat`).
-- `skills/code-audit/SKILL.md` (`AUDITS.md`) — Code, security, perf, data-integrity, OSS-reuse, and intent-vs-execution audits (check `docs/DECISIONS_AND_TRAPS.md` + `docs/PRODUCT.md` first for waivers/traps).
+- `skills/code-audit/SKILL.md` (`AUDITS.md`) — Code, security, perf, data-integrity, OSS-reuse, intent-vs-execution, and docs/codebase ROI audits (check `docs/DECISIONS_AND_TRAPS.md` + `docs/PRODUCT.md` first for waivers/traps).
 - `skills/uiux-audit/SKILL.md` (`UIUX.md`) — Visual craft, WCAG AA/AAA Light/Dark contrast, layout, motion, keyboard/ARIA, and surface parity.
 - `WORKFLOW_REF.md` — Consolidated quick reference for the procedures above.
 

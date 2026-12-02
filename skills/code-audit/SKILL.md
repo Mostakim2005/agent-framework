@@ -2,11 +2,12 @@
 name: code-audit
 description: >-
   Performs modular or full-repo code, security (Cloudflare 6-phase), concurrency, performance,
-  data-integrity, OSS/software-reuse, intent-vs-execution, and lateral-ecosystem audits using the
-  13-module AUDITS.md framework, emitting git-patch-ready reports to Downloads and routing durable
-  findings into living docs and tests. Use whenever the user asks to audit a codebase, run
-  security/bug/perf checks, evaluate OSS reuse or lateral features, or run specific modules of
-  AUDITS.md. (For UI layout, tokens, contrast, motion, keyboard/ARIA, and surface parity, use uiux-audit.)
+  data-integrity, OSS/software-reuse, intent-vs-execution, lateral-ecosystem, and docs/codebase
+  ROI audits using the 14-module AUDITS.md framework, emitting git-patch-ready reports to
+  Downloads and routing durable findings into living docs and tests. Use whenever the user asks
+  to audit a codebase, evaluate whether docs/code/rules give sufficient ROI, run security/bug/perf
+  checks, evaluate OSS reuse or lateral features, or run specific modules of AUDITS.md. (For UI
+  layout, tokens, contrast, motion, keyboard/ARIA, and surface parity, use uiux-audit.)
 ---
 
 # Modular Codebase Audit Skill (`code-audit`)
@@ -29,16 +30,17 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
 | **Module 10** | Automation & Agent Readiness | Headless core decoupling, `--json` CLI, URI/API/MCP entrypoints |
 | **Module 11** | OSS/Software Reuse & Hybrid Composition | Library/app adoption, `SharedLibraries`, Build vs. Adopt vs. Bridge vs. Composable/Hybrid cherry-picking |
 | **Module 12** | Lateral Features & Ecosystem | Companion features, QoL upgrades, full Ecosystem Ripple checks |
-| **Module 13** | Agent Handoff & Closure Loop | Deduplication, unified `Phase 1–4` execution plan, verification & doc closure |
+| **Module 13** | Docs & Codebase ROI Audit | Value vs. maintenance, CI friction, complexity, and context cost (`Keep / Simplify / Move On-Demand / Drop`) |
+| **Module 14** | Agent Handoff & Closure Loop | Deduplication, unified `Phase 1–4` execution plan, verification & doc closure |
 
 ## Execution Procedure
 
 1. **Load Only Requested Modules (Save Context):**
    - Locate live line offsets dynamically in `%USERPROFILE%\.agent-templates\AUDITS.md`:
      `grep -n "^## " "%USERPROFILE%\.agent-templates\AUDITS.md"` (or PowerShell `Select-String -Pattern '^## ' "$env:USERPROFILE\.agent-templates\AUDITS.md"`).
-   - Always read `## Global Operating Rules` plus **only** the target `## Module N` line slices (`StartLine`–`EndLine`) requested by the user (or batch Phases A `1–5`, B `6–9`, C `10–12`, `13` for full large-repo audits).
+   - Always read `## Global Operating Rules` plus **only** the target `## Module N` line slices (`StartLine`–`EndLine`) requested by the user (or batch Phases A `1–5`, B `6–9`, C `10–13`, `14` for full large-repo audits).
 2. **Pre-Audit Waiver & Trap Scan:**
-   - Run `grep -n -A 1 "^### \[" docs/` in the target repo first and read matching `[DECISION]`, `[TRAP]`, and `[WISHLIST]` slices so intentional waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected OSS swaps) are respected rather than re-flagged.
+   - Read `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` directly in the target repo first so intentional waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected OSS swaps) and traps are respected rather than re-flagged.
 3. **Adversarial Verification:**
    - Inspect live implementation code only (never trust READMEs/comments). Attempt to disprove every candidate finding; label `confirmed` (with severity `Critical`..`Informational`) vs. `needs_validation` (no severity; state exact runtime check).
 4. **Patch-Ready Output (`Downloads\` Only):**

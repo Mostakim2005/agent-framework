@@ -6,7 +6,7 @@ A modular, agent-ready instruction set for performing thorough, candid **code, s
 
 * **Single-Module Deep Dive:** `"Audit this codebase using Module 2 of AUDITS.md."`
 * **Targeted Subset:** `"Audit this codebase using Modules 1, 4, 8, and 11 of AUDITS.md."`
-* **Phased Full Audit (Recommended for Large Repos):** `"Run AUDITS.md sequentially in batches: Phase A (Modules 1–5), Phase B (Modules 6–9), Phase C (Modules 10–12), then Module 13 for the handoff plan."`
+* **Phased Full Audit (Recommended for Large Repos):** `"Run AUDITS.md sequentially in batches: Phase A (Modules 1–5), Phase B (Modules 6–9), Phase C (Modules 10–13), then Module 14 for the handoff plan."`
 * **Full Single-Pass Audit (Small Repos Only):** `"Audit this codebase using all modules in AUDITS.md."`
 
 ## Quick-Reference Module Index
@@ -25,12 +25,13 @@ A modular, agent-ready instruction set for performing thorough, candid **code, s
 | **Module 10** | Automation & Agent Readiness | Headless core decoupling, CLI flags, JSON output, URI schemes, local API/MCP hooks |
 | **Module 11** | OSS/Software Reuse & Hybrid Composition | Libraries/apps to adopt/fork/bridge/cherry-pick alongside targeted custom code |
 | **Module 12** | Lateral Features & Ecosystem | Companion features, QoL upgrades, automatic "Ecosystem Ripple" completion |
-| **Module 13** | Agent Handoff & Closure Loop | Unified `Phase 1–4` execution plan, verification checklist, and living-doc/test closure routing |
+| **Module 13** | Docs & Codebase ROI Audit | Value vs. maintenance, CI friction, complexity, and agent context cost (`Keep / Simplify / Defer / Drop`) |
+| **Module 14** | Agent Handoff & Closure Loop | Unified `Phase 1–4` execution plan, verification checklist, and living-doc/test closure routing |
 
 ## Global Operating Rules (Apply to Every Module)
 
 1. **Inspect Actual Implementation Only:** Read live source code, build configs, manifests, stylesheets, and tests. Never assume READMEs, comments, or specs are accurate.
-2. **Pre-Audit Decision & Waiver Scan (Respect Recorded Choices):** Before hunting for missing features, UI surfaces, or OSS replacements, run `grep -A 1 "^### \[" docs/` and inspect relevant `[DECISION]`, `[TRAP]`, and `[WISHLIST]` items in `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md`. Honor `[TRAP]` invariants and previously recorded waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected library swaps) instead of re-flagging them unless the live code violates the stated contract.
+2. **Pre-Audit Decision & Waiver Scan (Respect Recorded Choices):** Before hunting for missing features, UI surfaces, or OSS replacements, read `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` directly. Honor recorded traps and intentional waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected library swaps) instead of re-flagging them unless the live code violates the stated contract.
 3. **Mandatory Coverage Ledger:** At the top of every audit report, include a concise **Coverage Ledger** listing: (a) every file/directory inspected, (b) files intentionally skipped (vendor/lockfiles/minified bundles), and (c) any areas that could not be inspected.
 4. **Adversarial Verification & Priority-vs-Certainty Separation** (adapted from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)):
    * Attempt to **disprove** every candidate finding against the actual code path before reporting it.
@@ -190,7 +191,16 @@ Make existing features feel complete and cohesive. *(For cross-platform UI patte
   * **Data Views / Editors:** Search/sort/filter, empty/loading/error triad, virtualization for large sets, undo/redo, dirty-state protection, and crash recovery.
   * **External Sync / Integrations:** Connection health indicator, offline queue/retry with backoff, rate-limit handling, and manual refresh trigger.
 
-## Module 13: Agent Handoff Packaging, Unified Phases & Closure Loop
+## Module 13: Docs & Codebase ROI Audit (Value vs. Maintenance & Context Cost)
+
+Candidly evaluate whether parts of the codebase, docs, CI checks, or rules actually earn their keep—weighing real user/agent value against maintenance overhead, complexity, CI friction, and context/token cost.
+
+* **Docs, Rules & Process ROI:** Flag bloated or duplicated docs, rigid custom Markdown/tag DSLs, boilerplate diagrams/templates, or validators that police formatting instead of catching real bugs. Check whether always-loaded rules (like `AGENTS.md`) can be trimmed or moved into on-demand skills/scripts.
+* **Codebase Abstraction & Dependency ROI:** Flag premature abstractions, pass-through wrapper layers, over-engineered plugin/config machinery, fragile custom reimplementations, or heavy dependencies whose complexity, build time, or breakage rate outweighs their payoff.
+* **Feature & Surface ROI:** Flag rarely used features, flags, or scripts that complicate core flows, slow down every refactor, or require disproportionate upkeep for minimal user benefit.
+* **ROI Verdict Table:** Summarize every audited item in a concrete table (`Item | Value Delivered | Ongoing Cost (Maintenance / Friction / Context) | Verdict | Action`) using one of four verdicts: **Keep** (high ROI), **Simplify** (keep intent, cut ceremony/indirection), **Move On-Demand** (extract to optional skill/script/doc), or **Drop** (negative ROI — delete).
+
+## Module 14: Agent Handoff Packaging, Unified Phases & Closure Loop
 
 *(Closing module—run after selected modules or combined `AUDITS.md` + `UIUX.md` audits to produce one execution-ready roadmap.)*
 
