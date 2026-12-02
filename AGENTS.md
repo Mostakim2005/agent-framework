@@ -10,15 +10,13 @@
 ## 2. Instruction Triage & Interactive Gate
 Before modifying files, triage into one of three paths:
 - **Path A (Fast Path — Direct Execution):** Small tweaks, clear bug fixes, routine operations, or continuing an approved plan. State a 1-line assumption of intent and execute immediately.
-- **Path B (Confirmation & Edge-Case Gate — New, Complex, or Ambiguous Tasks):** Do NOT write code yet. Use `skills/interactive-gate/SKILL.md` to confirm requirements with plain-English Pros/Cons/Hybrid comparison tables, `generative_ui` previews for UI/UX choices, and native `ask_question` (falling back to the NATO agenda in text-only harnesses).
-  - **Intent vs. Execution:** Separate invariant **intention** (`docs/PRODUCT.md`, *what & why*) from replaceable **execution method** (`docs/ARCHITECTURE.md`, *how*). Before planning a feature or patching a fragile flow, ask whether a simpler, cleaner method achieves the same intent with fewer moving parts.
-  - **OSS/Software Reuse & Lateral Check (Skipped on Path A):** Check existing open-source, source-available, or proprietary libraries/plugins/apps (`AUDITS.md` Modules 11–12). Prefer composable/hybrid reuse where cleaner, and park deferred ideas in `docs/PRODUCT.md` (Wishlist).
-- **Path C (On-Demand Visual Preview — Strictly When Asked):** Use `generative_ui` when available; otherwise fall back to `skills/interactive-gate/SKILL.md` (save disposable preview HTML to `%USERPROFILE%\Downloads\`, never inside repos or `docs/`).
+- **Path B (Complex, New, or Ambiguous Tasks):** Do NOT write code yet. Load `skills/interactive-gate/SKILL.md` to run pre-build thinking frameworks (Intent-vs-Execution, ROI/Friction, Mutually Exclusive vs. Inclusive, OSS/Hybrid Reuse, Pre-Mortem, Reversibility), push back with candid counter-arguments, and confirm via structured Q&A.
+- **Path C (On-Demand Visual Preview — Strictly When Asked):** Load `skills/interactive-gate/references/generative-ui.md` (or save disposable preview HTML to `%USERPROFILE%\Downloads\`, never inside repos or `docs/`).
 
 ## 3. Living Docs & Tool Routing Order
 - **Read `docs/` Directly:** Always read relevant `docs/` files in full when needed (even if large) so you never miss product intent, architectural context, or traps.
 - **Tool Routing Order (Save Context & Prevent Guessing):**
-  1. **Architecture & "Where is X?":** Query **GitNexus** / **Graphify** first on indexed repos (small, medium, or large) before broad grep, unless the exact file is already known.
+  1. **Architecture & "Where is X?":** Query **GitNexus** / **Graphify** first on indexed repos (small, medium, or large) before broad grep, unless the exact file is already known; before refactoring shared code, run `gitnexus impact` and check `docs/DECISIONS_AND_TRAPS.md` to catch breaking ripples early.
   2. **External Libraries & Frameworks:** Always call **Context7** (`resolve-library-id` then `query-docs`) first before implementing, configuring, or debugging any third-party library, framework, or SDK—without waiting for the user to ask.
   3. **Reading & Editing Code:** Use **Serena MCP** (`activate_project`, `get_symbols_overview`, `find_symbol`, `find_referencing_symbols`, `replace_symbol_body`, `rename_symbol`) on code files instead of bulk-reading whole source files (still read `docs/` directly in full).
   4. **Verification & Security:** Run **Semgrep MCP** on modified code files when touching auth, network, I/O, shell/subprocess, parsing, or security-sensitive logic (and during security audits)—skip for doc/cosmetic typos.

@@ -1,79 +1,40 @@
 ---
 name: interactive-gate
 description: >-
-  Unified adaptive interactive decision gate, multi-round edge-case interviewer, and live visual
-  preview skill. In harnesses with native interactive tools (e.g., Antigravity ask_question,
-  /grill-me, generative_ui), pairs plain-English Pros/Cons/Hybrid Markdown comparison tables with
-  inline HTML/Tailwind/JS visual previews and structured single-select (Either/Or) or multi-select
-  (Composable) questions with free-text feedback across multiple rounds. Automatically falls back
-  to the single-pass NATO merged agenda (ALPHA/BRAVO/CHARLIE) and Downloads\ preview HTML in
-  text-only harnesses (DeepSeek Harness, CommandCode, Freebuff).
+  Unified Path B interactive decision gate, pre-build thinking frameworks, and constructive
+  pushback interviewer. Runs Intent-vs-Execution, ROI/Friction, Mutually Exclusive vs. Inclusive,
+  OSS/Hybrid Reuse, Pre-Mortem, and Reversibility checks before proposing options, offers candid
+  counter-arguments so mistakes are caught early, and captures structured decisions via native
+  ask_question (with progressive references for generative_ui previews and text-only NATO fallback).
 ---
 
-# Unified Adaptive Interactive Gate & Visual Preview Skill (`interactive-gate`)
+# Interactive Decision Gate & Pre-Build Thinking Frameworks (`interactive-gate`)
 
-Guides Path B planning, architectural decisions (`PRODUCT.md` → `DECISIONS_AND_TRAPS.md` → `ARCHITECTURE.md`), and UI/UX choices in **simple, plain English** across multiple rounds until every meaningful edge case is resolved.
+Guides Path B planning, architectural decisions, and UI/UX choices in **simple, plain English** so misdirection, bloat, and false trade-offs are caught **before** writing code.
 
-## Core Decision Rules (Apply in Both Native & Fallback Modes)
+## 1. Constructive Pushback & Pre-Build Thinking Frameworks (Run Before Asking)
+- **Active Pushback Rule:** Never rubber-stamp the user's first instinct. Explicitly test the proposal against the 6 lenses below. Whenever a lens spots a flaw, unnecessary friction, false Either/Or, or higher-ROI alternative, **push back candidly in plain English with a concrete counter-argument**—while always letting the user keep their original preference or adopt your recommendation.
+- **6 Embedded Lenses:**
+  1. **Intent vs. Execution:** State the invariant *what & why* in 1 sentence; push back if a simpler mechanism with fewer moving parts achieves the exact same intent.
+  2. **ROI & Friction Test:** Weigh real user/agent value against ongoing upkeep, CI friction, complexity, and context/token cost (`Keep / Simplify / Defer / Drop`) *before* building.
+  3. **Mutually Exclusive vs. Inclusive Check:** Explicitly classify every option set:
+     - **Mutually Exclusive (Either/Or):** Picking one technically rules out the others -> enforce **single-select** (`is_multi_select: false`) and **auto-hide** any Hybrid option.
+     - **Mutually Inclusive / Composable:** Options can coexist, layer, or be cherry-picked -> enable **multi-select** (`is_multi_select: true`) and surface a **Hybrid / Combined** path. Never force an artificial Either/Or when options can work together.
+  4. **Build vs. Reuse / Composable Hybrid:** Check existing OSS libraries, stdlib tools, or local shared assets (`%LOCALAPPDATA%\SharedLibraries`, `ecosystem-registry.json`) before writing custom code; allow cherry-picked hybrids alongside custom logic.
+  5. **Pre-Mortem ("How does this break in 3 months?"):** Surface the top 2–3 realistic failure modes (Windows quirks, offline failure, weak-model usability, or conflicts with `docs/DECISIONS_AND_TRAPS.md`).
+  6. **One-Way vs. Two-Way Door (Reversibility):** Spend grilling rounds on hard-to-undo choices (schemas, storage formats, repo splits, public APIs); pick safe defaults and move on for easily reversible choices.
 
-1. **Simple English Always:** Avoid jargon walls. Explain what each choice means in practice for the user.
-2. **Comparison Table Before Every Multi-Option Decision:** Present a concise Markdown table before asking:
-   - Columns: `Option | Pros | Cons | Hybrid / Notes` (omit the `Hybrid / Notes` column or hide the Hybrid row whenever options are **strictly mutually exclusive**).
-   - **Either/Or (Mutually Exclusive):** Explicitly state when choosing one option invalidates the others, enforce **single-select**, and **auto-hide any Hybrid option** when mixing is technically incompatible.
-   - **Composable / Multi-Select:** When parts from multiple options can be combined (e.g., Fork A + Fork B + targeted custom code), explicitly enable **multi-select** and surface a **Hybrid / Cherry-Pick** path.
-3. **Free-Text Always Welcome:** Always allow (and briefly remind the user in 1 line) that they can combine selected options with custom text feedback — or skip selecting any option and type their own direction in **"Other"** (native) or directly in chat.
-4. **Ongoing Dynamic Branching Loop (`/grill-me` State Machine):**
-   - **Round 1 (Core Intent, Execution Method & Reuse):** Challenge the execution method against `docs/PRODUCT.md` intent and evaluate composable OSS/software reuse or hybrid combinations.
-   - **Dynamic Follow-Up Rounds (2, 3, ...):** After every user reply (including custom free-text notes), check whether the chosen path **unlocked new downstream decisions** (e.g., picking a hybrid fork mix raises a license-isolation or API-bridge question, or a UI choice raises an edge-case state question). If yes, immediately run a focused follow-up round covering **only** those newly unlocked branches — updating the `generative_ui` preview whenever UI choices evolve.
-   - **Convergence & Anti-Fatigue Guard:** Start every follow-up round with a 1-line tracker (`Locked so far: [...] | Still open: [...]`). Stop automatically the instant no meaningful ambiguities remain, and offer a **"Looks good — proceed with safe defaults for the rest"** escape hatch once core decisions are settled. Never ask trivial yes/no questions that safe engineering defaults already answer.
-   - **Handoff:** Once converged, record the finalized choices and rejected paths in `docs/DECISIONS_AND_TRAPS.md` → `docs/ARCHITECTURE.md` → code.
+## 2. Question Mechanics & Dynamic Branching Loop
+1. **Simple English Always:** Avoid jargon walls; explain what each choice means in practice.
+2. **Comparison Table Before Every Multi-Option Decision:**
+   - Columns: `Option | Exclusive/Inclusive | Pros | Cons | Hybrid / Notes` (omit `Hybrid / Notes` on strictly Mutually Exclusive choices).
+3. **Free-Text Always Welcome:** Remind the user in 1 line that they can combine picks with custom notes or type their own direction in **"Other"** (or directly in chat).
+4. **Dynamic Branching & Convergence:**
+   - **Round 1:** Present your pushback/counter-arguments from the 6 lenses, the comparison table, and the core decisions.
+   - **Follow-Up Rounds (2, 3, ...):** Only ask follow-up questions if the user's choice unlocked **new downstream decisions**. Start with a 1-line tracker (`Locked so far: [...] | Still open: [...]`), stop as soon as no meaningful ambiguities remain, and offer a *"Looks good — proceed with safe defaults for the rest"* escape hatch once core decisions are settled.
+   - **Handoff:** Record finalized choices and rejected alternatives in `docs/DECISIONS_AND_TRAPS.md` -> `docs/ARCHITECTURE.md` -> code (park deferred ideas in `docs/PRODUCT.md` Wishlist).
 
----
-
-## Mode A: Native Interactive Harnesses (Antigravity & Equivalent)
-
-Use this mode whenever the harness provides native interactive questioning (`ask_question`) and/or inline HTML rendering (`generative_ui`).
-
-### 1. Live Visual Previews (`generative_ui` + Offline `SharedLibraries`) — Automatic for UI/UX Choices
-Whenever a decision involves **UI/UX, layout, theme, visual hierarchy, or interactive flow**, render a compact live preview **above** the `ask_question` prompt so the user sees and interacts with the options before deciding:
-- **Inline Widget (`<= 450px` tall):** Write a self-contained HTML artifact (`UserFacing: true`, `RequestFeedback: false`) using Antigravity's allowlisted Tailwind script (`https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js`), flush transparent body (`bg-transparent text-[var(--foreground)] p-0 m-0`), and semantic Light/Dark tokens (`--card`, `--card-border`, `--foreground`, `--muted-foreground`, `--primary`), then embed via `<agent-embed src="file:///<artifact_path>/widget.html"></agent-embed>`.
-- **Standalone Artifact (`> 450px` tall):** Omit `<agent-embed>` and link the side-pane artifact when full-page space is needed.
-- **Offline Library Inlining (Bypass CDN CSP Blocks):** `generative_ui` blocks external CDNs and `file://` `<script src>` tags. Whenever a preview benefits from reactivity, charts, SVG graphs, or Markdown rendering, **inline** the minified bundle directly from `%LOCALAPPDATA%\SharedLibraries` (`libraries.json`) inside `<script>...</script>`:
-  - *Small / inline-ready:* `alpinejs\alpine.min.js` (~44 KB), `marked\marked.min.js` (~39 KB), `vue\vue.global.prod.js` (~154 KB), `chartjs`, `lucide\lucide.min.js`, `d3\d3.min.js` (~273 KB).
-  - *Heavy / standalone-preferred:* `threejs\three.module.min.js` (~675 KB) or `mermaid` — save as a standalone preview in `%USERPROFILE%\Downloads\<Repo Title Case> - <Topic> Preview.html` rather than bloating an inline chat widget or polluting the repo.
-- Remember: `generative_ui` is a sandboxed preview (it does not submit form state back to the agent) — always pair it with `ask_question` below to capture the user's structured decision.
-
-### 2. Structured Questions (`ask_question`)
-- **Either/Or:** Set `is_multi_select: false` (radio buttons — enforces picking one). Put the best default first with `(Recommended)`.
-- **Composable / Multi-Select:** Set `is_multi_select: true` (checkboxes — pick any compatible mix).
-- **Free-Text Input:** `ask_question` automatically adds an **"Other"** text box; add a brief 1-line note above the prompt reminding the user they can also type extra feedback in **"Other"** or reply in chat alongside/instead of selections.
-
----
-
-## Mode B: Text-Only Harness Fallback (DeepSeek Harness, CommandCode, Freebuff)
-
-When native `ask_question` or `generative_ui` tools are **unavailable**, automatically use the **Single-Pass Merged NATO Agenda**:
-
-- Put each topic's concise **Findings & Plan** (including the Markdown Pros/Cons/Hybrid comparison table when relevant) directly inside its own NATO block — never split a separate report above a second questions block.
-- **Voice-Safe NATO Labels:** `ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `ECHO`, `FOXTROT` (always `BRAVO`, never `Beta`), with continuous numbering inside each topic (`Bravo 1`, `Bravo 2`, `Bravo 3`, `Bravo 4`).
-- **Explicit Question Tags:**
-  - `[Pick One]` — strictly Either/Or (choosing one invalidates the others; auto-hide Hybrid when incompatible)
-  - `[Multiple]` — multi-select / cherry-pick any combination
-  - `[Yes / No]` — binary do/don't
-  - `[Confirm]` — straightforward topic with no open choices
-- **Free-Text Reminder:** Include a 1-line footer: *"(You can reply with tags like `Alpha 1, Bravo 2 3`, add custom notes to any pick, or type your own direction instead.)"*
-- **Visual Preview Fallback (Strictly When Requested):** Save a self-contained HTML/CSS/JS preview directly to `%USERPROFILE%\Downloads\<Repo Title Case> - <Topic> Preview.html` (preserving exact upstream fork casing; never leave stale preview HTML inside the repo or `docs/`), Mermaid for logic flows, or a Before -> After table for file ops.
-
-```markdown
-**ALPHA — [Short Topic Name]**
-* **Findings & Plan:** [Concise plain-English context + Markdown Pros/Cons table if comparing options.]
-* **`[Pick One]` — [Either/Or question — choosing one rules out the other:]**
-  * **Alpha 1 *(recommended)*:** [Option] — [What this means in practice.]
-  * **Alpha 2:** [Option] — [What this means in practice.]
-
-**BRAVO — [Short Topic Name]**
-* **Findings & Plan:** [Concise plain-English context.]
-* **`[Multiple]` — [Pick any compatible combination (or add custom text):]**
-  * **Bravo 1 *(recommended)*:** [Option] — [Simple explanation.]
-  * **Bravo 2:** [Option] — [Simple explanation.]
-```
+## 3. Native Mode & Progressive References
+- **Native `ask_question`:** Put the best option first prefixed with `(Recommended)`. Set `is_multi_select: false` for Mutually Exclusive choices and `is_multi_select: true` for Mutually Inclusive / Composable choices.
+- **UI/UX Live Previews (`generative_ui`):** Load `references/generative-ui.md` on demand whenever a decision involves UI/UX, layout, theme, or visual flow.
+- **Text-Only Harnesses (No Native `ask_question` / `generative_ui`):** Load `references/nato-fallback.md` on demand for the Single-Pass Merged NATO Agenda (`ALPHA`/`BRAVO`/`CHARLIE`) and `Downloads\` preview HTML fallback.
