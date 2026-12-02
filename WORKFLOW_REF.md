@@ -14,6 +14,7 @@ Compact fallback index paired with `AGENTS.md`. Each procedure has **one canonic
 - `interactive-gate/SKILL.md` — Path B pre-build thinking frameworks (Intent-vs-Execution, ROI/Friction, Exclusive-vs-Inclusive, OSS Reuse, Pre-Mortem, Reversibility), constructive pushback, `ask_question`, plus `references/generative-ui.md` and `references/nato-fallback.md`.
 - `repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades, `templates/*`, repo naming, flexible PolyForm licensing, `THIRD_PARTY_NOTICES.md`, `%LOCALAPPDATA%\SharedLibraries`, and `ecosystem-registry.json`.
 - `repo-sync/SKILL.md` — Git doc-staleness (`>=5` non-doc commits or `vX.Y.Z` tag bumps), `file :: symbol` / script interconnectedness, and `.agent-templates` parity checker + auto-updater (`scripts/check_sync.py`).
+- `markdown-organizer/SKILL.md` — Lossless Markdown/Obsidian deduplication, multi-version merge, broken-syntax repair, `.bak` audit-gated cleanup, and token reporting (`scripts/md_audit.py`; defers code-anchored repo `docs/` to `repo-sync`).
 - `ecosystem/SKILL.md` — Searches and updates `ecosystem-registry.json`, `SharedLibraries\libraries.json`, and `%USERPROFILE%\.local\bin` via `scripts/ecosystem_tool.py`.
 - `ops-kit/SKILL.md` — Milestone `docs/RUNBOOK.md`, CLI navigation guides, Python stdlib `scripts/doctor.py` + `.bat`/`.ps1` shims (`--json`/`--smoke`/`--report`), multi-app `ECOSYSTEM_GUIDE.md`, and optional human-only Mermaid diagrams.
 - `handover/SKILL.md` — Disposable <=40-line `HANDOVER.md` snapshot and weak-model / low-quota fallback mode.

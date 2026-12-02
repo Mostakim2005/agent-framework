@@ -40,7 +40,7 @@ flowchart LR
 | **Repo Scaffolding & CI** | `templates/*` + `skills/repo-bootstrap/SKILL.md` | Starter `docs/` (`PRODUCT.md`, `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`, optional `diagrams/overview.md`, `RUNBOOK.md`), `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`, `report-ci-failure.py`. |
 | **Milestone Ops, Sync & Ecosystem** | `skills/ops-kit/SKILL.md`, `skills/repo-sync/SKILL.md`, `skills/ecosystem/SKILL.md`, `skills/handover/SKILL.md`, `skills/ci-reports/SKILL.md` | Milestone `docs/RUNBOOK.md` + `scripts/doctor.py`, git/template staleness & parity checks (`check_sync.py`), local app/CLI/SharedLibraries discovery (`ecosystem_tool.py`), disposable `HANDOVER.md` snapshots, and `Downloads\` CI failure reports. |
 | **Harness Sync & Prefs** | `sync-all.ps1`, `run-sync.bat`, `run-extract.bat`, `skills/pref-consolidator/SKILL.md` | Links `AGENTS.md` (`SymbolicLink -> HardLink -> copy`) to all 7 harnesses, NTFS junctions for all skills across 5 skill roots, `-Extract` for Section 8 review, and non-interactive Git push. |
-| **PC Maintenance** | `skills/free-up-storage/` | Safe Windows storage audit & cleanup workflow (synced alongside dev skills). |
+| **PC Maintenance & Notes** | `skills/free-up-storage/`, `skills/markdown-organizer/` | Safe Windows storage audit/cleanup workflow and lossless Markdown/Obsidian deduplication, syntax repair, and audit-gated `.bak` cleanup (`md_audit.py`). |
 
 ## Quick Commands (Windows)
 
