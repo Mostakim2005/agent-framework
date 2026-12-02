@@ -28,7 +28,7 @@
 ## 4. Repository Layout
 * `src/` — [1-line map of key source modules]
 * `scripts/` — `validate-repo.py`, `report-ci-failure.py`, and optional milestone `doctor.py`
-* `docs/` — `PRODUCT.md` (Intent), `DECISIONS_AND_TRAPS.md` (Choices & Traps), `ARCHITECTURE.md` (Execution), optional milestone `RUNBOOK.md` (Ops/CLI), and optional human-only `DIAGRAMS.md` (on request)
+* `docs/` — `PRODUCT.md` (Intent), `DECISIONS_AND_TRAPS.md` (Choices & Traps), `ARCHITECTURE.md` (Execution), optional milestone `RUNBOOK.md` (Ops/CLI), and optional human-only `diagrams/` (on request)
 
 ## 5. Critical Trap Warnings (1-Line Pointers)
 *(Full rationale and optional `file :: symbol` anchors live in `docs/DECISIONS_AND_TRAPS.md`.)*

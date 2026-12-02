@@ -53,7 +53,7 @@ jobs:
               "templates/PRODUCT.md",
               "templates/ARCHITECTURE.md",
               "templates/DECISIONS_AND_TRAPS.md",
-              "templates/DIAGRAMS.md",
+              "templates/diagrams/overview.md",
               "templates/RUNBOOK.md",
               "templates/PROJECT_AGENTS.md",
               "templates/ci.yml",
@@ -111,7 +111,7 @@ jobs:
               root / "templates/PRODUCT.md",
               root / "templates/ARCHITECTURE.md",
               root / "templates/DECISIONS_AND_TRAPS.md",
-              root / "templates/DIAGRAMS.md",
+              root / "templates/diagrams/overview.md",
           ]
 
           for md_path in template_docs:
@@ -145,7 +145,7 @@ jobs:
               "templates/PRODUCT.md",
               "templates/ARCHITECTURE.md",
               "templates/DECISIONS_AND_TRAPS.md",
-              "templates/DIAGRAMS.md",
+              "templates/diagrams/overview.md",
               "templates/RUNBOOK.md",
               "templates/local-ci.ps1",
               "templates/ci.yml",

@@ -5,7 +5,7 @@ Compact fallback index paired with `AGENTS.md`. Each procedure has **one canonic
 - `docs/PRODUCT.md` — **Intention (What & Why, Invariant):** Vision, UX feel, active features (`Verified By:`), and wishlist.
 - `docs/DECISIONS_AND_TRAPS.md` — **Bridge (Choices & Landmines):** Architectural pivots, rejected approaches, waivers, and do-not-touch engineering traps.
 - `docs/ARCHITECTURE.md` — **Execution (How, Replaceable):** System overview, tech stack rationale, core subsystems/flows, optional `` `path/to/file.ext :: symbolName` `` anchors, and extension recipes.
-- `docs/DIAGRAMS.md` — **Human-Only Mermaid Visuals (Optional):** Created/updated only when explicitly requested.
+- `docs/diagrams/` — **Human-Only Visuals (Optional):** Created/updated only when explicitly requested (Mermaid `.md` default; `.canvas`/`.svg`/`.png` when justified; never `.html`).
 - `docs/RUNBOOK.md` — **Milestone Ops & CLI Guide (Optional):** Built at milestones via `skills/ops-kit/SKILL.md`.
 - `HANDOVER.md` — **Disposable Mid-Task Snapshot (Optional):** Built via `skills/handover/SKILL.md` for model/quota swaps; delete when done.
 - **Rules:** Read `docs/` directly (even if large). Use plain Markdown headings (no tag DSL or stored line numbers). Update `docs/` only when user-facing behavior, architecture, or a real trap changes.

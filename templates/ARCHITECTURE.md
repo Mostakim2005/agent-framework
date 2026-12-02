@@ -1,5 +1,5 @@
 # System Architecture (`ARCHITECTURE.md`)
-How the app currently fulfills `docs/PRODUCT.md` intent (replaceable execution method): system overview, tech stack rationale, core subsystems/flows, optional `file :: symbol` anchors, and extension recipes. *(For optional human-only Mermaid visuals, see `docs/DIAGRAMS.md` when requested.)*
+How the app currently fulfills `docs/PRODUCT.md` intent (replaceable execution method): system overview, tech stack rationale, core subsystems/flows, optional `file :: symbol` anchors, and extension recipes. *(For optional human-only visuals, see `docs/diagrams/` when requested.)*
 
 ## 1. High-Level System Overview
 [2–3 plain-English sentences explaining how the user interface, core logic, and storage connect from start to finish.]

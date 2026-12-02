@@ -28,7 +28,7 @@ Combines the structural **U1–U10 Surface Parity & 3-Gate Feasibility Framework
 | **Module U7** | Visual Design System & Theming (zero raw color leaks, WCAG AA `>= 4.5:1` Light/Dark parity, SVG icons, z-index ladder) |
 | **Module U8** | Interactive Polish, Motion & Feedback (`120–220ms` transitions, reduced-motion, undo toasts, skeletons, Show/Hide toggles) |
 | **Module U9** | Safety Guardrails, Keyboard & Accessibility (`Tab`/arrow/`Esc` focus rings, native ARIA controls, themed destructive dialogs, `44x44px` touch) |
-| **Module U10** | Documentation, Test & Guardrail Parity (`README.md` inventory, `PRODUCT.md` <-> `ARCHITECTURE.md` `Links:`/`Verified By:`, `[TRAP]`/`[DECISION]` waivers) |
+| **Module U10** | Documentation, Test & Guardrail Parity (`README.md` inventory, `PRODUCT.md` & `ARCHITECTURE.md` `Verified By:` / `::` anchors, waivers & traps) |
 | **Part 3** | Lateral & Ideal UI/UX Additions (Unified Action Registry, Empty/Loading/Error Triad, Plan->Preview->Commit, Density Toggle, `?` Cheat-Sheet) |
 
 ## 2. Deep Interface Craft References (`references/` — Load On Demand)
@@ -79,7 +79,7 @@ Any confirmed occurrence of the following is `HIGH` severity on sight, regardles
    - Read `## Part 1` plus **only** the requested `Module U*` / `Part 3` slices, and load matching `references/<domain>/` guides on demand.
 2. **Recon Stack, Platform & Recorded Waivers:**
    - Identify the native UI host (desktop/tray, web, mobile, extension), framework, styling system, and existing design tokens. Write every fix in the project's own idiom.
-   - Run `grep -n -A 1 "^### \[" docs/` (or `Select-String`) in the target repo and read matching `[DECISION]` and `[TRAP]` slices so recorded waivers (`N/A — Cumbersome`, `N/A — Conflicting`) are respected rather than re-flagged.
+   - Read `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` directly in the target repo so recorded waivers (`N/A — Cumbersome`, `N/A — Conflicting`) and traps are respected rather than re-flagged.
 3. **Evidence-First Evaluation & Consolidation:**
    - Score surfaces through the **Frequency**, **Cognitive Load**, and **Viewport & Ergonomics** gates from live source/CSS.
    - **Evidence, not taste:** Leave deliberate documented style choices alone; press hard on escalation triggers and rule violations. Cite exact `path/to/file.ext :: symbolName` anchors. Never claim a visual/runtime finding from source alone — mark unrun checks **Not verified**.
@@ -89,4 +89,4 @@ Any confirmed occurrence of the following is `HIGH` severity on sight, regardles
    - Save directly to `%USERPROFILE%\Downloads\<Repo Title Case> - UIUX Audit.md` (or scoped variant; never leave inside the repo).
    - Include: Metadata Header, Coverage Ledger Table with `path/to/file.ext :: symbolName` anchors, Triggered `HIGH` / Systemic Design Gaps (ranked by severity then reach), and the unified `Phase 1–4` Execution Plan (aligned with `code-audit`).
 5. **Post-Audit Closure Loop (When Implementing Fixes):**
-   - Log accepted `N/A — Conflicting` / `N/A — Cumbersome` waivers as `[DECISION]` in `docs/DECISIONS_AND_TRAPS.md`, subtle CSS/focus traps as `[TRAP]` (+ 1-line pointer in root `AGENTS.md`), UI verification in `docs/PRODUCT.md` (`Verified By:`), and deferred Part 3 ideas as `[WISHLIST]`.
+   - Log accepted `N/A — Conflicting` / `N/A — Cumbersome` waivers as decision entries in `docs/DECISIONS_AND_TRAPS.md`, subtle CSS/focus traps as trap entries (+ 1-line warning in root `AGENTS.md`), UI verification in `docs/PRODUCT.md` (`Verified By:`), and deferred Part 3 ideas in `docs/PRODUCT.md` Wishlist.

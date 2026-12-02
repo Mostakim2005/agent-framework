@@ -6,7 +6,7 @@ description: >-
   recover systems without guesswork. Generates docs/RUNBOOK.md (Start/Stop/Reset, CLI Navigation
   Guide, Troubleshooting table), stdlib-only Python scripts/doctor.py + .bat/.ps1 shims with
   --json and human diagnostic reports, optional multi-app ECOSYSTEM_GUIDE.md wired to
-  ecosystem-registry.json, and optional human-only Mermaid diagrams in docs/DIAGRAMS.md. Use at
+  ecosystem-registry.json, and optional human-only diagrams in docs/diagrams/. Use at
   project milestones or when a build is complete and ready to operate reliably.
 ---
 
@@ -18,7 +18,7 @@ Use this skill **when building is done or after a major milestone** (not on ever
 - **Scripts > Prompts:** Replace multi-step instructions with 1-command `.bat` / `.ps1` shims calling self-contained **Python 3 standard-library** scripts (zero pip dependencies, works offline, <150 lines where possible).
 - **Weak-Model & Low-Quota Friendly:** Keep every command copy-pasteable, deterministic, and backed by machine-readable `--json` output plus a concise human summary.
 - **Single Source of Truth:** For multi-app ecosystems, read ports, paths, and health endpoints from `%USERPROFILE%\.local\share\ecosystem-registry.json` instead of hardcoding values in multiple files.
-- **Human-Only Diagrams:** Keep Mermaid system/ecosystem diagrams strictly in `docs/DIAGRAMS.md` (or `<Ecosystem> DIAGRAMS.md`) when requested, never inside agent-focused runbook sections.
+- **Human-Only Diagrams:** Keep Mermaid/visual diagrams strictly inside `docs/diagrams/` (e.g., `docs/diagrams/system-map.md`, `docs/diagrams/ecosystem.md`, or `.canvas` when helpful) only when requested, never inside agent-focused runbook sections.
 
 ## Step-by-Step Procedure
 
@@ -62,8 +62,8 @@ When documenting how multiple apps work together:
   - **Cross-App Workflows & Scripts:** Exact commands/scripts that bridge apps (exports, syncs, webhooks, CLI pipes).
   - **Ecosystem Doctor (`ecosystem-doctor.py` + `.bat`):** Reads `ecosystem-registry.json`, checks every registered service/port/endpoint in one pass, and emits a single PASS/FAIL dashboard or `--json` report.
 
-### 5. Optional Human-Only Mermaid Diagrams (`docs/DIAGRAMS.md`)
-If the user requests visual diagrams, update `docs/DIAGRAMS.md` (strictly for humans) with:
+### 5. Optional Human-Only Diagrams (`docs/diagrams/`)
+If the user requests visual diagrams, create or update files inside `docs/diagrams/` (strictly for humans; default to Mermaid `.md`, use `.canvas`/`.svg`/`.png` only when justified, and keep HTML disposable in `Downloads\`):
 - A clean `flowchart LR` / `flowchart TB` showing app components or multi-app data/port connections.
 - A startup/recovery sequence diagram if startup ordering matters.
 

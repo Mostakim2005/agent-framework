@@ -21,7 +21,7 @@ flowchart LR
 
     subgraph Legend["Legend (Pipeline Roles)"]
         L1([Blue = Pure User Intent]):::intentNode
-        L2[Purple = Interactive Decisions & Previews]:::gateNode
+        L2[Purple = Thinking Frameworks, Pushback & Q&A]:::gateNode
         L3[Amber = Decisions, Waivers & Traps Bridge]:::bridgeNode
         L4[Teal = Architecture, Code & Harness Sync]:::execNode
         L5[Green = Deduplicated Audits & CI Verification]:::auditNode
@@ -32,12 +32,13 @@ flowchart LR
 
 | Layer | Canonical File(s) | Responsibility |
 | :--- | :--- | :--- |
-| **Always-On Core** | `AGENTS.md` | Lean universal rules loaded on every turn (~10 KB). |
-| **On-Demand Reference** | `WORKFLOW_REF.md` | Detailed 3-doc graph specs, licensing, `Downloads\` report format, and sync commands. |
-| **Interactive Gate** | `skills/interactive-gate/SKILL.md` | Adaptive decision gate: native `ask_question` + `generative_ui` (with offline `SharedLibraries`) + Pros/Cons/Hybrid tables + branching loop, with automatic NATO + `Downloads\` preview fallback. |
-| **Code Audits** | `AUDITS.md` + `skills/code-audit/SKILL.md` | 13 focused backend/logic/security/perf/data/architecture/OSS-reuse/intent-vs-execution modules (zero UI overlap). |
+| **Always-On Core** | `AGENTS.md` | Lean universal rules loaded on every turn: Path A/B/C triage, Tool Routing Order, repo classification, server lifecycle, and skill pointers. |
+| **Fallback Skill Index** | `WORKFLOW_REF.md` | Compact index of plain-Markdown `docs/` roles (`PRODUCT.md`, `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`, optional `diagrams/`, `RUNBOOK.md`, `HANDOVER.md`) and canonical skills. |
+| **Interactive Gate** | `skills/interactive-gate/SKILL.md` + `references/` | Path B pre-build thinking frameworks (Intent-vs-Execution, ROI/Friction, Exclusive-vs-Inclusive, OSS Reuse, Pre-Mortem, Reversibility), constructive pushback, `ask_question`, plus on-demand `generative-ui.md` and `nato-fallback.md`. |
+| **Code & ROI Audits** | `AUDITS.md` + `skills/code-audit/SKILL.md` | 14 focused modules covering bugs, security (Cloudflare 6-phase), perf, data integrity, OSS reuse, intent-vs-execution, and docs/codebase ROI (zero UI overlap). |
 | **UI/UX Audits** | `UIUX.md` + `skills/uiux-audit/SKILL.md` | Sole owner of layout, design tokens, Light/Dark WCAG contrast, motion, keyboard/ARIA, and U1–U10 surface parity. |
-| **Repo Scaffolding & CI** | `templates/*` + `skills/repo-bootstrap/SKILL.md` | Starter `docs/` (`PRODUCT.md`, `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`), `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, shared `validate-repo.py` & `report-ci-failure.py`. |
+| **Repo Scaffolding & CI** | `templates/*` + `skills/repo-bootstrap/SKILL.md` | Starter `docs/` (`PRODUCT.md`, `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`, optional `diagrams/overview.md`, `RUNBOOK.md`), `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`, `report-ci-failure.py`. |
+| **Milestone Ops & Handover** | `skills/ops-kit/SKILL.md`, `skills/handover/SKILL.md`, `skills/ci-reports/SKILL.md` | Milestone `docs/RUNBOOK.md` + Python stdlib `scripts/doctor.py` + `.bat` shims for weak/low-quota models, disposable `HANDOVER.md` snapshots, and `Downloads\` CI failure reports. |
 | **Harness Sync & Prefs** | `sync-all.ps1`, `run-sync.bat`, `run-extract.bat`, `skills/pref-consolidator/SKILL.md` | Links `AGENTS.md` (`SymbolicLink -> HardLink -> copy`) to all 7 harnesses, NTFS junctions for all skills across 5 skill roots, `-Extract` for Section 8 review, and non-interactive Git push. |
 | **PC Maintenance** | `skills/free-up-storage/` | Safe Windows storage audit & cleanup workflow (synced alongside dev skills). |
 

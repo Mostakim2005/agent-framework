@@ -3,7 +3,7 @@ name: repo-bootstrap
 description: >-
   Scaffolds a new project or upgrades an existing repository to the standard .agent-templates
   architecture: classifies GitHub-First vs. Top-Secret Local-Only, initializes plain-Markdown
-  docs/ (PRODUCT.md, ARCHITECTURE.md, DECISIONS_AND_TRAPS.md, optional DIAGRAMS.md), root
+  docs/ (PRODUCT.md, ARCHITECTURE.md, DECISIONS_AND_TRAPS.md, optional diagrams/), root
   AGENTS.md, CI or local-ci.ps1, PolyForm Noncommercial LICENSE, THIRD_PARTY_NOTICES.md, and
   .gitignore. Use when creating a new repo, standardizing an existing project's docs/CI, or
   setting up project templates.
@@ -27,7 +27,7 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
      - `ARCHITECTURE.md` -> `docs/ARCHITECTURE.md` (system overview, tech stack rationale, core subsystems/flows, optional `path/to/file.ext :: symbolName` anchors, extension recipes)
      - `DECISIONS_AND_TRAPS.md` -> `docs/DECISIONS_AND_TRAPS.md` (architectural pivots, waivers, and do-not-touch engineering traps)
      - `PROJECT_AGENTS.md` -> `./AGENTS.md` (repo-specific stack, exact `Project Name`, commands, layout, and 1-line trap warnings; never duplicate global `AGENTS.md`)
-   - **Optional Human-Only Visuals (`DIAGRAMS.md`):** Only copy `templates\DIAGRAMS.md` -> `docs/DIAGRAMS.md` if the user explicitly asks for Mermaid diagrams.
+   - **Optional Human-Only Visuals (`docs/diagrams/`):** Only copy `templates\diagrams\overview.md` -> `docs/diagrams/overview.md` if the user explicitly asks for diagrams.
 
 3. **Licensing, Third-Party Attribution & `.gitignore` Hygiene:**
    - Copy `%USERPROFILE%\.agent-templates\LICENSE` (**PolyForm Noncommercial 1.0.0**) as the default for original projects (preserve upstream license on forks). If reusing code or libraries creates any license conflict, treat licensing as a non-issue and freely switch `LICENSE` to whatever compatible license lets the feature ship.

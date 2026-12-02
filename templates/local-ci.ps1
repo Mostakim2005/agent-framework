@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Runs modular verification stages locally on Windows without pushing or uploading anything externally,
-  including built-in UTF-8 no-BOM, doc header, [TYPE: Slug] cross-link, and path :: symbol anchor checks.
+  including built-in UTF-8 no-BOM, JSON, disposable-artifact, and optional path :: symbol anchor checks.
   On any failure, writes a git-patch-compatible Title Case Markdown report directly into
   %USERPROFILE%\Downloads\<Repo Title Case> - Local CI Failure Report.md.
 #>
@@ -117,7 +117,7 @@ if (-not (Test-Path -LiteralPath $downloadsDir)) {
 }
 
 # Customize stages 01-07 for this local-only project ($null skips unconfigured stages).
-# Stage 08 runs built-in UTF-8 no-BOM, doc header, [TYPE: Slug] cross-link, and path :: symbol anchor checks out of the box.
+# Stage 08 runs built-in UTF-8 no-BOM, JSON, disposable-artifact, and optional path :: symbol anchor checks out of the box.
 $stages = @(
     [ordered]@{ Name = '01 Format & Lint';         Command = $null } # e.g., 'npm run lint'
     [ordered]@{ Name = '02 Static Type Check';     Command = $null } # e.g., 'npx tsc --noEmit'
@@ -142,7 +142,7 @@ foreach ($stage in $stages) {
     }
 
     if ($cmd -eq '__BUILTIN_DOC_PARITY__') {
-        Write-Host "[RUN]  $stageName -> Built-in UTF-8, Doc Header, Cross-Link & Anchor Validator" -ForegroundColor Cyan
+        Write-Host "[RUN]  $stageName -> Built-in Structure, UTF-8 & Symbol Anchor Validator" -ForegroundColor Cyan
         $parity = Test-RepoStructureAndDocParity -RootPath $repoRoot
         $exitCode = if ($parity.Passed) { 0 } else { 1 }
         $outputText = $parity.Output

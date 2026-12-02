@@ -23,7 +23,7 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
 | **Module 3** | Performance & Memory Leaks | Listener/timer leaks, render thrash, unbounded caches, blocking I/O |
 | **Module 4** | Data Integrity, Migrations & Backups | UTF-8 no-BOM atomic writes, schema migrations, round-trip fidelity |
 | **Module 5** | Privacy, Offline-First & Network Hygiene | Hidden outbound calls, offline resilience, `127.0.0.1` loopback hygiene |
-| **Module 6** | Doc/Test Parity, Dead Code & Cross-Refs | `Links:` + `Verified By:` + `::` anchor parity, dead code, ghost settings |
+| **Module 6** | Doc/Test Parity, Dead Code & Anchors | `Verified By:` + `file :: symbol` anchor parity, dead code, ghost settings |
 | **Module 7** | Testability, Logging & Diagnostics | Critical-path test gaps, structured logs, `--json` health/diagnostics |
 | **Module 8** | Simplification & Intent-vs-Execution | Challenging execution methods against `PRODUCT.md` intent for simpler/more robust designs, flattening god functions, deduplication |
 | **Module 9** | Architecture & Robustness | Structural bottlenecks, fault isolation, standalone/shared extraction |
@@ -47,4 +47,4 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
    - Write report directly to `%USERPROFILE%\Downloads\<Repo Title Case> - <Short Audit Topic>.md` (preserving exact upstream fork casing; never leave disposable reports in the workspace).
    - Include: Metadata Header (Repo, Branch, Commit SHA), Coverage Ledger (inspected/skipped/uninspectable), findings using exact `path/to/file.ext :: symbolName` anchors, and the unified `Phase 1–4` Execution Plan.
 5. **Post-Audit Closure Loop (When Implementing Fixes):**
-   - Route non-obvious bug/security root causes -> regression test (`Verified By:` in `docs/PRODUCT.md`) + `[TRAP]` in `docs/DECISIONS_AND_TRAPS.md` (+ 1-line pointer in root `AGENTS.md`); waivers/trade-offs -> `[DECISION]`; deferred companion features -> `[WISHLIST]`.
+   - Route non-obvious bug/security root causes -> regression test (`Verified By:` in `docs/PRODUCT.md`) + trap entry in `docs/DECISIONS_AND_TRAPS.md` (+ 1-line warning in root `AGENTS.md`); waivers/trade-offs -> decision/waiver entry; deferred companion features -> `docs/PRODUCT.md` Wishlist.

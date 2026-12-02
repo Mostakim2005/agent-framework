@@ -7,7 +7,7 @@
 When invoked on any repository (e.g., *"Run `UIUX.md` against this repo"* or *"Run Modules U1–U5 from `UIUX.md`"*), the AI coding agent must:
 
 1. **Detect Target Platform First:** Inspect build configs, source files, and UI frameworks to identify native platform idioms (desktop window/tray/panel, mobile screen/FAB/bottom sheet, web app/drawer/dialog, or host-extension surfaces). Map every agnostic primitive below to its idiomatic target equivalent without importing alien patterns.
-2. **Pre-Audit Waiver & Decision Scan (Respect Recorded Choices):** Run `grep -A 1 "^### \[" docs/` and inspect `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` first. Honor existing `[TRAP]` UI invariants and previously recorded `[DECISION]` waivers (`N/A — Conflicting`, `N/A — Cumbersome`) so repeat audits never re-propose already-waived chrome unless live code drifted.
+2. **Pre-Audit Waiver & Decision Scan (Respect Recorded Choices):** Read `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` directly first. Honor existing trap invariants and previously recorded waivers (`N/A — Conflicting`, `N/A — Cumbersome`) so repeat audits never re-propose already-waived chrome unless live code drifted.
 3. **Audit Live Code, Not Just Docs:** Inspect actual layouts, stylesheets, tokens, and event handlers—never trust `README.md` or specs without source verification.
 4. **Apply the 3-Gate Feasibility Test & Intent-vs-Surface Check Before Recommending:** Separate the user's underlying intention (`docs/PRODUCT.md`) from the current UI chrome—check whether a simpler, lower-friction interaction or surface achieves the exact same intent with fewer moving parts, and ensure every parity upgrade reduces friction rather than adding redundant chrome.
 
@@ -20,8 +20,8 @@ Every checklist item (`U1.1`–`U10.3`) receives exactly one status in the **Cov
 | **`Present`** | Implemented, wired to real state, and meets baseline polish criteria. | Cite `path/to/file.ext :: symbolName`; note minor polish tips only if high-value. |
 | **`Partial`** | Surface exists but lacks parity polish (missing keyboard support, hardcoded colors, no empty state, or undocumented). | Cite exact gap, `path/to/file.ext :: symbolName`, and concrete upgrade step. |
 | **`Missing (Required)`** | Absent, and adding it passes all 3 Feasibility Gates without harming ergonomics. | Propose exact placement, interaction contract, and implementation target. |
-| **`N/A — Conflicting`** | Adding the surface conflicts with the host platform, user workflow, or core architecture (e.g., permanent footer bar on a full-screen canvas). | State the concrete conflict; propose the lightest fallback if needed and log as `[DECISION]` on closure. |
-| **`N/A — Cumbersome`** | Technically possible, but adds clutter or friction outweighing user value (e.g., persistent sidebar for a single-action utility). | Justify why a lighter surface (dialog, menu, toggle) wins and log as `[DECISION]` on closure. |
+| **`N/A — Conflicting`** | Adding the surface conflicts with the host platform, user workflow, or core architecture (e.g., permanent footer bar on a full-screen canvas). | State the concrete conflict; propose the lightest fallback if needed and log as a decision/waiver on closure. |
+| **`N/A — Cumbersome`** | Technically possible, but adds clutter or friction outweighing user value (e.g., persistent sidebar for a single-action utility). | Justify why a lighter surface (dialog, menu, toggle) wins and log as a decision/waiver on closure. |
 
 ### 1.2 Universal Baseline vs. 3-Gate Feasibility Rubric
 
@@ -43,7 +43,7 @@ Save the report directly to `%USERPROFILE%\Downloads\<Repo Title Case> - UIUX Au
    * **Phase 2 — Token Hygiene, Cleanup & Core Parity:** Semantic design tokens (`U7.1`), settings/reset portability (`U5`), and command/action deduplication.
    * **Phase 3 — Visual Systems, Surfaces, Motion & Accessibility:** Light/Dark contrast (`U7.2`), elevation/overflow discipline (`U7.5`), contextual/loading/empty states (`U3`, `U8`), reduced-motion, and keyboard/ARIA (`U9`).
    * **Phase 4 — Automation Hooks, Living Docs & Lateral Upgrades:** Deep-link/CLI triggers (`U1.5`), `README.md` + `docs/` sync (`U10`), and cherry-picked Part 3 lateral upgrades.
-5. **Post-Audit Closure Loop:** When implementing audit fixes, record accepted `N/A — Conflicting` / `N/A — Cumbersome` waivers as `[DECISION]` entries in `docs/DECISIONS_AND_TRAPS.md`, subtle CSS/focus/theme landmines as `[TRAP]` (plus 1-line pointer in root `AGENTS.md`), UI tests in `docs/PRODUCT.md` (`Verified By:`), and deferred enhancements as `[WISHLIST]`.
+5. **Post-Audit Closure Loop:** When implementing audit fixes, record accepted `N/A — Conflicting` / `N/A — Cumbersome` waivers as decision entries in `docs/DECISIONS_AND_TRAPS.md`, subtle CSS/focus/theme landmines as trap entries (plus 1-line warning in root `AGENTS.md`), UI tests in `docs/PRODUCT.md` (`Verified By:`), and deferred enhancements in Wishlist.
 
 ---
 
@@ -118,8 +118,8 @@ Save the report directly to `%USERPROFILE%\Downloads\<Repo Title Case> - UIUX Au
 ### Module U10: Documentation, Test & Agent Guardrail Parity
 
 - [ ] **U10.1 `README.md` UI Surface Inventory:** Documents shipped launch controls, views, dialogs, commands, status indicators, context menus, and settings accurately.
-- [ ] **U10.2 Interconnected Living Docs (`PRODUCT.md` <-> `ARCHITECTURE.md`):** Keeps `[FEATURE]` items (`Links:` + `Verified By:` UI/E2E or smoke tests) synchronized with `[FLOW]` Mermaid diagrams and `Code Anchors` (`path/to/file.ext :: symbolName`).
-- [ ] **U10.3 Agent Guardrails (`AGENTS.md` & `DECISIONS_AND_TRAPS.md`):** Captures UI invariants (`[TRAP]`) and intentional surface waivers (`[DECISION]`) so future sessions never regress parity.
+- [ ] **U10.2 Living Docs & Anchor Parity (`PRODUCT.md` & `ARCHITECTURE.md`):** Keeps active features (`Verified By:` UI/E2E or smoke tests) synchronized with `ARCHITECTURE.md` flows and optional `path/to/file.ext :: symbolName` anchors.
+- [ ] **U10.3 Agent Guardrails (`AGENTS.md` & `DECISIONS_AND_TRAPS.md`):** Captures UI invariants (traps) and intentional surface waivers (decisions) so future sessions never regress parity.
 
 ---
 

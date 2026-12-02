@@ -73,7 +73,7 @@ def build_github_report() -> pathlib.Path:
         ("06-e2e-ui-tests", "06 E2E & UI Tests"),
         ("07-security-scan", "07 Security & Secret Scan"),
         ("08-build-smoke", "08 Build & Smoke Test"),
-        ("09-structure-docs", "09 Structure, UTF-8 & Doc Parity"),
+        ("09-structure-docs", "09 Structure, UTF-8 & Hygiene"),
     ]
 
     log_dir = pathlib.Path(".ci-logs")

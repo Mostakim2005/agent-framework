@@ -18,7 +18,7 @@ A modular, agent-ready instruction set for performing thorough, candid **code, s
 | **Module 3** | Performance & Memory Leaks | Event/listener leaks, render thrash, unbounded caches, I/O bottlenecks |
 | **Module 4** | Data Integrity, Migrations & Backups | Atomic writes, schema migrations, round-trip fidelity, crash recovery |
 | **Module 5** | Privacy, Offline-First & Network Hygiene | Hidden outbound calls, local-first resilience, log/API data-leak prevention |
-| **Module 6** | Parity, Dead Code & Cross-Refs | Doc/anchor/test parity (`Links:` + `Verified By:`), stubs, stale code, ghost settings |
+| **Module 6** | Parity, Dead Code & Anchors | Doc/anchor/test parity (`Verified By:` + `file :: symbol`), stubs, stale code, ghost settings |
 | **Module 7** | Testability, Logging & Diagnostics | Critical-path test coverage, structured logs, debug/diagnostic export modes |
 | **Module 8** | Simplification & Intent-vs-Execution | Challenging execution methods against `PRODUCT.md` intent, deduplication, modularization |
 | **Module 9** | Architecture & Robustness | Structural decisions, resilience, error boundaries, plugin-to-app readiness |
@@ -49,9 +49,9 @@ A modular, agent-ready instruction set for performing thorough, candid **code, s
      * **Root Cause / Rationale:** Concise technical explanation grounded in the actual code.
      * **Concrete Actionable Fix or Patch Spec:** Exact patch specification, refactored contract, or replacement library/architecture.
 7. **Post-Audit Closure Loop (Feed Outcomes Into Living Docs & Tests):** Whenever fixes from an audit report are implemented, persist durable outcomes before deleting the `Downloads\` report:
-   * Non-obvious bug, concurrency, or security root causes -> add an automated regression test (`Verified By:` in `docs/PRODUCT.md`) + record a `[TRAP: ...]` in `docs/DECISIONS_AND_TRAPS.md` (with a 1-line pointer in root `AGENTS.md`).
-   * Architectural trade-offs, rejected OSS swaps, or intentional waivers -> record a concise `[DECISION: ...]` in `docs/DECISIONS_AND_TRAPS.md` so future audits never re-propose them.
-   * Deferred companion/lateral features -> park as `[WISHLIST: ...]` in `docs/PRODUCT.md`.
+   * Non-obvious bug, concurrency, or security root causes -> add an automated regression test (`Verified By:` in `docs/PRODUCT.md`) + record a trap entry in `docs/DECISIONS_AND_TRAPS.md` (with a 1-line warning in root `AGENTS.md`).
+   * Architectural trade-offs, rejected OSS swaps, or intentional waivers -> record a concise decision/waiver entry in `docs/DECISIONS_AND_TRAPS.md` so future audits never re-propose them.
+   * Deferred companion/lateral features -> park in `docs/PRODUCT.md` Wishlist.
 
 ## Module 1: Bugs, Edge Cases, Concurrency & State Overlaps
 
@@ -136,7 +136,7 @@ Verify that the app respects user privacy, avoids hidden external calls, and rem
 
 Verify that what is documented, configured, and wired works end-to-end. *(For full UI surface inventory parity in `README.md`, pair with `UIUX.md` Module U10.)*
 
-* **Living Doc & Anchor Parity:** Verify `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS_AND_TRAPS.md`, and root `AGENTS.md` against actual code—checking `[TYPE: Slug]` `Links:`, live `path/to/file.ext :: symbolName` anchors, and `Verified By:` test pointers.
+* **Living Doc & Anchor Parity:** Verify `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS_AND_TRAPS.md`, and root `AGENTS.md` against actual code—checking live `path/to/file.ext :: symbolName` anchors and `Verified By:` test pointers.
 * **Stale Code, Dead Functions & Feature Husks:** Flag unused exports, unreachable branches, orphaned CSS rules, abandoned migrations, leftover debug code, and half-built TODO husks that need completion or deletion.
 * **Wiring & Ghost Settings:** Verify every setting, toggle, CLI flag, menu item, and hotkey is consumed by live logic (no "ghost settings" saved to config but never read) with zero broken route/command IDs.
 
@@ -152,7 +152,7 @@ Assess how reliably bugs are caught in CI and diagnosed in the wild.
 
 Aggressively reduce complexity without losing real capability.
 
-* **Intent-vs-Execution Challenge (First-Principles Simplification):** Do not only tidy convoluted code in place—step back, compare each feature's live implementation (`docs/ARCHITECTURE.md`) against its pure user intention (`docs/PRODUCT.md`), and ask whether a fundamentally simpler, cleaner, and more robust execution method achieves the exact same outcome with fewer moving parts. Log any replaced execution method as a `[DECISION]` pivot in `docs/DECISIONS_AND_TRAPS.md`.
+* **Intent-vs-Execution Challenge (First-Principles Simplification):** Do not only tidy convoluted code in place—step back, compare each feature's live implementation (`docs/ARCHITECTURE.md`) against its pure user intention (`docs/PRODUCT.md`), and ask whether a fundamentally simpler, cleaner, and more robust execution method achieves the exact same outcome with fewer moving parts. Log any replaced execution method as a decision pivot in `docs/DECISIONS_AND_TRAPS.md`.
 * **Logic & Function Simplification:** Flatten deeply nested conditionals, god functions, convoluted state machines, and boilerplate with guard clauses, lookup tables, or pure helpers.
 * **Deduplication & Merging:** Merge copy-pasted utilities, duplicate storage/API wrappers, overlapping components, and redundant config schemas into one canonical module.
 * **Modularization & Pruning:** Split monolithic files mixing UI, business logic, and I/O into single-responsibility modules; prune over-engineered indirection and low-value feature bloat.
@@ -209,5 +209,5 @@ Candidly evaluate whether parts of the codebase, docs, CI checks, or rules actua
   * **Phase 1 — Stability, Security, Data Safety & Entry-Point Guardrails:** Critical/High bugs, races, security/isolation flaws, atomic writes, memory leaks, primary launch parity, and destructive-action guardrails.
   * **Phase 2 — Parity, Token Hygiene, Cleanup & Core Architecture:** Dead code pruning, deduplication, semantic design tokens (zero raw color leaks), broken cross-references, core regression tests, and structural refactors.
   * **Phase 3 — UI/UX Polish, Surfaces, Motion & Accessibility:** Overflow/z-index discipline, Light/Dark contrast parity, workspace/contextual surfaces, Show/Hide progressive disclosure, reduced-motion, and full keyboard/ARIA operability.
-  * **Phase 4 — Automation, OSS Leverage, Living Docs & Lateral Ecosystem:** CLI/API/MCP hooks, library swaps, `docs/` + `Verified By:` sync, `[TRAP]`/`[DECISION]`/`[WISHLIST]` closure routing, and cherry-picked companion features.
+  * **Phase 4 — Automation, OSS Leverage, Living Docs & Lateral Ecosystem:** CLI/API/MCP hooks, library swaps, `docs/` + `Verified By:` sync, trap/decision/wishlist closure routing, and cherry-picked companion features.
 * **Verification Checklist:** Concrete CI/CLI commands, theme/keyboard/offline checks, and regression tests required to close each phase.

@@ -24,7 +24,7 @@ Before modifying files, triage into one of three paths:
   - `docs/PRODUCT.md` — **Intention (What & Why):** Vision, UX feel, active features (with `Verified By:` tests/commands), and wishlist.
   - `docs/DECISIONS_AND_TRAPS.md` — **Bridge (Choices & Landmines):** Key architectural pivots, rejected approaches, intentional waivers, and do-not-touch engineering traps.
   - `docs/ARCHITECTURE.md` — **Execution (How):** System overview, tech stack rationale, core subsystems/flows, and extension recipes.
-  - `docs/DIAGRAMS.md` — **Human-Only Mermaid Visuals (Optional):** Separate 4th doc for human reference only; create or update **only when explicitly requested**.
+  - `docs/diagrams/` — **Human-Only Visuals (Optional):** Separate folder strictly for human reference (default to Mermaid `.md`; allow `.canvas`/`.svg`/`.png` when justified; HTML stays disposable in `Downloads\`); create or update **only when explicitly requested**.
   - Use plain Markdown headings (`### Topic Name`) and optional `` `path/to/file.ext :: symbolName` `` symbol anchors instead of line numbers.
 - **Project Root `./AGENTS.md` Boundary:** Repo-specific facts only (project name, verification mode, stack/commands, layout, and 1-line trap warnings). Never duplicate global `AGENTS.md`.
 
@@ -37,8 +37,8 @@ Before modifying files, triage into one of three paths:
 
 ## 5. On-Demand Skills & Reference Pointers (`%USERPROFILE%\.agent-templates\`)
 Load these only when the task needs them (skill-enabled harnesses auto-discover `skills/*`; non-skill harnesses read the `.md` files directly):
-- `skills/interactive-gate/SKILL.md` — Path B/C confirmation flow, comparison tables, `generative_ui` previews, and NATO fallback.
-- `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades, `templates/*` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `DIAGRAMS.md`, `RUNBOOK.md`, `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`, `report-ci-failure.py`), repo naming, flexible PolyForm licensing, `THIRD_PARTY_NOTICES.md`, `%LOCALAPPDATA%\SharedLibraries`, and `ecosystem-registry.json`.
+- `skills/interactive-gate/SKILL.md` — Path B pre-build thinking frameworks, constructive pushback, comparison tables, `ask_question`, plus `references/` (`generative-ui.md`, `nato-fallback.md`).
+- `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades, `templates/*` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `diagrams/overview.md`, `RUNBOOK.md`, `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`, `report-ci-failure.py`), repo naming, flexible PolyForm licensing, `THIRD_PARTY_NOTICES.md`, `%LOCALAPPDATA%\SharedLibraries`, and `ecosystem-registry.json`.
 - `skills/ops-kit/SKILL.md` — Milestone Operations Kit: builds/updates `docs/RUNBOOK.md`, CLI navigation guides, Python stdlib `doctor.py` + `.bat`/`.ps1` shims (`--json`/`--report`), multi-app ecosystem guides, and optional human-only Mermaid diagrams so apps stay runnable on weak/low-quota models.
 - `skills/handover/SKILL.md` — Disposable <=40-line `HANDOVER.md` snapshot and weak-model / low-quota fallback mode for mid-task model or agent swaps.
 - `skills/ci-reports/SKILL.md` — Disposable `Downloads\` report naming, patch-ready 5-part CI failure/audit format, and `gh run download` workflow.

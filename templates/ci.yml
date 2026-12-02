@@ -92,7 +92,7 @@ jobs:
           echo "[SKIP] Replace with build & smoke test (e.g., npm run build)" 2>&1 | tee .ci-logs/08-build-smoke.log
           echo "PASSED" > .ci-logs/08-build-smoke.status
 
-      - name: 9. Structure, UTF-8 & Doc/Anchor Parity Checks
+      - name: 9. Structure, UTF-8 & Hygiene Checks
         shell: bash
         run: |
           set -eo pipefail
