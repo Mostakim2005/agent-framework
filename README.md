@@ -1,6 +1,8 @@
-# Agent Templates (`Mostakim2005/agent-templates`)
+# Agents Framework (6-Part System · `Mostakim2005/agent-templates`)
 
 Single source of truth for universal AI coding agent rules, reusable cross-harness skills, repo starter templates, and automated verification scripts across 7 AI coding harnesses (**Antigravity, Claude Code, Codex, OpenCode, DeepSeek Harness, CommandCode, Freebuff**).
+
+**6-Part Architecture:** `Part 1: Master Repo & Harness Sync` -> `Part 2: Decision Framework` -> `Part 3: Action Framework` -> `Part 4: Build, UI/UX & Audit Loop` -> `Part 5: Living Docs & Cross-Repo Sync` -> `Part 6: Verify, Commit, Push & CI`.
 
 ## End-to-End Pipeline
 

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Agent Templates (.agent-templates) - End-to-End Architecture",
+    "title": "Agents Framework (6-Part System) - End-to-End Architecture",
     "output": "agent-templates-architecture.html",
     "quality_profile": "showcase",
     "locale": "en"
@@ -28,8 +28,8 @@
   ],
   "boundaries": [
     { "kind": "region", "label": "Part 1: Master Repo & Harness Sync", "wraps": ["master_repo", "sync_engine"] },
-    { "kind": "region", "label": "Part 2: Session Start & Triage Gate", "wraps": ["session_start", "triage_gate"] },
-    { "kind": "region", "label": "Part 3: Skill-First & Tool Routing", "wraps": ["skill_gate", "tool_router"] },
+    { "kind": "region", "label": "Part 2: Decision Framework", "wraps": ["session_start", "triage_gate"] },
+    { "kind": "region", "label": "Part 3: Action Framework", "wraps": ["skill_gate", "tool_router"] },
     { "kind": "region", "label": "Part 4: Build, UI/UX & Audit Loop", "wraps": ["build_loop", "uiux_audit"] },
     { "kind": "region", "label": "Part 5: Living Docs & Cross-Repo Sync", "wraps": ["living_docs", "temp_sync"] },
     { "kind": "region", "label": "Part 6: Verify, Commit, Push & CI", "wraps": ["validate_ci", "git_push_ci"] }
@@ -59,7 +59,7 @@
     },
     {
       "dot": "emerald",
-      "title": "Part 2: Session Start & Triage Gate",
+      "title": "Part 2: Decision Framework",
       "items": [
         "Reads global AGENTS.md, repo ./AGENTS.md, docs/, and any root TEMP_SYNC_*.md",
         "Path A: Fast autonomous execution for clear tasks",
@@ -68,7 +68,7 @@
     },
     {
       "dot": "amber",
-      "title": "Part 3: Skill-First & Tool Routing",
+      "title": "Part 3: Action Framework",
       "items": [
         "Scans Section 5 + harness <skills>; reconciles SKILL.md with live context",
         "Reports activated skills in 'Skills used:' footer",

@@ -38,7 +38,7 @@ When presenting decisions to the user, keep analysis and clickable choices align
    - Only load `references/nato-fallback.md` when `ask_question` is unavailable (text-only harnesses).
 
 ## 3. Iterative `/grill-me` Loop & `generative_ui` Integration
-- **Visual / UI Decisions (`generative_ui`):** Load `references/generative-ui.md` (and Antigravity's built-in `generative_ui` skill if needed) whenever a decision involves UI layout, theme, hierarchy, or interactive flow. Label visual option cards with the exact same `D1` / `Option Label` names used in the table and `ask_question` below it.
+- **Visual / UI Decisions (`generative_ui` & `archify`):** Load `references/generative-ui.md` (and Antigravity's built-in `generative_ui` skill if needed) whenever a decision involves UI layout, theme, hierarchy, or interactive flow. Label visual option cards with the exact same `D1` / `Option Label` names used in the table and `ask_question` below it. For system architecture, workflow, sequence, dataflow, lifecycle, ERD, or one-page explainer visuals, invoke `archify` (checking for any existing `docs/diagrams/*-architecture.json` baseline first and saving rendered `.html` to `%USERPROFILE%\Downloads\`).
 - **Dynamic Follow-Up Rounds (Round 2, 3, ...):** After `ask_question` returns the user's picks (including custom `"Other"` text):
   1. Check if those choices **unlocked new downstream decisions, conflicts, or visual/UX trade-offs**.
   2. If yes, open the next round with a 1-line state tracker (`Locked: D1=..., D2=... | Newly Unlocked: D3, ...`), run a fresh **6-lens pushback + `D3/D4` Markdown tables** (plus an updated `generative_ui` preview if UI changed), and immediately call `ask_question` again.
