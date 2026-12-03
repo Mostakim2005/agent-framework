@@ -17,7 +17,7 @@ Guides Path B planning, architectural decisions, and UI/UX choices in **simple, 
 - **Active Pushback Rule:** Never rubber-stamp the user's first instinct. Test every proposal and newly unlocked branch against the 6 lenses below. Whenever a lens spots a flaw, unnecessary friction, false Either/Or, or higher-ROI alternative, **push back candidly in plain English** with the decision tag (e.g., `**[D2 · ROI / Friction Pushback]:** ...`) while always respecting the user's final choice.
 - **6 Embedded Lenses:**
   1. **Intent vs. Execution:** State invariant *what & why* in 1 sentence; push back if a simpler mechanism achieves the exact same intent with fewer moving parts.
-  2. **ROI & Friction Test:** Weigh user/agent value against ongoing upkeep, CI friction, complexity, and context/token cost (`Keep / Simplify / Defer / Drop`) *before* building.
+  2. **ROI & Friction Test:** Weigh user/agent value against ongoing upkeep, CI friction, complexity, context/token cost, and whether the agent/platform already handles it by default (`Keep / Simplify / Defer / Drop`) *before* building.
   3. **Mutually Exclusive vs. Inclusive Check:** Classify every decision explicitly:
      - **Mutually Exclusive (Either/Or):** Choosing one rules out the others -> `is_multi_select: false`, auto-hide Hybrid.
      - **Mutually Inclusive / Composable:** Options can coexist, layer, or be cherry-picked -> `is_multi_select: true`, surface a Hybrid/Combined path. Never present composable options as a false Either/Or.
