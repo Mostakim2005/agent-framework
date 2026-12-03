@@ -375,7 +375,7 @@ if ($copyFallbackHit) {
     Write-Host '[TIP] SymbolicLink and HardLink both failed (cross-volume or permissions). Used safe file copy instead.' -ForegroundColor Yellow
 }
 
-function Remove-LegacyAntigravitySkillsJsonEntry {
+function Invoke-LegacyAntigravitySkillsJsonCleanup {
     $skillsJsonPath = Join-Path $env:USERPROFILE '.gemini\config\skills.json'
     if (-not (Test-Path -LiteralPath $skillsJsonPath)) { return }
 
@@ -417,7 +417,7 @@ function Remove-LegacyAntigravitySkillsJsonEntry {
 $skillsSourceRoot = Join-Path $TemplatesDir 'skills'
 $syncedSkillCount = 0
 if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
-    Remove-LegacyAntigravitySkillsJsonEntry
+    Invoke-LegacyAntigravitySkillsJsonCleanup
     $skillDirs = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Sort-Object Name)
     $syncedSkillCount = $skillDirs.Count
     $currentNames = @($skillDirs | ForEach-Object { $_.Name })
