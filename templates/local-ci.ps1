@@ -215,8 +215,8 @@ if ($inGit -eq 'true') {
         $rawCnt = Invoke-GitCapture @('rev-list', '--count', "$lastDocSha..HEAD")
         if ($rawCnt -match '^\d+$') { $nonDocCount = [int]$rawCnt }
     }
-    if (($headTags.Count -gt 0 -and $nonDocCount -gt 0) -or ($nonDocCount -ge 5)) {
-        Write-Host "[WARN] Docs may be stale ($nonDocCount commit(s) since last docs/ update; tag(s): $($headTags -join ', ')). Consider running repo-sync." -ForegroundColor Yellow
+    if ($headTags.Count -gt 0 -and $nonDocCount -gt 0) {
+        Write-Host "[WARN] Release tag(s) ($($headTags -join ', ')) have $nonDocCount commit(s) since last docs/ update. Consider running repo-sync + ops-kit." -ForegroundColor Yellow
     }
 }
 

@@ -25,19 +25,15 @@ Guides Path B planning, architectural decisions, and UI/UX choices in **simple, 
   5. **Pre-Mortem ("How does this break in 3 months?"):** Surface the top 2–3 realistic failure modes (Windows quirks, offline failure, weak-model usability, or conflicts with `docs/DECISIONS_AND_TRAPS.md`).
   6. **One-Way vs. Two-Way Door (Reversibility):** Spend grilling rounds on hard-to-undo choices (schemas, storage formats, repo splits, public APIs); pick safe defaults for easily reversible choices.
 
-## 2. Zero-Guesswork 1-to-1 Pairing (`Analysis + Table + generative_ui <-> ask_question`)
-When presenting decisions to the user, keep every artifact visibly locked together so they can read the analysis and click the exact matching choice with zero guesswork:
-1. **Shared Decision IDs (`D1`, `D2`, `D3`, ...):**
-   - Header every Markdown section as `### D1: <Short Decision Title> (Mutually Inclusive / Composable)` or `### D2: <Short Decision Title> (Mutually Exclusive — Either/Or)`.
-   - Start the corresponding `ask_question` prompt with the **exact same ID and title**: `"D1: <Short Decision Title> — <clear question>"`.
-2. **Verbatim Option Labels + Inline Hints:**
-   - Every row in the Markdown comparison table (`Option | Exclusive/Inclusive | Pros | Cons | Hybrid / Notes`, omitting `Hybrid / Notes` on strictly Exclusive choices) uses a short, distinct **Option Label**.
-   - Every option string inside `ask_question` MUST start with `(Recommended) ` (for the top pick) + the **exact same Option Label** from the table + a **concise 1-line hint** (`— what this does in practice`):
-     - Table `Option`: `Targeted Core Sync` *(Recommended)*
-     - `ask_question` option: `"(Recommended) Targeted Core Sync — syncs only AGENTS.md and core skills without touching custom MCPs"`
+## 2. Clear Pairing (`Analysis + Table/Bullets + generative_ui <-> ask_question`)
+When presenting decisions to the user, keep analysis and clickable choices aligned with zero guesswork:
+1. **Scale Formatting to Decision Complexity:**
+   - **Multi-Decision / Complex Forks (2+ decisions or 3+ options):** Use shared `D1`/`D2` headings (`### D1: <Short Title> (Exclusive)` or `(Composable)`) and a compact Markdown comparison table (`Option | Pros | Cons | Hybrid / Notes`, omitting `Hybrid / Notes` on strictly Exclusive choices).
+   - **Simple 1-Question Forks:** Concise bulleted trade-offs paired directly with `ask_question` are sufficient—no need for heavy table ceremony.
+2. **Matching Option Labels + Inline Hints:**
+   - Use the **same Option Label** in your analysis and in `ask_question`, prefixing the top pick with `(Recommended) ` and adding a concise 1-line hint (`— what this does in practice`).
 3. **Mandatory Same-Turn `ask_question` Rule:**
-   - Whenever `ask_question` is available in your toolset, **NEVER end a Path B / grilling round with text-only Markdown tables**. Always emit the 6-lens pushback + Markdown tables (and `generative_ui` widget if visual) in visible text **AND invoke `ask_question` in the same turn**.
-   - Remind the user in 1 line that they can also use **"Other"** in `ask_question` to combine picks or steer freely.
+   - Whenever `ask_question` is available in your toolset, **NEVER end a Path B / grilling round with text-only options**. Emit the pushback + analysis (and `generative_ui` widget if visual) in visible text **AND invoke `ask_question` in the same turn**.
    - Only load `references/nato-fallback.md` when `ask_question` is unavailable (text-only harnesses).
 
 ## 3. Iterative `/grill-me` Loop & `generative_ui` Integration

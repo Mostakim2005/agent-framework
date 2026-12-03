@@ -12,8 +12,10 @@
   6. Codex / ChatGPT   : %USERPROFILE%\.codex\AGENTS.md
   7. Freebuff          : %USERPROFILE%\.AGENTS.md
 
-  Also links (via NTFS Directory Junctions, with folder-copy fallback) every skill in
-  %USERPROFILE%\.agent-templates\skills\* into all 5 skill directories.
+  Also registers ~/.agent-templates/skills in Antigravity's ~/.gemini/config/skills.json
+  (removing legacy .agent-templates junctions there) and links (via NTFS Directory Junctions,
+  with folder-copy fallback) every skill in %USERPROFILE%\.agent-templates\skills\* into the
+  other 4 skill directories.
 
   Pass -Extract to generate SECTION8_REVIEW.md (harness link status + unique Section 8 prefs)
   without modifying links or pushing to GitHub.
@@ -56,7 +58,6 @@ $harnesses = [ordered]@{
 }
 
 $skillRoots = [ordered]@{
-    'Antigravity' = (Join-Path $env:USERPROFILE '.gemini\config\skills')
     'ClaudeCode'  = (Join-Path $env:USERPROFILE '.claude\skills')
     'Codex'       = (Join-Path $env:USERPROFILE '.codex\skills')
     'OpenCode'    = (Join-Path $env:USERPROFILE '.config\opencode\skills')
@@ -274,7 +275,7 @@ function Get-AutoCommitMessage([string[]]$StatusLines, [int]$RescuedCount) {
 
         $scope = if ($norm -eq 'AGENTS.md') {
             'agents'
-        } elseif ($norm -eq 'AUDITS.md' -or $norm -eq 'UIUX.md' -or $norm -eq 'WORKFLOW_REF.md') {
+        } elseif ($norm -eq 'AUDITS.md' -or $norm -eq 'UIUX.md') {
             'audits'
         } elseif ($norm.StartsWith('skills/')) {
             'skills'
@@ -384,10 +385,65 @@ if ($copyFallbackHit) {
     Write-Host '[TIP] SymbolicLink and HardLink both failed (cross-volume or permissions). Used safe file copy instead.' -ForegroundColor Yellow
 }
 
-# Step 2b: Sync companion skills into Antigravity + all skill-capable harnesses via NTFS Junctions (or safe copy)
+function Sync-AntigravitySkillsConfig([string]$SkillsSourceRoot) {
+    $agyConfigDir = Join-Path $env:USERPROFILE '.gemini\config'
+    if (-not (Test-Path -LiteralPath $agyConfigDir)) {
+        New-Item -ItemType Directory -Path $agyConfigDir -Force | Out-Null
+    }
+    $skillsJsonPath = Join-Path $agyConfigDir 'skills.json'
+    $targetEntryPath = '~/.agent-templates/skills'
+
+    $configObj = $null
+    if (Test-Path -LiteralPath $skillsJsonPath) {
+        $rawJson = [System.IO.File]::ReadAllText($skillsJsonPath, [System.Text.Encoding]::UTF8).Trim()
+        if ($rawJson) {
+            $configObj = $rawJson | ConvertFrom-Json
+        }
+    }
+
+    $entriesList = @()
+    $hasTarget = $false
+    if ($configObj -and ($configObj.PSObject.Properties.Name -contains 'entries') -and $configObj.entries) {
+        foreach ($e in @($configObj.entries)) {
+            $entriesList += $e
+            if ($e.path -and ($e.path -eq $targetEntryPath)) {
+                $hasTarget = $true
+            }
+        }
+    }
+
+    if (-not $hasTarget) {
+        $entriesList += [pscustomobject]@{ path = $targetEntryPath }
+        $outObj = [ordered]@{}
+        if ($configObj -and ($configObj.PSObject.Properties.Name -contains 'inherits') -and $configObj.inherits) {
+            $outObj['inherits'] = @($configObj.inherits)
+        }
+        $outObj['entries'] = @($entriesList)
+        $jsonText = ($outObj | ConvertTo-Json -Depth 6) + "`n"
+        [System.IO.File]::WriteAllText($skillsJsonPath, $jsonText, $utf8NoBom)
+        Write-Host "  -> Registered $targetEntryPath in Antigravity skills.json ($skillsJsonPath)" -ForegroundColor Green
+    } else {
+        Write-Host "  = Antigravity skills.json already registers $targetEntryPath." -ForegroundColor Gray
+    }
+
+    $agySkillsDir = Join-Path $agyConfigDir 'skills'
+    if ((Test-Path -LiteralPath $agySkillsDir -PathType Container) -and (Test-Path -LiteralPath $SkillsSourceRoot -PathType Container)) {
+        $sourceDirs = @(Get-ChildItem -LiteralPath $SkillsSourceRoot -Directory)
+        foreach ($sDir in $sourceDirs) {
+            $legacyLink = Join-Path $agySkillsDir $sDir.Name
+            if (Test-DirPointsToSource $legacyLink $sDir.FullName) {
+                Invoke-SafeDirOrLinkCleanup -TargetDir $legacyLink
+                Write-Host "  -> Removed legacy Antigravity junction '$($sDir.Name)' (now loaded via skills.json)" -ForegroundColor Gray
+            }
+        }
+    }
+}
+
+# Step 2b: Register skills in Antigravity skills.json and sync junctions for the other 4 skill roots
 $skillsSourceRoot = Join-Path $TemplatesDir 'skills'
 $syncedSkillCount = 0
 if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
+    Sync-AntigravitySkillsConfig -SkillsSourceRoot $skillsSourceRoot
     $skillDirs = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Sort-Object Name)
     $syncedSkillCount = $skillDirs.Count
     foreach ($sRootEntry in $skillRoots.GetEnumerator()) {
@@ -421,7 +477,7 @@ if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
             Write-Host "  -> Copied skill '$($sDir.Name)' into $targetHarness ($destSkillPath)" -ForegroundColor Yellow
         }
     }
-    Write-Host "  = Verified $syncedSkillCount skill(s) across $($skillRoots.Count) skill directories." -ForegroundColor Gray
+    Write-Host "  = Verified $syncedSkillCount skill(s) via Antigravity skills.json + $($skillRoots.Count) junction skill directories." -ForegroundColor Gray
 }
 
 # Optional Step 2b: Sync Core Dev & Ecosystem MCPs across harnesses

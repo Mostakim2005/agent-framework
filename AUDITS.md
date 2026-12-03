@@ -55,64 +55,31 @@ A modular, agent-ready instruction set for performing thorough, candid **code, s
 
 ## Module 1: Bugs, Edge Cases, Concurrency & State Overlaps
 
-Audit runtime correctness, control flow, and state integrity.
+*(Pair with the `systematic-debugging` skill when tracing active runtime failures.)*
 
-* **Logic Bugs & Silent Failures:** Catch swallowed exceptions, inverted conditionals, off-by-one errors, null/undefined coercion bugs, timezone/locale assumptions, and broken retry/fallback logic.
-* **Edge Cases & Boundary Conditions:** Test empty inputs, massive inputs, malformed UTF-8/Unicode, special characters in file paths, offline/disconnected states, cold-start vs. warm-start state, and missing permissions.
-* **Concurrency & Race Conditions:**
-  * Async out-of-order resolution (stale responses overwriting newer state; missing `AbortController` or request sequence IDs).
-  * Concurrent file/DB writes, lock contention, and TOCTOU (time-of-check to time-of-use) races.
-  * Re-entrant event handlers, double-submit/double-trigger bugs, and unguarded timers/intervals.
-* **State & Logic Overlaps:**
-  * Duplicate sources of truth (UI state, local storage, and backend/file state drifting out of sync).
-  * Competing listeners, observers, or CSS/DOM mutators fighting over the same element or state key.
-  * Overlapping keyboard shortcuts, command IDs, or event bus namespaces.
+* **Logic & Boundary Bugs:** Swallowed exceptions, broken retry/fallback paths, Windows path/Unicode/encoding quirks, cold-start vs. warm-start drift, and offline/permission failure states.
+* **Concurrency & Races:** Out-of-order async resolution (stale responses overwriting newer state; missing `AbortController`/sequence IDs), concurrent file/DB writes, TOCTOU races, and re-entrant/double-trigger handlers.
+* **State & Logic Overlaps:** Duplicate sources of truth drifting out of sync, competing DOM/state mutators, and overlapping shortcuts/command IDs.
 
 ## Module 2: Security, Isolation, Encryption & Attack Surfaces
 
-Apply a structured multi-phase security audit modeled on Cloudflare's [security-audit-skill](https://github.com/cloudflare/security-audit-skill) ([SKILL.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/SKILL.md), [ATTACK-CLASSES.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/ATTACK-CLASSES.md), and [CLIENT-SIDE.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/CLIENT-SIDE.md)).
+*(Pair with the `security-audit` skill when available for deep vulnerability sweeps.)*
 
 ### 2.1 Audit Workflow (Cloudflare 6-Phase Adaptation)
+1. **Reconnaissance:** Map trust boundaries, privilege levels, entry points, and sensitive data stores.
+2. **Coverage-Led Hunting:** Sweep every entry point (IPC, HTTP, CLI args, parsers, DOM sinks, plugin hooks).
+3. **Adversarial Validation:** Prove both attacker-controlled source and reachable sink/impact; reject theoretical issues blocked by framework escaping, CSP, or OS controls.
+4. **Severity Calibration:** `Critical` (unauth RCE/account takeover/full data compromise) | `High` (auth/sandbox bypass, stored XSS, auth RCE) | `Medium` (constrained boundary violation) | `Low` (minor non-secret disclosure) | `Informational` (hardening gap).
 
-1. **Reconnaissance:** Map architecture, trust boundaries, privilege levels, external input surfaces, and sensitive data stores before hunting.
-2. **Coverage-Led Hunting:** Systematically sweep every entry point (IPC, HTTP, CLI args, file parsers, DOM sinks, extension messages, plugin hooks) rather than spot-checking.
-3. **Adversarial Validation:** Prove both the attacker-controlled source and reachable sink/impact; reject theoretical issues blocked by framework escaping, CSP, or OS controls.
-4. **Severity Calibration:**
-   * `Critical`: Unauthenticated RCE, full data-store compromise, or arbitrary account takeover.
-   * `High`: Auth/sandbox bypass, cross-tenant read/write, stored XSS affecting other users, or authenticated RCE.
-   * `Medium`: Boundary violation with constrained blast radius or narrow preconditions.
-   * `Low`: Non-secret internal disclosure or minimal-gain flaw.
-   * `Informational`: Confirmed prerequisite or hardening gap.
-
-### 2.2 Attack Surface Checklist
-
-* **Encryption, Cryptography & Secrets:**
-  * Weak or deprecated primitives (MD5, SHA-1, DES, RC4, ECB mode), predictable randomness (`Math.random()` for tokens/IDs), nonce/IV reuse, or hardcoded keys/salts.
-  * Improper secret storage (plaintext API keys/tokens in localStorage, unencrypted configs, logs, or files missing from `.gitignore`).
-  * Missing encryption at rest or in transit (disabled TLS validation, insecure HTTP fallbacks, weak JWT checks such as `alg=none`).
-* **Isolation, Sandboxing & Segmentation:**
-  * Insufficient privilege separation (Electron `nodeIntegration: true` / `contextIsolation: false`, overly broad host permissions, unscoped `iframe` embeds lacking `sandbox`).
-  * Missing tenant, profile, workspace, or plugin segmentation (shared caches, global mutable state, cross-context storage leakage).
-  * Subprocess and shell execution risks (command injection via unescaped arguments, `shell: true`, unsafe `eval`/`Function`).
-* **File System, Network & Deserialization ([ATTACK-CLASSES.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/ATTACK-CLASSES.md)):**
-  * Path traversal (symlinks, encoded sequences, null bytes), zip slip on archive extraction, insecure temp files, and TOCTOU file races.
-  * SSRF (redirects, DNS rebinding, URL parser differentials) and unsafe deserialization (`pickle`, `yaml.load`, arbitrary JSON revivers).
-* **Client-Side, DOM & Messaging ([CLIENT-SIDE.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/CLIENT-SIDE.md)):**
-  * DOM-based XSS (`innerHTML`, `outerHTML`, `document.write`, unsafe framework escape hatches), DOM clobbering, and prototype pollution paired with a reachable gadget.
-  * `postMessage` handlers missing exact origin allowlists and `event.source` checks, or sending sensitive payloads to `*`.
-  * Cross-site WebSocket hijacking (missing `Origin` check or channel token), credentialed CORS reflection, and missing/permissive CSP, `SameSite`, or COOP/CORP headers.
-* **Supply Chain & Dependencies:** Outdated dependencies with known CVEs, unpinned remote scripts/CDNs, and excessive third-party permissions.
+### 2.2 High-Signal Attack Surfaces
+* **Secrets & Crypto:** Hardcoded keys, plaintext tokens in logs/localStorage/tracked files, weak/deprecated primitives, or disabled TLS/JWT validation.
+* **Isolation & Execution:** Electron `nodeIntegration: true` / `contextIsolation: false`, unscoped `iframe`s, shell/command injection (`shell: true`, `eval`), path traversal / zip slip, SSRF, and unsafe deserialization (`pickle`, `yaml.load`).
+* **Client-Side & Messaging:** Reachable DOM XSS, `postMessage` missing exact origin/`event.source` checks, WebSocket `Origin`/token gaps, and credentialed CORS reflection.
 
 ## Module 3: Performance, Memory Leaks & Resource Lifecycle
 
-Identify runtime bottlenecks, memory growth, and improper cleanup across long-running sessions.
-
-* **Memory Leaks & Lifecycle Cleanup:**
-  * Unremoved event listeners (`addEventListener`, IPC listeners, WebSocket/EventSource hooks, plugin callbacks), dangling `setInterval`/`setTimeout`, or undisposed `MutationObserver`/`ResizeObserver`/`IntersectionObserver`.
-  * Unbounded in-memory caches, Maps/Sets holding detached DOM nodes or large buffers, and missing `WeakMap`/`WeakRef` or LRU eviction.
-  * Unclosed file handles, database cursors, streams, Web Workers, GPU/WebGL/Canvas contexts, or child processes on unload/reload.
-* **Rendering & UI Responsiveness:** Layout thrashing (interleaved DOM reads/writes), excessive re-renders, unvirtualized long lists/tables, unthrottled scroll/resize/input handlers, and main-thread blocking JSON/Markdown/regex work.
-* **I/O, Storage & Startup Cost:** Redundant disk reads/writes, synchronous blocking I/O on the UI thread, N+1 queries, unbatched state writes, and heavy eager imports that should be lazy-loaded.
+* **Lifecycle Cleanup:** Unremoved listeners/observers/timers, unbounded in-memory caches, and unclosed file handles, streams, DB cursors, or child processes on unload/reload.
+* **Hot-Path Bottlenecks:** Unvirtualized large lists, main-thread blocking I/O or parsing, redundant disk reads/writes, N+1 queries, and heavy eager imports that should be lazy-loaded.
 
 ## Module 4: Data Integrity, Migrations & Backup Safety
 

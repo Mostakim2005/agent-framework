@@ -14,9 +14,9 @@ description: >-
 
 Use this skill **at the first workable milestone, when a repeatable workflow stabilizes, or at `vX.Y.Z` tags** (not on every routine commit—see the Hybrid Cadence below) so any human or low-context/weaker model (AA 30–35) can operate, verify, and troubleshoot the system reliably.
 
-## Hybrid Cadence (Tests Incremental, Runbooks Milestone-Driven)
-- **During Active Build (Every Feature):** Keep unit/integration tests, `--json` CLI flags, `/health` endpoints, `./AGENTS.md` verify commands, and `docs/DECISIONS_AND_TRAPS.md` traps up to date alongside the code.
-- **At Milestones / `vX.Y.Z` Tags (`ops-kit`):** Package `docs/RUNBOOK.md`, `scripts/doctor.py` + `doctor.bat`, and any repeatable **Weak-Model Task Playbooks** once ports, flags, and flows stabilize.
+## Hybrid Cadence (Tests Incremental, Runbooks & Repo Skills Major-Release Driven)
+- **During Active Build (Continuous):** Keep unit/integration tests, `--json` CLI flags, `/health` endpoints, `./AGENTS.md` verify commands, `validate-repo.py` anchors, and `docs/DECISIONS_AND_TRAPS.md` traps up to date alongside the code.
+- **At Major / Milestone Releases (`vX.Y.Z` Tags or Explicit Request):** Package `docs/RUNBOOK.md`, `scripts/doctor.py` + `doctor.bat`, and extract repeatable repo-specific features, actions, or tasks into dedicated repo scripts (`scripts/`) or repo-local skills (`.agents/skills/<task>/SKILL.md`) rather than bloating `docs/RUNBOOK.md`.
 
 ## Core Design Principles
 - **Scripts > Prompts:** Copy and customize `%USERPROFILE%\.agent-templates\templates\doctor.py` and `doctor.bat` (Python 3 stdlib only, zero pip deps, deterministic `--json` schema, exit codes `0`/`1`).

@@ -42,7 +42,6 @@ jobs:
           required = [
               "README.md",
               "AGENTS.md",
-              "WORKFLOW_REF.md",
               "AUDITS.md",
               "UIUX.md",
               "LICENSE",
@@ -144,7 +143,6 @@ jobs:
 
           agents_text = (root / "AGENTS.md").read_text(encoding="utf-8")
           for ref_file in [
-              "WORKFLOW_REF.md",
               "AUDITS.md",
               "UIUX.md",
               "sync-all.ps1",

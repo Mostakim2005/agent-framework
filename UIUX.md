@@ -92,28 +92,24 @@ Save the report directly to `%USERPROFILE%\Downloads\<Repo Title Case> - UIUX Au
 
 ### Module U7: Visual Design System & Theming
 
-- [ ] **U7.1 Semantic Design Tokens (Zero Hardcoded Color Leaks):** Derives all colors from semantic surface, text, border, and accent tokens (reusing shared M3/base tokens from `%LOCALAPPDATA%\SharedLibraries` where applicable).
-- [ ] **U7.2 Light & Dark Theme Parity (WCAG AA >= 4.5:1):** Maintains `>= 4.5:1` text contrast and `>= 3:1` control/icon contrast across badges, pills, disabled states, and translucent surfaces in both Light and Dark themes.
-- [ ] **U7.3 Spacing & Typographic Hierarchy:** Follows a consistent spacing scale (`4/8/12/16/24 px`) and clear typographic hierarchy (title, section label, body, muted caption).
-- [ ] **U7.4 Consistent Minimalist Vector Iconography:** Uses one coherent stroke-weight SVG icon family (`currentColor` inheritance) rather than mixing raw emojis, ASCII, and bitmaps.
-- [ ] **U7.5 Z-Index & Overflow Discipline:** Enforces a strict elevation ladder (`base 0 -> sticky 10 -> floating 20 -> popover/menu 40 -> dialog 50 -> toast 60`) with zero clipped popovers or horizontal overflow.
+*(Pair with `modern-web-guidance` / `impeccable` skills and `skills/uiux-audit/references/` when available for deep CSS/a11y craft.)*
+
+- [ ] **U7.1 Semantic Design Tokens (Zero Hardcoded Color Leaks):** Derive colors from semantic surface, text, border, and accent tokens (reusing `%LOCALAPPDATA%\SharedLibraries` base tokens where applicable).
+- [ ] **U7.2 Light & Dark Theme Parity (WCAG AA):** Maintain `>= 4.5:1` text and `>= 3:1` control/icon contrast across badges, pills, disabled states, and translucent surfaces in both themes.
+- [ ] **U7.3 Visual & Icon Consistency:** Consistent spacing/typographic hierarchy and one coherent SVG icon family (`currentColor`).
+- [ ] **U7.4 Z-Index & Overflow Discipline:** Strict elevation ladder (`base -> sticky -> floating -> popover/menu -> dialog -> toast`) with zero clipped popovers or horizontal overflow.
 
 ### Module U8: Interactive Polish, Motion & Feedback
 
-- [ ] **U8.1 Purposeful Micro-Animations:** Keeps transitions crisp and fast (`120ms–220ms`, `cubic-bezier(0.2, 0.8, 0.2, 1)`).
-- [ ] **U8.2 Reduced-Motion Compliance:** Honors `prefers-reduced-motion: reduce` (or OS equivalent) with instant state transitions.
-- [ ] **U8.3 Actionable Feedback (Toasts / Snackbars):** Confirms mutations or explains errors in plain language, pairing deletions/batch edits with **Undo** or preview.
-- [ ] **U8.4 Loading & Async States:** Operations exceeding `~200 ms` render skeleton loaders, inline spinners, or busy-disabled buttons—never a frozen UI.
-- [ ] **U8.5 Progressive Disclosure (Show/Hide Toggles):** Folds advanced filters, secondary metadata, and power-user options behind labeled Show/Hide toggles (persisting state where helpful).
-- [ ] **U8.6 Search, Filter & Sort Consistency:** Lists/grids exceeding ~8 items offer instant search, filter chips with active count + one-click reset, and clear sort indicators.
+- [ ] **U8.1 Motion & Reduced-Motion Compliance:** Crisp transitions that honor `prefers-reduced-motion: reduce`.
+- [ ] **U8.2 Actionable Feedback & Async States:** Plain-language toasts/snackbars (pairing destructive/batch edits with **Undo** or preview) and non-blocking loading states for operations `> 200 ms`.
+- [ ] **U8.3 Progressive Disclosure & List Controls:** Fold advanced options behind labeled Show/Hide toggles; lists `> ~8` items provide search, filter reset, and sort indicators.
 
 ### Module U9: Safety Guardrails, Keyboard & Accessibility (a11y)
 
-- [ ] **U9.1 Keyboard-First Ergonomics:** Supports `Tab`/`Shift+Tab`, `Arrow` navigation in lists/menus, `Enter`/`Space` activation, `Esc` overlay dismissal (with focus restoration), and `/` or `Ctrl+F` search focus.
-- [ ] **U9.2 Visible Keyboard Focus Rings:** Shows high-contrast `:focus-visible` rings on all interactive elements without noisy pointer-click rings.
-- [ ] **U9.3 Semantic Controls & Assistive Labels:** Uses native interactive tags (`<button>`, `<input>`, `<select>`), associated `<label>`/`aria-label` attributes, `aria-expanded`/`aria-selected` states, and `aria-live` regions.
-- [ ] **U9.4 Destructive-Action Guardrails:** Guards delete, reset, unlink, or overwrite actions with a themed Confirmation Dialog (naming exact target and impact) or reversible Preview + Undo—never raw blocking `alert()`/`confirm()`.
-- [ ] **U9.5 Responsive & Touch Adaptation:** Maintains `>= 44x44 px` touch targets and avoids hover-only critical actions.
+- [ ] **U9.1 Keyboard & Focus Ergonomics:** Full keyboard navigation (`Tab`, `Arrow`, `Enter`/`Space`, `Esc` with focus restoration) and visible `:focus-visible` rings.
+- [ ] **U9.2 Semantic Controls & Touch Targets:** Native interactive controls with accessible names/ARIA states, `>= 44x44 px` touch targets, and no hover-only critical actions.
+- [ ] **U9.3 Destructive-Action Guardrails:** Guard delete, reset, unlink, or overwrite actions with a themed Confirmation Dialog (naming exact target and impact) or reversible Preview + Undo—never raw blocking `alert()`/`confirm()`.
 
 ### Module U10: Documentation, Test & Agent Guardrail Parity
 

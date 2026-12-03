@@ -16,8 +16,7 @@ Runs a fast, deterministic Python stdlib check against git history, cross-file l
 
 ## When to Trigger
 1. **Explicit Request:** User asks to *"update the docs"*, *"sync docs"*, *"check if the repo is stale"*, or *"upgrade to latest agent-templates"*.
-2. **Release / Tag Gate:** Automatically before creating or pushing any `vX.Y.Z` release tag.
-3. **Accumulated Commit Drift:** Automatically when `>=5` non-doc commits have piled up since the last commit touching `docs/` or `README.md`.
+2. **Major / Milestone Release Gate:** Automatically before creating or pushing a major/milestone `vX.Y.Z` release tag—pairing with `skills/ops-kit/SKILL.md` to generate/refresh `docs/RUNBOOK.md`, `scripts/doctor.py`, and package repeatable repo-specific tasks into dedicated repo scripts (`scripts/`) or repo-local skills (`.agents/skills/<task>/SKILL.md`). *(Routine commit drift between releases is advisory only; keep `docs/DECISIONS_AND_TRAPS.md` traps and `validate-repo.py` anchors updated incrementally.)*
 
 ## Execution Procedure (Auto-Fix Docs & Scripts; Ask Only When Destructive/Ambiguous)
 
