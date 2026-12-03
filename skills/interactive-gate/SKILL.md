@@ -19,9 +19,9 @@ Guides Path B planning, architectural decisions, and UI/UX choices in **simple, 
 - **6 Embedded Lenses:**
   1. **Intent vs. Execution:** State invariant *what & why* in 1 sentence; push back if a simpler mechanism achieves the exact same intent with fewer moving parts.
   2. **ROI & Friction Test:** Weigh user/agent value against ongoing upkeep, CI friction, complexity, context/token cost, and whether the agent/platform already handles it by default (`Keep / Simplify / Defer / Drop`) *before* building.
-  3. **Mutually Exclusive vs. Inclusive Check:** Classify every decision explicitly:
-     - **Mutually Exclusive (Either/Or):** Choosing one rules out the others -> `is_multi_select: false`, auto-hide Hybrid.
-     - **Mutually Inclusive / Composable:** Options can coexist, layer, or be cherry-picked -> `is_multi_select: true`, surface a Hybrid/Combined path. Never present composable options as a false Either/Or.
+  3. **Mutually Exclusive vs. Inclusive Check:** Classify every decision explicitly, while **always setting `is_multi_select: true` on `ask_question`** so the user can pick an option AND type extra context/caveats in `'Other'` simultaneously:
+     - **Mutually Exclusive (Either/Or):** Label the question `(Exclusive — pick 1 + optional Other notes)` and auto-hide Hybrid in the comparison table. If 2 exclusive options are ever checked together, reconcile as a hybrid if sensible or ask a 1-line tie-breaker.
+     - **Mutually Inclusive / Composable:** Label the question `(Composable)` and surface a Hybrid/Combined path. Never present composable options as a false Either/Or.
   4. **Build vs. Reuse / Composable Hybrid:** Check existing OSS libraries, stdlib tools, `ecosystem-registry.json`, and `%LOCALAPPDATA%\SharedLibraries` before writing custom code.
   5. **Pre-Mortem ("How does this break in 3 months?"):** Surface the top 2–3 realistic failure modes (Windows quirks, offline failure, weak-model usability, or conflicts with `docs/DECISIONS_AND_TRAPS.md`).
   6. **One-Way vs. Two-Way Door (Reversibility):** Spend grilling rounds on hard-to-undo choices (schemas, storage formats, repo splits, public APIs); pick safe defaults for easily reversible choices.
@@ -33,8 +33,8 @@ When presenting decisions to the user, keep analysis and clickable choices align
    - **Simple 1-Question Forks:** Concise bulleted trade-offs paired directly with `ask_question` are sufficient—no need for heavy table ceremony.
 2. **Matching Option Labels + Inline Hints:**
    - Use the **same Option Label** in your analysis and in `ask_question`, prefixing the top pick with `(Recommended) ` and adding a concise 1-line hint (`— what this does in practice`).
-3. **Mandatory Same-Turn `ask_question` Rule:**
-   - Whenever `ask_question` is available in your toolset, **NEVER end a Path B / grilling round with text-only options**. Emit the pushback + analysis (and `generative_ui` widget if visual) in visible text **AND invoke `ask_question` in the same turn**.
+3. **Mandatory Same-Turn `ask_question` Rule (Always `is_multi_select: true`):**
+   - Whenever `ask_question` is available in your toolset, **NEVER end a Path B / grilling round with text-only options**. Emit the pushback + analysis (and `generative_ui` widget if visual) in visible text **AND invoke `ask_question` in the same turn**, always passing `is_multi_select: true` so `'Other'` stays active alongside single-choice selections.
    - Only load `references/nato-fallback.md` when `ask_question` is unavailable (text-only harnesses).
 
 ## 3. Iterative `/grill-me` Loop & `generative_ui` Integration

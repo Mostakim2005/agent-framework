@@ -2,9 +2,11 @@
 name: uiux-audit
 description: >-
   Use whenever the user asks for a UI/UX review, interface craft/polish critique, design-system
-  or theme/contrast parity check, ergonomic or WCAG 2.2 accessibility audit, or UIUX.md run on
-  desktop, web, mobile, or extension surfaces. Scores U1-U10 parity and saves patch-ready reports
-  to Downloads\. Do NOT use for backend logic, security, or perf audits (use code-audit).
+  or theme/contrast parity check, color palette/tokens, typography, UX writing/microcopy,
+  layout/RTL, motion polish, ergonomic or WCAG 2.2 accessibility audit, or UIUX.md run on
+  desktop, web, mobile, or extension surfaces. Scores U1-U10 parity, loads merged domain craft
+  playbooks on demand, and saves patch-ready reports to Downloads\. Do NOT use for backend
+  logic, security, or perf audits (use code-audit).
 ---
 
 # Unified UI/UX Parity & Interface Craft Audit Skill (`uiux-audit`)
