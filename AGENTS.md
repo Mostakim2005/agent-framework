@@ -56,13 +56,12 @@ Before modifying files, triage by **Ambiguity + Reversibility**:
 - `skills/pref-consolidator/SKILL.md` — Section 8 preference consolidation & harness sync (`sync-all.ps1`, `run-sync.bat`, `run-extract.bat`).
 - `skills/live-progress/SKILL.md` — Two-level ASCII progress (`progress_tracker.py`) for multi-item/long terminal tasks.
 - `skills/free-up-storage/SKILL.md` — Safe Windows disk/cache audit and cleanup.
-- `skills/git-patch-apply/SKILL.md` — Safe extraction, validation, and application of numbered Git patch archives (`gemini-patches.zip`).
-- `skills/repomix-xml/SKILL.md` — Pack a repo/archive into clean AI-ready `codebase.xml` with line numbers via Repomix.
+- `skills/gemini-web/SKILL.md` — Two-way Gemini Web / frontier handoff: pack repos to Repomix XML (`codebase.xml`) and safely apply numbered Git patch archives (`gemini-patches.zip`).
 
 ## 6. Post-Change Verification & Delivery
 1. **Two-Speed Docs & Ops Cadence:**
    - **Behavior-Triggered Incremental (Continuous):** After any task, fix, or feature that changes user-facing behavior, APIs/CLIs, architecture, or traps, update the affected canonical docs (`docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS_AND_TRAPS.md`, `docs/RUNBOOK.md`, `./AGENTS.md`), unit/integration tests, `--json` CLI flags, `/health` endpoints, and `validate-repo.py` anchors (skip doc churn on pure internal refactors/typos). Fold durable facts from any task-created `TEMP_*.md` into canonical `docs/`, verify nothing is lost/stale, and delete it.
-   - **Cross-Repo Sync:** When a change affects another repo listed in `./AGENTS.md` (`Integrates With:`) or `ecosystem-registry.json`, update the shared contract (`ECOSYSTEM_INTEGRATION_CONTRACT.md` / `ecosystem-registry.json`) and drop an untracked root `TEMP_SYNC_<source-repo>.md` provenance note in the peer repo (never silently commit/push sibling repos); see `skills/repo-sync/SKILL.md`.
+   - **Cross-Repo Sync:** When a change affects another repo listed in `./AGENTS.md` (`Integrates With:`) or `ecosystem-registry.json`, update the shared contract (`ECOSYSTEM_INTEGRATION_CONTRACT.md` / `ecosystem-registry.json`), update the initiative ledger in `%USERPROFILE%\Documents\pc-vault\initiatives\` if part of a multi-repo initiative, and drop an untracked root `TEMP_SYNC_<source-repo>.md` provenance note in the peer repo (never silently commit/push sibling repos); see `skills/repo-sync/SKILL.md`.
    - **Major / Milestone Releases (or Explicit Request):** Run `skills/repo-sync/SKILL.md` + `skills/ops-kit/SKILL.md` to sync docs, generate/refresh `docs/RUNBOOK.md` + `scripts/doctor.py` + `doctor.bat`, and package repeatable repo-specific workflows into dedicated repo scripts (`scripts/`) or repo-local skills (`.agents/skills/<task>/SKILL.md`).
 2. **Test, Auto-Fix, Commit & Deliver (Per Completed Task):**
    - Inspect `git status` before staging so secrets or disposables (`.env`, `.ci-logs/`, `.ci-report/`, `HANDOVER.md`, `TEMP_*.md`, `Downloads\` reports) are never committed; never force-push `main`.

@@ -77,8 +77,7 @@ jobs:
               "skills/pref-consolidator/SKILL.md",
               "skills/live-progress/SKILL.md",
               "skills/free-up-storage/SKILL.md",
-              "skills/git-patch-apply/SKILL.md",
-              "skills/repomix-xml/SKILL.md",
+              "skills/gemini-web/SKILL.md",
           ]
           for name in required:
               if not (root / name).is_file():
@@ -178,8 +177,7 @@ jobs:
               "skills/pref-consolidator/SKILL.md",
               "skills/live-progress/SKILL.md",
               "skills/free-up-storage/SKILL.md",
-              "skills/git-patch-apply/SKILL.md",
-              "skills/repomix-xml/SKILL.md",
+              "skills/gemini-web/SKILL.md",
           ]:
               leaf = pathlib.Path(ref_file).name
               if leaf not in agents_text and ref_file not in agents_text:

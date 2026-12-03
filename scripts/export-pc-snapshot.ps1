@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$OutDir = (Join-Path $env:USERPROFILE 'Documents\PC-Restore-Snapshot'),
+    [string]$OutDir = (Join-Path $env:USERPROFILE 'Documents\pc-vault'),
     [switch]$SkipWinget
 )
 

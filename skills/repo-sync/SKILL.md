@@ -43,7 +43,7 @@ python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" -
    - **Guardrail:** If a template upgrade would overwrite heavy custom CI logic, delete existing files, or resolve an ambiguous architectural intent (e.g., whether a changed behavior was intentional or a bug), **pause and ask via `skills/interactive-gate/SKILL.md` (`ask_question`) before changing it**.
 4. **Cross-Repo Sync & `TEMP_SYNC_<source-repo>.md` Inbox:**
    - **Sending a Sync Note (From Source Repo):** When a breaking, API/CLI, schema, or contract change affects a sibling repo listed in `./AGENTS.md` (`Integrates With:`) or `ecosystem-registry.json`:
-     1. Update the Single Source of Truth (`ECOSYSTEM_INTEGRATION_CONTRACT.md` / `ecosystem-registry.json`) first.
+     1. Update the Single Source of Truth (`ECOSYSTEM_INTEGRATION_CONTRACT.md` / `ecosystem-registry.json`) first, and update `%USERPROFILE%\Documents\pc-vault\initiatives\<slug>.md` if the change is part of a tracked multi-repo initiative.
      2. Create or append to an **untracked** root `TEMP_SYNC_<source-repo>.md` in the affected peer repo using this provenance header:
         ```markdown
         # Cross-Repo Sync Notice (Temporary — Fold & Delete After Review)

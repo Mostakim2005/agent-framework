@@ -34,6 +34,7 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
 1. **Prefer Existing Tools & Libraries:** If a registered CLI, service/MCP, Python package, or `SharedLibraries` asset already covers >=80% of the need, reuse or bridge it instead of installing a duplicate or writing from scratch.
 2. **Consult the Integration Contract:** When linking multiple local apps (Obsidian, Anki, DeepTutor, RAG Manager, Cloud Manager, etc.), read the `contract` file listed in `ecosystem-registry.json` (`ECOSYSTEM_INTEGRATION_CONTRACT.md`) for shared URI/HTTP/MCP conventions.
 3. **Never Hardcode Occupied Ports:** Run `ecosystem_tool.py ports` before assigning a new localhost port.
+4. **Productizable Interop Standard:** Keep app cores speaking open standards (OpenAPI 3.1 `/openapi.json` + `/health`, MCP, `--json` CLI) and isolate personal local paths (`Nihon`, `AnkiConnect`, `Paradee TTS`) into configurable adapters so apps remain shippable to any user.
 
 ## 4. Registering New Apps, Ports, Toolchains, or SharedLibraries
 Automatically register any **new durable/reusable** app, service/port, CLI toolchain, or `%LOCALAPPDATA%\SharedLibraries` asset via `ecosystem_tool.py` in UTF-8 without BOM (skip throwaway scratch scripts or temporary test servers):

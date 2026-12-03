@@ -22,3 +22,7 @@ How the app currently fulfills `docs/PRODUCT.md` intent (replaceable execution m
 * **To add a new [Feature/Step/Template]:**
   1. Edit `src/path/fileA.ts :: registryOrFactory`
   2. Wire handler in `src/path/fileB.ts :: handlerName` and add test coverage in `docs/PRODUCT.md` (`Verified By:`)
+
+## 5. Productizable Interop Standard (Ports & Adapters)
+* **Core Speaks Open Standards Only:** Expose self-describing **OpenAPI 3.1** (`/openapi.json`, `/health`, `/capabilities`), **MCP** (`FastMCP` / `@modelcontextprotocol/sdk`), `--json` CLI output, and standard interchange formats (Markdown + YAML frontmatter, JSON Schema, CSV/TSV).
+* **Zero Hardcoded Personal Paths in Core:** Keep personal integrations (local vault paths, `AnkiConnect`, `Paradee TTS`, custom webhooks) inside thin, configurable **adapter modules** driven by user config or `ecosystem-registry.json` so the app can ship cleanly as a standalone product.
