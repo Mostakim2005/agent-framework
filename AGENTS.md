@@ -49,6 +49,7 @@ Load these only when the task needs them (skill-enabled harnesses auto-discover 
 - `skills/pref-consolidator/SKILL.md` — Routing/consolidating Section 8 preferences and syncing all 7 harnesses (`sync-all.ps1` / `run-sync.bat` / `run-extract.bat`).
 - `skills/code-audit/SKILL.md` (`AUDITS.md`) — Code, security, perf, data-integrity, OSS-reuse, intent-vs-execution, and docs/codebase ROI audits (check `docs/DECISIONS_AND_TRAPS.md` + `docs/PRODUCT.md` first for waivers/traps).
 - `skills/uiux-audit/SKILL.md` (`UIUX.md`) — Visual craft, WCAG AA/AAA Light/Dark contrast, layout, motion, keyboard/ARIA, and surface parity.
+- `skills/live-progress/SKILL.md` — Dual-consumer two-level ASCII progress (`scripts/progress_tracker.py`: in-place TTY / throttled `[ALL]`+`[CUR]` logs + atomic `--state-file`) for all multi-item or long-running terminal tasks.
 - `WORKFLOW_REF.md` — Consolidated quick reference for the procedures above.
 
 ## 6. Post-Change Verification & Delivery
@@ -64,5 +65,4 @@ Load these only when the task needs them (skill-enabled harnesses auto-discover 
 - Project-specific rules -> `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`; universal rules -> Section 8 below, then sync/consolidate via `skills/pref-consolidator/SKILL.md` (`sync-all.ps1` / `run-sync.bat` / `run-extract.bat`).
 
 ## 8. Live User Preferences (Auto-Captured)
-*(All preferences up to 2026-12-02 have been consolidated into Sections 1–7. Append newly discovered universal preferences below as `- [PREF: Slug | YYYY-MM-DD | Category] Rule.`)*
-- [PREF: Live-ASCII-Progress-Bar | 2026-12-01 | Workflow] For long-running or multi-item terminal tasks (batch indexing, scans, migrations, builds), always render a live ASCII progress bar (e.g., `[######----] X/Y (Z%) | item`) in terminal output as work progresses.
+*(All preferences up to 2026-12-03 have been consolidated into Sections 1–7. Append newly discovered universal preferences below as `- [PREF: Slug | YYYY-MM-DD | Category] Rule.`)*
