@@ -22,6 +22,7 @@ Use this skill **at the first workable milestone, when a repeatable workflow sta
 - **Scripts > Prompts:** Copy and customize `%USERPROFILE%\.agent-templates\templates\doctor.py` and `doctor.bat` (Python 3 stdlib only, zero pip deps, deterministic `--json` schema, exit codes `0`/`1`).
 - **Weak-Model & Low-Quota Friendly:** Keep every command copy-pasteable, include a **Targeted Test & Smoke Matrix** so weaker models don't guess test filenames, and use `=== CHANGE ONLY THIS BLOCK ===` parameter headers in repeatable task playbooks.
 - **Single Source of Truth:** For multi-app ecosystems, read ports, paths, and health endpoints from `%USERPROFILE%\.local\share\ecosystem-registry.json` instead of hardcoding values in multiple files.
+- **Durable vs. Temporary Guides:** `docs/RUNBOOK.md`, `ECOSYSTEM_GUIDE.md`, and repeatable weak-model playbooks are **durable** operational docs (keep and maintain across releases). One-off task plans, scratch notes (`TEMP_*.md`), and `HANDOVER.md` are **temporary**—fold durable facts into canonical `docs/` and delete on completion.
 - **Human-Only Diagrams:** Keep Mermaid/visual diagrams strictly inside `docs/diagrams/` (e.g., `docs/diagrams/system-map.md`, `docs/diagrams/ecosystem.md`, or `.canvas` when helpful) only when requested, never inside agent-focused runbook sections.
 
 ## Step-by-Step Procedure

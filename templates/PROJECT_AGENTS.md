@@ -14,6 +14,7 @@
 * **Framework / Host:** [e.g., Vue 3 + Tailwind CSS]
 * **Target OS / Build Output:** [e.g., Windows x64 portable .exe]
 * **Shared Libraries & Local Ports:** [None, or specific `%LOCALAPPDATA%\SharedLibraries` assets / `ecosystem-registry.json` ports used by this repo]
+* **Integrates With:** [None, or sibling repos / shared contracts that depend on this repo's API, CLI, schema, or ports]
 
 ## 3. Verification & Build Commands
 * **Format & Lint:** `npm run lint`

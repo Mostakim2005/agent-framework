@@ -251,11 +251,30 @@ def check_interconnectedness(root: pathlib.Path) -> dict:
         if not (root / "THIRD_PARTY_NOTICES.md").is_file():
             warnings.append("Dependency manifest present without THIRD_PARTY_NOTICES.md")
 
+    # Detect temporary/ephemeral docs (TEMP_*.md, HANDOVER.md) at repo root or under docs/
+    temp_docs = []
+    scan_dirs = [root]
+    if (root / "docs").is_dir():
+        scan_dirs.append(root / "docs")
+    for sdir in scan_dirs:
+        for cand in sorted(sdir.iterdir()):
+            if not cand.is_file():
+                continue
+            upper_name = cand.name.upper()
+            if upper_name == "HANDOVER.MD" or (upper_name.startswith("TEMP_") and cand.suffix.lower() == ".md"):
+                rel_temp = cand.relative_to(root).as_posix()
+                temp_docs.append(rel_temp)
+                if upper_name.startswith("TEMP_SYNC_"):
+                    warnings.append(f"Unprocessed cross-repo sync inbox note: {rel_temp} (review with user, fold into docs/, then delete)")
+                else:
+                    warnings.append(f"Temporary doc present: {rel_temp} (fold durable facts into docs/, verify no loss/staleness, then delete)")
+
     return {
         "checked_anchors": checked_anchors,
         "broken_anchors": broken_anchors,
         "missing_scripts": missing_scripts,
         "missing_docs": missing_docs,
+        "temp_docs": temp_docs,
         "ops_kit_advisory": ops_kit_advisory,
         "warnings": warnings,
     }
@@ -346,6 +365,7 @@ def render_markdown(report: dict) -> str:
         f"- **Symbol Anchors Checked:** `{inter['checked_anchors']}` | **Broken:** `{len(inter['broken_anchors'])}`",
         f"- **Missing Docs:** `{', '.join(inter['missing_docs']) or 'none'}`",
         f"- **Missing Script Refs:** `{len(inter['missing_scripts'])}`",
+        f"- **Temporary / Sync Docs:** `{', '.join(inter.get('temp_docs', [])) or 'none'}`",
     ])
     for item in [*inter["broken_anchors"], *inter["missing_scripts"], *inter.get("ops_kit_advisory", []), *inter["warnings"]]:
         lines.append(f"  - {item}")
@@ -386,6 +406,7 @@ def main() -> int:
         or inter["broken_anchors"]
         or inter["missing_scripts"]
         or inter["missing_docs"]
+        or inter.get("temp_docs")
         or tpl["missing_helpers"]
         or tpl["outdated_helpers"]
         or tpl["legacy_patterns"]

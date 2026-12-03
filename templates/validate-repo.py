@@ -45,6 +45,12 @@ def main() -> int:
             p.suffix.lower() in {".md", ".html", ".htm"} and disposable_re.search(p.name)
         ):
             errors.append(f"Disposable report, preview HTML, or CI artifact committed to git: {rel}")
+        if p.name.upper() == "HANDOVER.MD" or (
+            p.name.upper().startswith("TEMP_") and p.suffix.lower() == ".md"
+        ):
+            errors.append(
+                f"Temporary/ephemeral doc committed to git ({rel}) — fold durable facts into canonical docs/ and delete it before committing"
+            )
         if rel.startswith("docs/") and p.suffix.lower() in {".html", ".htm"}:
             errors.append(f"HTML file inside docs/ (save disposable previews to Downloads\\): {rel}")
         if p.suffix.lower() in text_exts:

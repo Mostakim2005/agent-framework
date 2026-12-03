@@ -3,11 +3,12 @@ name: repo-sync
 description: >-
   Checks whether an entire repository is interconnected and up to date: detects code-vs-docs
   staleness across git commits and vX.Y.Z release tags, verifies file :: symbol anchors, CLI/CI
-  script references, and THIRD_PARTY_NOTICES.md, and audits parity against the latest
-  %USERPROFILE%\.agent-templates\templates\ (falling back to GitHub Mostakim2005/agent-templates).
-  Auto-updates stale docs and unmodified helper scripts, asking only on destructive or ambiguous
-  changes. Trigger when asked to "update the docs" / "check repo sync" or before bumping/pushing
-  a major/milestone vX.Y.Z release tag.
+  script references, and THIRD_PARTY_NOTICES.md, audits parity against the latest
+  %USERPROFILE%\.agent-templates\templates\ (falling back to GitHub Mostakim2005/agent-templates),
+  manages cross-repo TEMP_SYNC_<source-repo>.md inbox notes, and enforces TEMP_*.md fold-verify-delete
+  cleanup. Auto-updates stale docs and unmodified helper scripts, asking only on destructive or
+  ambiguous changes. Trigger when asked to "update the docs" / "check repo sync" or before
+  bumping/pushing a major/milestone vX.Y.Z release tag.
 ---
 
 # Repository Sync, Doc Staleness & Template Parity Skill (`repo-sync`)
@@ -27,7 +28,7 @@ python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" -
 ```
 *(In non-Windows environments or when running from the synced skill directory, resolve `scripts/check_sync.py` relative to this `SKILL.md`.)*
 
-### 2. Inspect & Reconcile All 3 Pillars
+### 2. Inspect & Reconcile All 5 Pillars
 1. **Git Drift (Code vs. Docs):**
    - Inspect `git log --stat <last_doc_commit>..HEAD` (or since the last `v*` tag) for changed files in `src/`, entrypoints, manifests (`package.json`, `pyproject.toml`), CLI flags, or workflows.
    - Read `docs/PRODUCT.md`, `docs/DECISIONS_AND_TRAPS.md`, `docs/ARCHITECTURE.md`, optional `docs/RUNBOOK.md`, `README.md`, and `./AGENTS.md` directly.
@@ -42,6 +43,26 @@ python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" -
    - **Legacy Syntax Migration:** Automatically replace deprecated `[TYPE: Slug] | Aliases:` / `> **1-Line Summary:**` / `Links:` boilerplate in `docs/` with clean plain-Markdown headings + optional `file :: symbol` anchors, and migrate `docs/DIAGRAMS.md` -> `docs/diagrams/overview.md` if present.
    - **Custom/Repo-Specific Files (`./AGENTS.md`, `ci.yml`, `local-ci.ps1`):** Merge missing structural pieces (such as Section 1 `Run & Recover` in `./AGENTS.md` or the non-blocking tag/staleness check in CI) **while preserving all repo-specific stack commands, trap warnings, and custom steps**.
    - **Guardrail:** If a template upgrade would overwrite heavy custom CI logic, delete existing files, or resolve an ambiguous architectural intent (e.g., whether a changed behavior was intentional or a bug), **pause and ask via `skills/interactive-gate/SKILL.md` (`ask_question`) before changing it**.
+4. **Cross-Repo Sync & `TEMP_SYNC_<source-repo>.md` Inbox:**
+   - **Sending a Sync Note (From Source Repo):** When a breaking, API/CLI, schema, or contract change affects a sibling repo listed in `./AGENTS.md` (`Integrates With:`) or `ecosystem-registry.json`:
+     1. Update the Single Source of Truth (`ECOSYSTEM_INTEGRATION_CONTRACT.md` / `ecosystem-registry.json`) first.
+     2. Create or append to an **untracked** root `TEMP_SYNC_<source-repo>.md` in the affected peer repo using this provenance header:
+        ```markdown
+        # Cross-Repo Sync Notice (Temporary — Fold & Delete After Review)
+        - **Source Repo:** `<source-repo>`
+        - **Agent / Model:** `<agent-or-model>`
+        - **Timestamp (UTC):** `<YYYY-MM-DDTHH:MM:SSZ>`
+        - **Source Commit:** `<short-sha>`
+        - **Feature / Change:** <1-2 line summary of what changed>
+        - **Affected Docs / Action Needed:** <which docs/code in this repo need review or update>
+        ```
+     3. Never silently commit or push the sibling repo. If the sibling repo is missing locally, report the ready-to-apply sync note in your final reply.
+   - **Receiving & Reconciling (On Session Start in Peer Repo):** Whenever a root `TEMP_SYNC_*.md` exists, read it immediately, present the provenance and proposed updates to the user for final analysis, fold accepted durable facts into canonical `docs/` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `RUNBOOK.md`, `./AGENTS.md`), verify nothing durable was lost or left stale, and delete `TEMP_SYNC_*.md`.
+5. **Temporary vs. Durable Doc Cleanup (`TEMP_*.md` Fold-Verify-Delete):**
+   - **Durable Docs (Keep & Maintain):** Non-`TEMP_` files in `docs/` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `RUNBOOK.md`, `ECOSYSTEM_GUIDE.md`, reusable weak-model playbooks).
+   - **Temporary Docs (Ephemeral):** `TEMP_PLAN_*.md`, `TEMP_SYNC_*.md`, `TEMP_AUDIT_*.md`, `TEMP_NOTES_*.md`, and `HANDOVER.md`.
+   - **Cleanup Workflow:** Read each `TEMP_*.md` -> incorporate any durable facts into canonical `docs/` -> verify nothing durable was dropped or left stale -> delete the temporary file (`validate-repo.py` blocks committing `TEMP_*.md` and `HANDOVER.md`).
+   - **Guardrail:** Never auto-delete pre-existing non-`TEMP_` `.md` files without asking the user first.
 
 ### 3. Verify Before Finishing
 - Run `python scripts/validate-repo.py` (if present) and re-run `check_sync.py` to confirm `broken_anchors`, `missing_scripts`, and `legacy_patterns` are resolved.
