@@ -6,8 +6,8 @@ description: >-
   script references, and THIRD_PARTY_NOTICES.md, and audits parity against the latest
   %USERPROFILE%\.agent-templates\templates\ (falling back to GitHub Mostakim2005/agent-templates).
   Auto-updates stale docs and unmodified helper scripts, asking only on destructive or ambiguous
-  changes. Trigger when asked to "update the docs" / "check repo sync", before bumping/pushing
-  a vX.Y.Z tag, or when >=5 non-doc commits have piled up since the last docs/ update.
+  changes. Trigger when asked to "update the docs" / "check repo sync" or before bumping/pushing
+  a major/milestone vX.Y.Z release tag.
 ---
 
 # Repository Sync, Doc Staleness & Template Parity Skill (`repo-sync`)
