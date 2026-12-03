@@ -89,9 +89,9 @@ def check_gitnexus_repos() -> dict[str, Any]:
         return {"installed": False, "indexed_count": 0, "repos": [], "status": "warn", "detail": "gitnexus not found"}
     try:
         proc = subprocess.run([gn, "list"], capture_output=True, text=True, timeout=8, check=False)
-        lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip() and not ln.strip().startswith(("Indexed", "No ", "-", "Total", "="))]
-        # Parse repository names/paths safely without assuming strict format
-        repos = [ln for ln in lines if ("\\" in ln or "/" in ln or " " in ln or len(ln) > 2)]
+        lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+        path_lines = [ln.split(":", 1)[1].strip() for ln in lines if ln.startswith("Path:")]
+        repos = path_lines if path_lines else [ln for ln in lines if not ln.startswith(("Indexed", "No ", "-", "Total", "="))]
         count = 0 if "no indexed" in proc.stdout.lower() or "0 repositories" in proc.stdout.lower() else len(repos)
         return {
             "installed": True,
