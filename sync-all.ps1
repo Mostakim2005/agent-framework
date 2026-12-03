@@ -12,10 +12,10 @@
   6. Codex / ChatGPT   : %USERPROFILE%\.codex\AGENTS.md
   7. Freebuff          : %USERPROFILE%\.AGENTS.md
 
-  Also registers ~/.agent-templates/skills in Antigravity's ~/.gemini/config/skills.json
-  (removing legacy .agent-templates junctions there) and links (via NTFS Directory Junctions,
-  with folder-copy fallback) every skill in %USERPROFILE%\.agent-templates\skills\* into the
-  other 4 skill directories.
+  Also copies every skill in %USERPROFILE%\.agent-templates\skills\* as real directories
+  (with .agent-templates-managed.json orphan pruning) into all 5 skill roots:
+  Antigravity (~/.gemini/config/skills), ClaudeCode, Codex, OpenCode, and AgentsStd,
+  and removes any legacy ~/.agent-templates/skills entry from ~/.gemini/config/skills.json.
 
   Pass -Extract to generate SECTION8_REVIEW.md (harness link status + unique Section 8 prefs)
   without modifying links or pushing to GitHub.
@@ -58,6 +58,7 @@ $harnesses = [ordered]@{
 }
 
 $skillRoots = [ordered]@{
+    'Antigravity' = (Join-Path $env:USERPROFILE '.gemini\config\skills')
     'ClaudeCode'  = (Join-Path $env:USERPROFILE '.claude\skills')
     'Codex'       = (Join-Path $env:USERPROFILE '.codex\skills')
     'OpenCode'    = (Join-Path $env:USERPROFILE '.config\opencode\skills')
@@ -106,20 +107,6 @@ function Test-PointsToMaster([string]$Path, [string]$MasterFullPath) {
     return ($kind -eq 'SymbolicLink' -or $kind -eq 'HardLink')
 }
 
-function Test-DirPointsToSource([string]$DestDir, [string]$SourceFullPath) {
-    if (-not (Test-Path -LiteralPath $DestDir)) { return $false }
-    $item = Get-Item -LiteralPath $DestDir -Force
-    if (($item.LinkType -ne 'Junction') -and ($item.LinkType -ne 'SymbolicLink')) { return $false }
-    $targets = @($item.Target)
-    if ($targets.Count -eq 0 -or -not $targets[0]) { return $false }
-    try {
-        $resolvedTarget = (Resolve-Path -LiteralPath $targets[0] -ErrorAction Stop).Path
-        return ($resolvedTarget -ieq $SourceFullPath)
-    } catch {
-        return $false
-    }
-}
-
 function Invoke-SafeDirOrLinkCleanup([string]$TargetDir) {
     if (-not (Test-Path -LiteralPath $TargetDir)) { return }
     $item = Get-Item -LiteralPath $TargetDir -Force
@@ -138,6 +125,9 @@ function Invoke-SkillFolderCopy([string]$SourceDir, [string]$DestDir) {
     $files = Get-ChildItem -LiteralPath $SourceDir -Recurse -File
     foreach ($f in $files) {
         $rel = $f.FullName.Substring($SourceDir.Length).TrimStart('\', '/')
+        if ($rel -match '(^|[\\/])__pycache__([\\/]|$)' -or $f.Extension -ieq '.pyc') {
+            continue
+        }
         $outPath = Join-Path $DestDir $rel
         $outParent = Split-Path -Parent $outPath
         if (-not (Test-Path -LiteralPath $outParent)) {
@@ -385,99 +375,98 @@ if ($copyFallbackHit) {
     Write-Host '[TIP] SymbolicLink and HardLink both failed (cross-volume or permissions). Used safe file copy instead.' -ForegroundColor Yellow
 }
 
-function Sync-AntigravitySkillsConfig([string]$SkillsSourceRoot) {
-    $agyConfigDir = Join-Path $env:USERPROFILE '.gemini\config'
-    if (-not (Test-Path -LiteralPath $agyConfigDir)) {
-        New-Item -ItemType Directory -Path $agyConfigDir -Force | Out-Null
-    }
-    $skillsJsonPath = Join-Path $agyConfigDir 'skills.json'
-    $targetEntryPath = '~/.agent-templates/skills'
+function Remove-LegacyAntigravitySkillsJsonEntry {
+    $skillsJsonPath = Join-Path $env:USERPROFILE '.gemini\config\skills.json'
+    if (-not (Test-Path -LiteralPath $skillsJsonPath)) { return }
 
-    $configObj = $null
-    if (Test-Path -LiteralPath $skillsJsonPath) {
-        $rawJson = [System.IO.File]::ReadAllText($skillsJsonPath, [System.Text.Encoding]::UTF8).Trim()
-        if ($rawJson) {
-            $configObj = $rawJson | ConvertFrom-Json
+    $rawJson = [System.IO.File]::ReadAllText($skillsJsonPath, [System.Text.Encoding]::UTF8).Trim()
+    if (-not $rawJson) { return }
+
+    try {
+        $configObj = $rawJson | ConvertFrom-Json
+    } catch {
+        return
+    }
+    if (-not $configObj -or -not ($configObj.PSObject.Properties.Name -contains 'entries') -or -not $configObj.entries) {
+        return
+    }
+
+    $keptEntries = @()
+    $removed = $false
+    foreach ($e in @($configObj.entries)) {
+        if ($e.path -and ($e.path -eq '~/.agent-templates/skills')) {
+            $removed = $true
+        } else {
+            $keptEntries += $e
         }
     }
 
-    $entriesList = @()
-    $hasTarget = $false
-    if ($configObj -and ($configObj.PSObject.Properties.Name -contains 'entries') -and $configObj.entries) {
-        foreach ($e in @($configObj.entries)) {
-            $entriesList += $e
-            if ($e.path -and ($e.path -eq $targetEntryPath)) {
-                $hasTarget = $true
-            }
-        }
-    }
-
-    if (-not $hasTarget) {
-        $entriesList += [pscustomobject]@{ path = $targetEntryPath }
+    if ($removed) {
         $outObj = [ordered]@{}
-        if ($configObj -and ($configObj.PSObject.Properties.Name -contains 'inherits') -and $configObj.inherits) {
+        if ($configObj.PSObject.Properties.Name -contains 'inherits' -and $configObj.inherits) {
             $outObj['inherits'] = @($configObj.inherits)
         }
-        $outObj['entries'] = @($entriesList)
+        $outObj['entries'] = @($keptEntries)
         $jsonText = ($outObj | ConvertTo-Json -Depth 6) + "`n"
         [System.IO.File]::WriteAllText($skillsJsonPath, $jsonText, $utf8NoBom)
-        Write-Host "  -> Registered $targetEntryPath in Antigravity skills.json ($skillsJsonPath)" -ForegroundColor Green
-    } else {
-        Write-Host "  = Antigravity skills.json already registers $targetEntryPath." -ForegroundColor Gray
-    }
-
-    $agySkillsDir = Join-Path $agyConfigDir 'skills'
-    if ((Test-Path -LiteralPath $agySkillsDir -PathType Container) -and (Test-Path -LiteralPath $SkillsSourceRoot -PathType Container)) {
-        $sourceDirs = @(Get-ChildItem -LiteralPath $SkillsSourceRoot -Directory)
-        foreach ($sDir in $sourceDirs) {
-            $legacyLink = Join-Path $agySkillsDir $sDir.Name
-            if (Test-DirPointsToSource $legacyLink $sDir.FullName) {
-                Invoke-SafeDirOrLinkCleanup -TargetDir $legacyLink
-                Write-Host "  -> Removed legacy Antigravity junction '$($sDir.Name)' (now loaded via skills.json)" -ForegroundColor Gray
-            }
-        }
+        Write-Host "  -> Removed legacy ~/.agent-templates/skills entry from Antigravity skills.json ($skillsJsonPath)" -ForegroundColor Gray
     }
 }
 
-# Step 2b: Register skills in Antigravity skills.json and sync junctions for the other 4 skill roots
+# Step 2b: Copy skills as real directories across all 5 skill roots with orphan pruning
 $skillsSourceRoot = Join-Path $TemplatesDir 'skills'
 $syncedSkillCount = 0
 if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
-    Sync-AntigravitySkillsConfig -SkillsSourceRoot $skillsSourceRoot
+    Remove-LegacyAntigravitySkillsJsonEntry
     $skillDirs = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Sort-Object Name)
     $syncedSkillCount = $skillDirs.Count
+    $currentNames = @($skillDirs | ForEach-Object { $_.Name })
     foreach ($sRootEntry in $skillRoots.GetEnumerator()) {
         $targetHarness = $sRootEntry.Key
         $destRoot = $sRootEntry.Value
         if (-not (Test-Path -LiteralPath $destRoot)) {
             New-Item -ItemType Directory -Path $destRoot -Force | Out-Null
         }
-        foreach ($sDir in $skillDirs) {
-            $srcFull = $sDir.FullName
-            $destSkillPath = Join-Path $destRoot $sDir.Name
-            if (-not $CopyOnly -and (Test-DirPointsToSource $destSkillPath $srcFull)) {
-                continue
+
+        $manifestPath = Join-Path $destRoot '.agent-templates-managed.json'
+        $prevManaged = @()
+        if (Test-Path -LiteralPath $manifestPath) {
+            try {
+                $mObj = ([System.IO.File]::ReadAllText($manifestPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+                if ($mObj -and ($mObj.PSObject.Properties.Name -contains 'skills') -and $mObj.skills) {
+                    $prevManaged = @($mObj.skills)
+                }
+            } catch {
+                $prevManaged = @()
             }
-            if (-not $CopyOnly) {
-                try {
-                    if (Test-Path -LiteralPath $destSkillPath) {
-                        Invoke-SafeDirOrLinkCleanup -TargetDir $destSkillPath
-                    }
-                    New-Item -ItemType Junction -Path $destSkillPath -Target $srcFull -Force | Out-Null
-                    Write-Host "  -> Linked skill '$($sDir.Name)' into $targetHarness ($destSkillPath)" -ForegroundColor Green
-                    continue
-                } catch {
-                    Write-Host "  [WARN] Junction failed for $destSkillPath; falling back to directory copy." -ForegroundColor Yellow
+        }
+
+        foreach ($oldName in $prevManaged) {
+            if ($currentNames -notcontains $oldName) {
+                $orphanPath = Join-Path $destRoot $oldName
+                if (Test-Path -LiteralPath $orphanPath) {
+                    Invoke-SafeDirOrLinkCleanup -TargetDir $orphanPath
+                    Write-Host "  [PRUNE] Removed orphaned skill '$oldName' from $targetHarness ($orphanPath)" -ForegroundColor Yellow
                 }
             }
+        }
+
+        foreach ($sDir in $skillDirs) {
+            $destSkillPath = Join-Path $destRoot $sDir.Name
             if (Test-Path -LiteralPath $destSkillPath) {
                 Invoke-SafeDirOrLinkCleanup -TargetDir $destSkillPath
             }
-            Invoke-SkillFolderCopy -SourceDir $srcFull -DestDir $destSkillPath
-            Write-Host "  -> Copied skill '$($sDir.Name)' into $targetHarness ($destSkillPath)" -ForegroundColor Yellow
+            Invoke-SkillFolderCopy -SourceDir $sDir.FullName -DestDir $destSkillPath
         }
+
+        $manifestObj = [ordered]@{
+            managedBy = 'agent-templates'
+            skills    = $currentNames
+        }
+        $manifestJson = ($manifestObj | ConvertTo-Json -Depth 4) + "`n"
+        [System.IO.File]::WriteAllText($manifestPath, $manifestJson, $utf8NoBom)
     }
-    Write-Host "  = Verified $syncedSkillCount skill(s) via Antigravity skills.json + $($skillRoots.Count) junction skill directories." -ForegroundColor Gray
+    Write-Host "  = Verified $syncedSkillCount skill(s) copied as real directories across $($skillRoots.Count) skill root(s)." -ForegroundColor Gray
 }
 
 # Optional Step 2b: Sync Core Dev & Ecosystem MCPs across harnesses
