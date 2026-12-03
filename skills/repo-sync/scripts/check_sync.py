@@ -243,6 +243,9 @@ def check_interconnectedness(root: pathlib.Path) -> dict:
     if not has_runbook and has_code_dir:
         ops_kit_advisory.append("Code directory present without docs/RUNBOOK.md — run ops-kit at your first workable milestone or vX.Y.Z tag")
 
+    if has_code_dir and not (root / ".gitnexus").is_dir():
+        warnings.append("Code directory present without local .gitnexus index — run 'gitnexus analyze' if using GitNexus MCP")
+
     # Check THIRD_PARTY_NOTICES.md if manifests declare dependencies
     if any((root / m).is_file() for m in ("package.json", "pyproject.toml", "Cargo.toml", "go.mod")):
         if not (root / "THIRD_PARTY_NOTICES.md").is_file():

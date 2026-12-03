@@ -48,3 +48,14 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
 # Register a SharedLibraries asset in %LOCALAPPDATA%\SharedLibraries\libraries.json
 python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --target libraries --key my-lib --field name="My Lib" --field version=1.0.0 --field category="Utilities" --field sharedPath=C:\Users\kazir\AppData\Local\SharedLibraries\my-lib\my-lib.min.js
 ```
+
+## 5. Cross-Harness MCP Sync, Service Startup & Fallback
+- **Sync Core Dev & Ecosystem MCPs:** Run `sync_mcps.py` (reads local Bearer tokens from `ecosystem-secrets.json` at runtime without writing secrets into `.agent-templates`):
+  ```powershell
+  python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\sync_mcps.py" --wire-ecosystem --clean-dead
+  ```
+- **Start Closed Ecosystem Services On Demand:**
+  - `ragManager` (`:27130`): `server-manager start reg-ragmanager` (CLI fallback: `uv run rag-manager ...`)
+  - `cloudManager` (`:59432`): `server-manager start reg-cloudmanager` (CLI fallback: `cloud-manager ...`)
+  - `obsidianAgentManager` (`:27125`): open Obsidian (`obsidian://open?vault=Nihon` or `md_audit.py ensure-obsidian`) (CLI fallback: `cli-anything-obsidian ...`)
+- **Audit MCPs & GitNexus Readiness:** Run `python "%USERPROFILE%\.agent-templates\skills\ops-kit\scripts\ecosystem-doctor.py"` to verify stdio binaries, HTTP/auth status, `gitnexus list` indexed repos, and per-harness core MCP parity.

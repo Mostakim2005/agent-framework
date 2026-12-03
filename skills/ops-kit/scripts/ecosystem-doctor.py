@@ -10,9 +10,12 @@ import argparse
 import datetime
 import json
 import pathlib
+import re
 import shutil
 import socket
+import subprocess
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
@@ -43,7 +46,150 @@ def render_progress(idx: int, total: int, label: str) -> None:
     sys.stderr.flush()
 
 
-def run_ecosystem_checks(reg_path: pathlib.Path) -> dict[str, Any]:
+def probe_mcp_http(url: str, headers: dict[str, str] | None = None, timeout: float = 2.0) -> tuple[str, str]:
+    req = urllib.request.Request(
+        url,
+        method="POST",
+        data=b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ecosystem-doctor","version":"1.0"}}}',
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            **(headers or {}),
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return ("ok", f"HTTP {resp.status}")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 401:
+            return ("warn", "HTTP 401 Unauthorized (auth/token required)")
+        if exc.code in (400, 405, 406):
+            return ("ok", f"Reachable (HTTP {exc.code})")
+        return ("warn", f"HTTP {exc.code}")
+    except Exception as exc:
+        parsed = urllib.parse.urlparse(url)
+        if parsed.hostname in ("127.0.0.1", "localhost"):
+            return ("warn", "Local MCP service offline")
+        return ("warn", str(exc)[:80])
+
+
+def check_command_exists(cmd: str | list[str] | None) -> bool:
+    if not cmd:
+        return False
+    exe = cmd[0] if isinstance(cmd, list) else cmd
+    p = pathlib.Path(exe)
+    if p.is_absolute() or "\\" in exe or "/" in exe:
+        return p.is_file()
+    return shutil.which(exe) is not None
+
+
+def check_gitnexus_repos() -> dict[str, Any]:
+    gn = shutil.which("gitnexus") or str(pathlib.Path.home() / "AppData" / "Roaming" / "npm" / "gitnexus.cmd")
+    if not pathlib.Path(gn).is_file() and not shutil.which("gitnexus"):
+        return {"installed": False, "indexed_count": 0, "repos": [], "status": "warn", "detail": "gitnexus not found"}
+    try:
+        proc = subprocess.run([gn, "list"], capture_output=True, text=True, timeout=8, check=False)
+        lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip() and not ln.strip().startswith(("Indexed", "No ", "-", "Total", "="))]
+        # Parse repository names/paths safely without assuming strict format
+        repos = [ln for ln in lines if ("\\" in ln or "/" in ln or " " in ln or len(ln) > 2)]
+        count = 0 if "no indexed" in proc.stdout.lower() or "0 repositories" in proc.stdout.lower() else len(repos)
+        return {
+            "installed": True,
+            "indexed_count": count,
+            "repos": repos[:20],
+            "status": "ok" if count > 0 else "warn",
+            "detail": f"{count} indexed repo(s)" if count > 0 else "0 indexed repos — run 'gitnexus analyze <repo>'",
+        }
+    except Exception as exc:
+        return {"installed": True, "indexed_count": 0, "repos": [], "status": "warn", "detail": str(exc)[:80]}
+
+
+def audit_mcps() -> dict[str, Any]:
+    home = pathlib.Path.home()
+    servers_checked: list[dict[str, Any]] = []
+    harness_core: dict[str, set[str]] = {}
+    core_expected = {"serena", "gitnexus", "context7", "semgrep"}
+
+    def read_json(path: pathlib.Path) -> dict[str, Any]:
+        raw = path.read_bytes()
+        txt = raw.decode("utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-8")
+        return json.loads(txt) if txt.strip() else {}
+
+    # 1. Antigravity
+    ag_path = home / ".gemini" / "config" / "mcp_config.json"
+    if ag_path.is_file():
+        ag = read_json(ag_path)
+        ag_names: set[str] = set()
+        if (home / ".gemini" / "config" / "plugins" / "context7").is_dir():
+            ag_names.add("context7")
+        for name, spec in (ag.get("mcpServers") or {}).items():
+            if not isinstance(spec, dict) or spec.get("disabled"):
+                continue
+            ag_names.add(name)
+            url = spec.get("serverUrl") or spec.get("url")
+            if url:
+                st, det = probe_mcp_http(url, spec.get("headers") if isinstance(spec.get("headers"), dict) else None)
+                servers_checked.append({"harness": "antigravity", "name": name, "kind": "http", "target": url, "status": st, "detail": det})
+            elif spec.get("command"):
+                ok = check_command_exists(spec.get("command"))
+                servers_checked.append({"harness": "antigravity", "name": name, "kind": "stdio", "target": spec["command"], "status": "ok" if ok else "fail", "detail": "binary found" if ok else "missing binary"})
+        harness_core["antigravity"] = ag_names & core_expected
+
+    # 2. OpenCode
+    oc_path = home / ".config" / "opencode" / "opencode.json"
+    if oc_path.is_file():
+        oc = read_json(oc_path)
+        oc_names: set[str] = set()
+        mcp_tbl = oc.get("mcp") or {}
+        for name, spec in mcp_tbl.items():
+            if name == "servers" and isinstance(spec, dict):
+                for sname, sspec in spec.items():
+                    if isinstance(sspec, dict) and sspec.get("command"):
+                        ok = check_command_exists(sspec.get("command"))
+                        servers_checked.append({"harness": "opencode", "name": f"servers.{sname}", "kind": "local", "target": str(sspec["command"][0]), "status": "ok" if ok else "fail", "detail": "binary found" if ok else "missing binary"})
+                continue
+            if not isinstance(spec, dict) or spec.get("enabled") is False:
+                continue
+            oc_names.add(name)
+            if spec.get("command"):
+                ok = check_command_exists(spec.get("command"))
+                cmd_disp = spec["command"][0] if isinstance(spec["command"], list) else spec["command"]
+                servers_checked.append({"harness": "opencode", "name": name, "kind": "local", "target": str(cmd_disp), "status": "ok" if ok else "fail", "detail": "binary found" if ok else "missing binary"})
+            elif spec.get("url"):
+                servers_checked.append({"harness": "opencode", "name": name, "kind": "remote", "target": spec["url"], "status": "ok", "detail": "configured"})
+        harness_core["opencode"] = oc_names & core_expected
+
+    # 3. Claude Code
+    cl_path = home / ".claude.json"
+    if cl_path.is_file():
+        cl = read_json(cl_path)
+        cl_names: set[str] = set()
+        for name, spec in (cl.get("mcpServers") or {}).items():
+            if not isinstance(spec, dict):
+                continue
+            cl_names.add(name)
+            if spec.get("command"):
+                ok = check_command_exists(spec.get("command"))
+                servers_checked.append({"harness": "claude", "name": name, "kind": "stdio", "target": spec["command"], "status": "ok" if ok else "fail", "detail": "binary found" if ok else "missing binary"})
+        harness_core["claude"] = cl_names & core_expected
+
+    # 4. Codex
+    cx_path = home / ".codex" / "config.toml"
+    if cx_path.is_file():
+        cx_txt = cx_path.read_text(encoding="utf-8-sig", errors="replace")
+        cx_names = set(re.findall(r"^\[mcp_servers\.([A-Za-z0-9_-]+)\]", cx_txt, re.M))
+        harness_core["codex"] = cx_names & core_expected
+
+    drift = {h: sorted(core_expected - present) for h, present in harness_core.items() if core_expected - present}
+    gitnexus_info = check_gitnexus_repos()
+    return {
+        "servers": servers_checked,
+        "gitnexus": gitnexus_info,
+        "harness_core_missing": drift,
+    }
+
+
+def run_ecosystem_checks(reg_path: pathlib.Path, include_mcp: bool = True) -> dict[str, Any]:
     if not reg_path.is_file():
         return {
             "status": "fail",
@@ -111,11 +257,22 @@ def run_ecosystem_checks(reg_path: pathlib.Path) -> dict[str, Any]:
     if total_items:
         sys.stderr.write("\n")
 
-    any_warn = any(a["status"] != "ok" for a in app_results) or any(t["status"] != "ok" for t in tc_results)
-    any_down = any(s["status"] == "down" for s in svc_results)
-    overall = "degraded" if (any_warn or any_down) else "ok"
+    mcp_report = audit_mcps() if include_mcp else None
+    any_mcp_fail = bool(mcp_report and any(s["status"] == "fail" for s in mcp_report["servers"]))
+    any_mcp_warn = bool(
+        mcp_report
+        and (
+            any(s["status"] == "warn" for s in mcp_report["servers"])
+            or mcp_report["gitnexus"]["status"] != "ok"
+            or bool(mcp_report["harness_core_missing"])
+        )
+    )
 
-    return {
+    any_warn = any(a["status"] != "ok" for a in app_results) or any(t["status"] != "ok" for t in tc_results) or any_mcp_warn
+    any_down = any(s["status"] == "down" for s in svc_results)
+    overall = "fail" if any_mcp_fail else ("degraded" if (any_warn or any_down) else "ok")
+
+    payload: dict[str, Any] = {
         "status": overall,
         "timestamp": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "registry": str(reg_path),
@@ -123,16 +280,20 @@ def run_ecosystem_checks(reg_path: pathlib.Path) -> dict[str, Any]:
         "apps": app_results,
         "toolchains": tc_results,
     }
+    if mcp_report is not None:
+        payload["mcps"] = mcp_report
+    return payload
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check all services, apps, and toolchains in ecosystem-registry.json.")
+    parser = argparse.ArgumentParser(description="Check all services, apps, toolchains, and MCPs in ecosystem-registry.json.")
     parser.add_argument("--registry", default=str(DEFAULT_REGISTRY), help="Path to ecosystem-registry.json")
+    parser.add_argument("--no-mcp", action="store_true", help="Skip MCP server & GitNexus audit")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
     parser.add_argument("--report", action="store_true", help="Write Markdown report to Downloads")
     args = parser.parse_args()
 
-    result = run_ecosystem_checks(pathlib.Path(args.registry))
+    result = run_ecosystem_checks(pathlib.Path(args.registry), include_mcp=not args.no_mcp)
 
     if args.report:
         dl = pathlib.Path.home() / "Downloads"
@@ -169,6 +330,15 @@ def main() -> int:
         for s in result["services"]:
             print(f"  [{s['status'].upper():4}] {s['name']:24} {s['url']} ({s['detail']})")
         print(f"Apps checked: {len(result['apps'])} | Toolchains checked: {len(result['toolchains'])}")
+        if "mcps" in result:
+            mcps = result["mcps"]
+            print(f"GitNexus: {mcps['gitnexus']['detail']}")
+            print(f"MCP servers checked: {len(mcps['servers'])}")
+            for m in mcps["servers"]:
+                if m["status"] != "ok":
+                    print(f"  [{m['status'].upper():4}] {m['harness']}:{m['name']} -> {m['detail']}")
+            if mcps["harness_core_missing"]:
+                print(f"Harness core MCP drift: {mcps['harness_core_missing']}")
 
     return 1 if result["status"] == "fail" else 0
 

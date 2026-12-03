@@ -25,7 +25,8 @@ param(
     [string]$OutputFile,
     [switch]$Extract,
     [switch]$NoGitPush,
-    [switch]$CopyOnly
+    [switch]$CopyOnly,
+    [switch]$SyncMcps
 )
 
 $ErrorActionPreference = 'Stop'
@@ -421,6 +422,18 @@ if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
         }
     }
     Write-Host "  = Verified $syncedSkillCount skill(s) across $($skillRoots.Count) skill directories." -ForegroundColor Gray
+}
+
+# Optional Step 2b: Sync Core Dev & Ecosystem MCPs across harnesses
+if ($SyncMcps) {
+    $mcpScript = Join-Path $TemplatesDir 'skills\ecosystem\scripts\sync_mcps.py'
+    $pyCmd = Get-Command python -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath $mcpScript) -and $pyCmd) {
+        Write-Host '[MCP] Syncing Core Dev & Ecosystem MCPs across detected harnesses...' -ForegroundColor Cyan
+        & $pyCmd.Source $mcpScript --wire-ecosystem --clean-dead
+    } else {
+        Write-Host '[WARN] Skipping -SyncMcps: python or sync_mcps.py not found.' -ForegroundColor Yellow
+    }
 }
 
 # Step 3: Non-interactive Git commit, rebase, and push

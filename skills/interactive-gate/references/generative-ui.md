@@ -1,6 +1,6 @@
 # Live Visual Previews (`generative_ui` + Offline `SharedLibraries`)
 
-Load this reference when a Path B decision or Path C request involves **UI/UX, layout, theme, visual hierarchy, or interactive flow**. Render a compact live preview **above** the `ask_question` prompt so the user sees and interacts with the options before deciding:
+Load this reference (alongside Antigravity's built-in `generative_ui` skill) when a Path B decision or Path C request involves **UI/UX, layout, theme, visual hierarchy, or interactive flow**. Render a compact live preview **above** the `ask_question` prompt, labeling visual cards/tabs with the **exact same `D1`/`D2` IDs and Option Labels** used in the Markdown table and `ask_question` picker so the user sees and interacts with the options before deciding:
 
 - **Inline Widget (`<= 450px` tall):** Write a self-contained HTML artifact (`UserFacing: true`, `RequestFeedback: false`) using Antigravity's allowlisted Tailwind script (`https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js`), flush transparent body (`bg-transparent text-[var(--foreground)] p-0 m-0`), and semantic Light/Dark tokens (`--card`, `--card-border`, `--foreground`, `--muted-foreground`, `--primary`), then embed via `<agent-embed src="file:///<artifact_path>/widget.html"></agent-embed>`.
 - **Standalone Artifact (`> 450px` tall):** Omit `<agent-embed>` and link the side-pane artifact when full-page space is needed.
