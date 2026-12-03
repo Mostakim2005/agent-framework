@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Agent Templates (.agent-templates) - End-to-End Architecture",
+    "output": "agent-templates-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "components": [
+    { "id": "master_repo", "type": "database", "label": "Master Repo", "sublabel": "AGENTS, AUDITS, UIUX, skills", "pos": [40, 60], "size": [165, 64] },
+    { "id": "sync_engine", "type": "backend", "label": "sync-all.ps1", "sublabel": "Links AGENTS + copies 13 skills", "pos": [265, 60], "size": [175, 64], "tag": "5 skill roots" },
+
+    { "id": "session_start", "type": "frontend", "label": "Session Start", "sublabel": "Global + ./AGENTS + TEMP_SYNC", "pos": [520, 60], "size": [175, 64] },
+    { "id": "triage_gate", "type": "security", "label": "Triage Gate", "sublabel": "Path A Fast vs Path B Gate", "pos": [760, 60], "size": [165, 64], "tag": "6-Lens + Other" },
+
+    { "id": "skill_gate", "type": "backend", "label": "Skill-First Gate", "sublabel": "Sec 5 + <skills> + live context", "pos": [40, 235], "size": [175, 64], "tag": "Skills used:" },
+    { "id": "tool_router", "type": "cloud", "label": "Tool Router", "sublabel": "GitNexus, Context7, Serena, MCP", "pos": [265, 235], "size": [175, 64] },
+
+    { "id": "build_loop", "type": "backend", "label": "Smallest Diff", "sublabel": "Grep callers, never cut safety", "pos": [520, 235], "size": [170, 64] },
+    { "id": "uiux_audit", "type": "frontend", "label": "UI/UX & Code Audit", "sublabel": "uiux-audit (6 craft) + code-audit", "pos": [760, 235], "size": [180, 64] },
+
+    { "id": "living_docs", "type": "database", "label": "Living Docs", "sublabel": "PRODUCT, ARCH, TRAPS, RUNBOOK", "pos": [40, 410], "size": [175, 64] },
+    { "id": "temp_sync", "type": "messagebus", "label": "Cross-Repo & TEMP_", "sublabel": "Contract + TEMP_SYNC inbox", "pos": [265, 410], "size": [175, 64], "tag": "Fold & Delete" },
+
+    { "id": "validate_ci", "type": "security", "label": "validate-repo.py", "sublabel": "Anchors, UTF-8, blocks TEMP_", "pos": [520, 410], "size": [170, 64] },
+    { "id": "git_push_ci", "type": "cloud", "label": "Commit, Push & CI", "sublabel": "ci.yml / local-ci + ops-kit", "pos": [760, 410], "size": [180, 64], "tag": "Max 3 cycles" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Part 1: Master Repo & Harness Sync", "wraps": ["master_repo", "sync_engine"] },
+    { "kind": "region", "label": "Part 2: Session Start & Triage Gate", "wraps": ["session_start", "triage_gate"] },
+    { "kind": "region", "label": "Part 3: Skill-First & Tool Routing", "wraps": ["skill_gate", "tool_router"] },
+    { "kind": "region", "label": "Part 4: Build, UI/UX & Audit Loop", "wraps": ["build_loop", "uiux_audit"] },
+    { "kind": "region", "label": "Part 5: Living Docs & Cross-Repo Sync", "wraps": ["living_docs", "temp_sync"] },
+    { "kind": "region", "label": "Part 6: Verify, Commit, Push & CI", "wraps": ["validate_ci", "git_push_ci"] }
+  ],
+  "connections": [
+    { "id": "c1", "from": "master_repo", "to": "sync_engine", "label": "sync", "variant": "emphasis" },
+    { "id": "c2", "from": "sync_engine", "to": "session_start", "label": "7 harnesses", "variant": "emphasis" },
+    { "id": "c3", "from": "session_start", "to": "triage_gate", "label": "triage", "variant": "emphasis" },
+    { "id": "c4", "from": "triage_gate", "to": "skill_gate", "label": "plan locked", "variant": "emphasis" },
+    { "id": "c5", "from": "skill_gate", "to": "tool_router", "label": "route", "variant": "emphasis" },
+    { "id": "c6", "from": "tool_router", "to": "build_loop", "label": "execute", "variant": "emphasis" },
+    { "id": "c7", "from": "build_loop", "to": "uiux_audit", "label": "craft / audit" },
+    { "id": "c8", "from": "uiux_audit", "to": "living_docs", "label": "update docs", "variant": "emphasis" },
+    { "id": "c9", "from": "living_docs", "to": "temp_sync", "label": "sync / fold" },
+    { "id": "c10", "from": "temp_sync", "to": "validate_ci", "label": "hygiene gate", "variant": "security" },
+    { "id": "c11", "from": "validate_ci", "to": "git_push_ci", "label": "verify & ship", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Part 1: Master Repo & Harness Sync",
+      "items": [
+        "Single source of truth in ~/.agent-templates",
+        "Symlink/HardLink AGENTS.md across 7 harnesses",
+        "Real-folder copy of 13 skills + .agent-templates-managed.json pruning across 5 roots"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Part 2: Session Start & Triage Gate",
+      "items": [
+        "Reads global AGENTS.md, repo ./AGENTS.md, docs/, and any root TEMP_SYNC_*.md",
+        "Path A: Fast autonomous execution for clear tasks",
+        "Path B: interactive-gate (Look Before You Ask, 6 Lenses, always-Other ask_question)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Part 3: Skill-First & Tool Routing",
+      "items": [
+        "Scans Section 5 + harness <skills>; reconciles SKILL.md with live context",
+        "Reports activated skills in 'Skills used:' footer",
+        "Threshold tool order: GitNexus -> Context7 -> Serena -> Semgrep -> Ecosystem MCPs"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Part 4: Build, UI/UX & Audit Loop",
+      "items": [
+        "Smallest-complete-change coding; grep callers before bug fixes",
+        "uiux-audit Build-Time Craft Mode (6 merged playbooks, 33 files) + 5 interfaces workbenches",
+        "code-audit enforces guidance vs full audit mode & trust-boundary evidence bar"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Part 5: Living Docs & Cross-Repo Sync",
+      "items": [
+        "Behavior-triggered incremental updates to PRODUCT, ARCHITECTURE, TRAPS, RUNBOOK",
+        "Cross-repo changes update central contract + drop untracked TEMP_SYNC_<repo>.md",
+        "All TEMP_*.md & HANDOVER.md follow Fold -> Verify -> Delete"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Part 6: Verify, Commit, Push & CI",
+      "items": [
+        "validate-repo.py checks anchors, UTF-8 no-BOM, and hard-blocks TEMP_*.md commits",
+        "GitHub-First: auto-commit, push, watch ci.yml (max 3 auto-fix cycles)",
+        "Milestones run repo-sync + ops-kit (RUNBOOK.md, doctor.py/doctor.bat)"
+      ]
+    }
+  ]
+}

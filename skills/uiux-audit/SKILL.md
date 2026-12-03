@@ -1,12 +1,12 @@
 ---
 name: uiux-audit
 description: >-
-  Use whenever the user asks for a UI/UX review, interface craft/polish critique, design-system
-  or theme/contrast parity check, color palette/tokens, typography, UX writing/microcopy,
-  layout/RTL, motion polish, ergonomic or WCAG 2.2 accessibility audit, or UIUX.md run on
-  desktop, web, mobile, or extension surfaces. Scores U1-U10 parity, loads merged domain craft
-  playbooks on demand, and saves patch-ready reports to Downloads\. Do NOT use for backend
-  logic, security, or perf audits (use code-audit).
+  Use whenever building, editing, or reviewing any UI/UX surface (desktop, web, mobile, or
+  extension), or when asked for an interface craft/polish critique, design-system/contrast
+  parity check, color palette/tokens, typography, UX writing/microcopy, layout/RTL, motion
+  polish, WCAG 2.2 accessibility audit, or UIUX.md run. Supports silent Build-Time Craft Mode
+  (loading 1-2 relevant references/<domain>/GUIDE.md sheets) and full Audit Mode (U1-U10 parity
+  reports to Downloads\). Do NOT use for backend logic, security, or perf audits (use code-audit).
 ---
 
 # Unified UI/UX Parity & Interface Craft Audit Skill (`uiux-audit`)
@@ -31,6 +31,8 @@ Combines the structural **U1–U10 Surface Parity & 3-Gate Feasibility Framework
 | **Part 3** | Lateral & Ideal UI/UX Additions (Unified Action Registry, Empty/Loading/Error Triad, Plan->Preview->Commit, Density Toggle, `?` Cheat-Sheet) |
 
 ## 2. Deep Interface Craft References (`references/` — Load On Demand)
+
+- **Build-Time Craft Mode vs. Audit Mode:** When **building or editing** a UI surface, load only the 1–2 relevant `references/<domain>/GUIDE.md` sheets silently as craft guardrails—do **not** run a full U1–U10 audit or write a `Downloads\` report. Run full **Audit Mode** (`UIUX.md` + `Downloads\` report) only when explicitly asked to audit or review.
 
 When auditing or fixing craft details, inspect domains in foundational order so structural failures are not hidden by polish. Load **only** the matching `GUIDE.md` and specific topic sheets needed for the task:
 
