@@ -1,13 +1,11 @@
 ---
 name: ops-kit
 description: >-
-  Builds or updates a milestone Operations Kit for an app or multi-app ecosystem so humans and
-  low-quota / weaker models (AA Index 30-35) can deterministically run, navigate, diagnose, and
-  recover systems without guesswork. Generates docs/RUNBOOK.md (Start/Stop/Reset, CLI Navigation
-  Guide, Troubleshooting table), stdlib-only Python scripts/doctor.py + .bat/.ps1 shims with
-  --json and human diagnostic reports, optional multi-app ECOSYSTEM_GUIDE.md wired to
-  ecosystem-registry.json, and optional human-only diagrams in docs/diagrams/. Use at
-  project milestones or when a build is complete and ready to operate reliably.
+  Use at project milestones, vX.Y.Z releases, or when an app/multi-app ecosystem is ready to
+  operate reliably for humans and weaker models (AA Index 30-35). Generates durable docs/RUNBOOK.md,
+  stdlib-only scripts/doctor.py + doctor.bat (--json/--report), optional ECOSYSTEM_GUIDE.md wired
+  to ecosystem-registry.json, and optional human-only docs/diagrams/. Do NOT use on routine
+  mid-cycle commits.
 ---
 
 # Milestone Operations Kit & Runbook Builder (`ops-kit`)

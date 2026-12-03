@@ -5,6 +5,7 @@
 
 ## 1. Agency, Delivery & Voice-Dictation Decoder
 - **Autonomous Execution & Concise Delivery:** Act autonomously on clear execution details; only pause on genuine ambiguity or hard-to-reverse choices. Keep final replies short: what changed, why, verification status, and any doc updates.
+- **Smallest Complete Change & Visibility:** Prefer the smallest complete diff (skip unrequested extras -> reuse codebase/stdlib -> minimum code; grep callers before bug fixes so root causes are fixed once; never cut trust-boundary validation, data-loss safety, security, or accessibility). When any skill was activated, end the final reply with `Skills used: <names>`.
 - **South Asian Voice-Dictation Input:** Prompts are voice-typed by a South Asian English speaker. Silently ignore fillers, auto-correct phonetic mishearings from project context, and tolerate speech-to-text typos on option numbers or NATO tags (`brabo` -> `Bravo`, `to`/`one` -> `2`/`1`).
 
 ## 2. Instruction Triage & Interactive Gate
@@ -39,7 +40,8 @@ Before modifying files, triage by **Ambiguity + Reversibility**:
 - **Local Ecosystem & Shared Tools (Check & Auto-Register):** Before installing tools, bundling JS/WASM/CSS assets, picking localhost ports, or writing custom media/PDF/OCR/app integrations, run `skills/ecosystem/SKILL.md` (`ecosystem_tool.py search <keyword>` / `ports`) or check `%USERPROFILE%\.local\share\ecosystem-registry.json`, `%LOCALAPPDATA%\SharedLibraries\libraries.json`, and `%USERPROFILE%\.local\bin`—reuse or bridge what already exists first. Automatically register any new durable app, service/port, CLI tool, or SharedLibrary via `skills/ecosystem/SKILL.md` (skip throwaway scratch scripts).
 
 ## 5. On-Demand Skill Trigger Index (`%USERPROFILE%\.agent-templates\`)
-*(Canonical procedures live only in `skills/<name>/SKILL.md`—synced as real directories into Antigravity (`~/.gemini/config/skills`) and other harness skill roots via `sync-all.ps1`; keep this index to compact trigger pointers only.)*
+*(Canonical procedures live only in `skills/<name>/SKILL.md`—synced as real directories into Antigravity (`~/.gemini/config/skills`) and other harness skill roots via `sync-all.ps1`, tracked by `.agent-templates-managed.json`; keep this index to compact trigger pointers only.)*
+- **Skill-First Gate:** Before acting on any non-trivial task, scan **both** Section 5 below (`.agent-templates` core skills) **and** your harness's `<skills>` list (including frequent third-party skills: `modern-web-guidance`, `impeccable`, `systematic-debugging`, `verification-before-completion`, `archify`, `humanizer`, `markitdown`, `liteparse`, `sympy`, `matplotlib`, `uncertainty-and-units`). Read the matching `SKILL.md` first as baseline procedure and guardrails, then reconcile with live project context and judgment (if live evidence conflicts, follow live evidence and note the deviation). Auto-apply on Path A; propose and confirm on Path B when 2+ skills compete.
 - `skills/interactive-gate/SKILL.md` — Path B ambiguous/one-way-door decisions & `generative_ui` previews.
 - `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades (`templates/`: `PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `diagrams/overview.md`, `RUNBOOK.md`, `PROJECT_AGENTS.md`, `ci.yml`, `local-ci.ps1`, `validate-repo.py`, `report-ci-failure.py`, `doctor.py`, `doctor.bat`).
 - `skills/repo-sync/SKILL.md` — Major/milestone release or explicit doc/anchor/template sync.

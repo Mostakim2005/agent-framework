@@ -1,11 +1,10 @@
 ---
 name: live-progress
 description: >-
-  Renders dual-consumer two-level ASCII progress bars (in-place ANSI on interactive TTY; throttled
-  2-line [ALL]/[CUR] snapshots + optional atomic state-file in background task logs) via
-  scripts/progress_tracker.py. Use for all multi-item or long-running terminal tasks (batch indexing,
-  scans, migrations, media processing, builds) to show overall %, remaining items, sub-step chunks,
-  and ETA without polluting agent context or stdout.
+  Use for multi-item or long-running terminal tasks (batch indexing, scans, migrations, media
+  processing, builds) to show overall %, remaining items, sub-step chunks, and ETA via
+  scripts/progress_tracker.py without polluting stdout or agent context. Renders dual-consumer
+  two-level ASCII progress bars (in-place ANSI on TTY; throttled [ALL]/[CUR] snapshots in logs).
 ---
 
 # Live Dual-Consumer ASCII Progress (`live-progress`)

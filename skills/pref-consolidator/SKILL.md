@@ -1,11 +1,10 @@
 ---
 name: pref-consolidator
 description: >-
-  Extracts, deduplicates, and consolidates Section 8 live user preferences (- [PREF: ...]) across
-  master AGENTS.md and all 7 agent harnesses using sync-all.ps1 -Extract, folds universal rules cleanly
-  into Sections 1-7 without duplicating clauses, and syncs all harnesses, skills, and GitHub via
-  sync-all.ps1. Use when the user asks to extract preferences, review or consolidate Section 8,
-  promote rules to global AGENTS.md, or sync agent harnesses.
+  Use when the user asks to extract Section 8 preferences, review or consolidate - [PREF: ...]
+  rules into global AGENTS.md Sections 1-7, or sync AGENTS.md and skills across all 7 harnesses
+  and GitHub via sync-all.ps1 / run-sync.bat / run-extract.bat. Do NOT use for project-specific
+  repo rules (put those in ./AGENTS.md or docs/DECISIONS_AND_TRAPS.md).
 ---
 
 # Section 8 Preference Extraction & Consolidation Skill (`pref-consolidator`)

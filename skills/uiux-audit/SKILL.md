@@ -1,13 +1,10 @@
 ---
 name: uiux-audit
 description: >-
-  Unified UI/UX parity audit and deep interface craft skill. Audits desktop, web, mobile, or
-  extension interfaces against the platform-agnostic U1-U10 UI/UX Parity Framework and 3-Gate
-  Feasibility Rubric (UIUX.md), paired with deep craft playbooks for accessibility (WCAG 2.2),
-  layout, writing, typography, colors/contrast, and UI polish/motion, scoring surfaces and
-  saving git-patch-ready reports to Downloads. Use whenever the user asks for a UI/UX review,
-  interface craft/polish critique, design-system or theme/contrast parity check, ergonomic or
-  accessibility audit, or UIUX.md run.
+  Use whenever the user asks for a UI/UX review, interface craft/polish critique, design-system
+  or theme/contrast parity check, ergonomic or WCAG 2.2 accessibility audit, or UIUX.md run on
+  desktop, web, mobile, or extension surfaces. Scores U1-U10 parity and saves patch-ready reports
+  to Downloads\. Do NOT use for backend logic, security, or perf audits (use code-audit).
 ---
 
 # Unified UI/UX Parity & Interface Craft Audit Skill (`uiux-audit`)

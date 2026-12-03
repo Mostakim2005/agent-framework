@@ -1,10 +1,10 @@
 ---
 name: ci-reports
 description: >-
-  Manages disposable Downloads\ reports, GitHub Actions CI failure artifact downloads, and
-  patch-ready 5-part CI/audit failure reports. Use when a CI run fails, when downloading CI
-  failure reports via gh run download, or when writing a disposable audit, investigation, or
-  standalone preview HTML to %USERPROFILE%\Downloads\.
+  Use when a GitHub Actions CI run fails, when downloading CI failure artifacts via gh run
+  download, or when writing a disposable audit, investigation, or standalone preview HTML to
+  %USERPROFILE%\Downloads\. Manages patch-ready 5-part CI/audit failure reports without
+  polluting git repos. Do NOT use for durable repo docs (use repo-sync or ops-kit).
 ---
 
 # CI Failure & Disposable `Downloads\` Reports Skill (`ci-reports`)

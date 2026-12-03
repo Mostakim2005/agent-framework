@@ -1,13 +1,11 @@
 ---
 name: markdown-organizer
 description: >-
-  Lossless organization, deduplication, syntax repair, and structural enhancement of messy,
-  multi-paste, or multi-version Markdown and Obsidian vault notes. Uses a Python stdlib audit
-  script (scripts/md_audit.py) to sweep vaults (vault-scan with live ASCII progress bar),
-  detect duplicates and broken syntax pre-edit, protect incoming [[Note#Heading]] and ^block-id
-  backlinks, guard Dataview/Tasks/callouts/%%comments%%/plugin fences, manage external or local
-  .bak backups, verify lossless retention post-edit (blocking .bak deletion until checks pass),
-  and report before/after token estimates. Defers code-anchored repo docs/ to repo-sync.
+  Use when organizing, deduplicating, merging multi-paste/multi-version notes, or repairing
+  syntax in Markdown files or Obsidian vaults. Runs scripts/md_audit.py for vault scans,
+  incoming [[Note#Heading]]/^block-id backlink protection, Dataview/Tasks/callout safety,
+  .bak-gated lossless verification, and token estimates. Do NOT use for code-vs-docs repo
+  staleness (use repo-sync).
 ---
 
 # Markdown & Obsidian Vault Organizer (`markdown-organizer`)

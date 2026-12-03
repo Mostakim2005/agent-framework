@@ -1,16 +1,11 @@
 ---
 name: free-up-storage
 description: >-
-  Streamlined Windows PC storage audit and safe cleanup workflow ("Free Up Storage" / "FreeUpSpace").
-  Use whenever the user asks to free up storage or free up space, clean up C: or E: drive bloat,
-  inspect C:\ root clutter (VC_RED.cab, VC_RED.MSI, eula.*.txt, install.res.*.dll, AMD, Temp,
-  OneDriveTemp, $SysReset), scan TEMP and cache folders, check Delivery Optimization Cache or
-  Windows Update cache (SoftwareDistribution\Download, Windows.old), audit redundant or duplicate
-  apps, prune .gemini conversation history, check leftover updater/dev caches, or analyze
-  WizTree/storage lists. Filters durable gains from regenerating caches, checks
-  LinkType/junctions/hardlinks, cross-references ecosystem-registry.json and running processes,
-  uses web search and live API checks for unfamiliar apps, and separates user-space cleanups from
-  Administrator PowerShell commands.
+  Use whenever the user asks to free up storage/space, clean up C: or E: drive bloat, inspect
+  C:\ root clutter, scan TEMP/Windows Update/Delivery Optimization/dev caches, audit duplicate
+  apps, prune .gemini history, or analyze WizTree lists. Filters durable gains from regenerating
+  caches, checks junctions/hardlinks and ecosystem-registry.json, and separates user-space vs.
+  Admin PowerShell commands.
 ---
 
 # Free Up Storage (`free-up-storage`)

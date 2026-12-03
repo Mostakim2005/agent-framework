@@ -1,11 +1,10 @@
 ---
 name: ecosystem
 description: >-
-  Discovers and registers local apps, localhost services/ports/MCPs, user-PATH CLI toolchains,
-  Python pipeline packages, and offline SharedLibraries assets across ecosystem-registry.json,
-  %LOCALAPPDATA%\SharedLibraries\libraries.json, and %USERPROFILE%\.local\bin. Use before
-  installing tools, bundling JS/WASM/CSS assets, picking localhost ports, or writing custom
-  PDF/OCR/media/app integrations, or when registering a new app, port, or CLI.
+  Use BEFORE installing tools, bundling JS/WASM/CSS assets, picking localhost ports, or writing
+  custom PDF/OCR/media/app integrations, and whenever registering a new durable app, port, CLI,
+  or SharedLibrary. Searches and updates ecosystem-registry.json, %LOCALAPPDATA%\SharedLibraries,
+  and %USERPROFILE%\.local\bin. Do NOT use for throwaway scratch scripts.
 ---
 
 # Local Ecosystem Discovery & Registration Skill (`ecosystem`)

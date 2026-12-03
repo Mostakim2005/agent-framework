@@ -1,14 +1,11 @@
 ---
 name: repo-sync
 description: >-
-  Checks whether an entire repository is interconnected and up to date: detects code-vs-docs
-  staleness across git commits and vX.Y.Z release tags, verifies file :: symbol anchors, CLI/CI
-  script references, and THIRD_PARTY_NOTICES.md, audits parity against the latest
-  %USERPROFILE%\.agent-templates\templates\ (falling back to GitHub Mostakim2005/agent-templates),
-  manages cross-repo TEMP_SYNC_<source-repo>.md inbox notes, and enforces TEMP_*.md fold-verify-delete
-  cleanup. Auto-updates stale docs and unmodified helper scripts, asking only on destructive or
-  ambiguous changes. Trigger when asked to "update the docs" / "check repo sync" or before
-  bumping/pushing a major/milestone vX.Y.Z release tag.
+  Use when asked to "update the docs" / "check repo sync", before bumping/pushing a milestone
+  vX.Y.Z tag, when a root TEMP_SYNC_*.md cross-repo inbox note exists, or when folding and
+  deleting TEMP_*.md files. Runs check_sync.py to detect code-vs-docs drift, verify file :: symbol
+  anchors and script refs, sync .agent-templates helpers, and reconcile cross-repo notes. Do NOT
+  use for Obsidian vault note cleanup (use markdown-organizer).
 ---
 
 # Repository Sync, Doc Staleness & Template Parity Skill (`repo-sync`)

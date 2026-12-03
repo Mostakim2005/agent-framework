@@ -1,13 +1,11 @@
 ---
 name: code-audit
 description: >-
-  Performs modular or full-repo code, security (Cloudflare 6-phase), concurrency, performance,
-  data-integrity, OSS/software-reuse, intent-vs-execution, lateral-ecosystem, and docs/codebase
-  ROI audits using the 14-module AUDITS.md framework, emitting git-patch-ready reports to
-  Downloads and routing durable findings into living docs and tests. Use whenever the user asks
-  to audit a codebase, evaluate whether docs/code/rules give sufficient ROI, run security/bug/perf
-  checks, evaluate OSS reuse or lateral features, or run specific modules of AUDITS.md. (For UI
-  layout, tokens, contrast, motion, keyboard/ARIA, and surface parity, use uiux-audit.)
+  Use whenever the user asks to audit a codebase, run security/bug/perf/concurrency/data-integrity
+  checks, evaluate OSS reuse or lateral features, check docs/codebase ROI, or run AUDITS.md
+  modules. Supports focused guidance mode and full 14-module audits (Cloudflare 6-phase security,
+  patch-ready Downloads\ reports). Do NOT use for UI layout, contrast, ARIA, or visual polish
+  (use uiux-audit).
 ---
 
 # Modular Codebase Audit Skill (`code-audit`)
@@ -41,8 +39,9 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
    - Always read `## Global Operating Rules` plus **only** the target `## Module N` line slices (`StartLine`–`EndLine`) requested by the user (or batch Phases A `1–5`, B `6–9`, C `10–13`, `14` for full large-repo audits).
 2. **Pre-Audit Waiver & Trap Scan:**
    - Read `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` directly in the target repo first so intentional waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected OSS swaps) and traps are respected rather than re-flagged.
-3. **Adversarial Verification:**
-   - Inspect live implementation code only (never trust READMEs/comments). Attempt to disprove every candidate finding; label `confirmed` (with severity `Critical`..`Informational`) vs. `needs_validation` (no severity; state exact runtime check).
+3. **Adversarial Verification & Guidance Mode:**
+   - **Guidance vs. Full Audit Mode:** Answer focused security or code questions directly without generating full multi-module report files; emit full-repo audit reports only when explicitly requested.
+   - **Trust-Boundary Evidence Bar:** Inspect live implementation code only (never trust READMEs/comments). Attempt to disprove every candidate finding; for security findings, never mark a candidate `confirmed` (severity `Critical`..`Informational`) without a concrete affected principal, resource, trust boundary, and security outcome; otherwise label `needs_validation` (no severity; state exact runtime check).
 4. **Patch-Ready Output (`Downloads\` Only):**
    - Write report directly to `%USERPROFILE%\Downloads\<Repo Title Case> - <Short Audit Topic>.md` (preserving exact upstream fork casing; never leave disposable reports in the workspace).
    - Include: Metadata Header (Repo, Branch, Commit SHA), Coverage Ledger (inspected/skipped/uninspectable), findings using exact `path/to/file.ext :: symbolName` anchors, and the unified `Phase 1–4` Execution Plan.

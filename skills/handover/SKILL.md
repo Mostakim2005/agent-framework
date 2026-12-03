@@ -1,11 +1,10 @@
 ---
 name: handover
 description: >-
-  Generates a compact, disposable mid-task HANDOVER.md snapshot (<=40 lines) designed for clean
-  model/agent swaps, low token quotas, or handing off to weaker models (AA Index 30-35). Includes
-  exact git state, next concrete steps with file :: symbol anchors, active gotchas, and a
-  low-quota fallback mode. Use when pausing mid-task, switching models/agents, or running low on
-  quota.
+  Use when pausing mid-task, switching models/agents, running low on token quota, or handing off
+  work to a weaker model (AA Index 30-35). Generates a disposable <=40-line HANDOVER.md snapshot
+  with exact git state, next steps, file :: symbol anchors, and active gotchas. Do NOT maintain
+  HANDOVER.md on completed tasks (delete when done).
 ---
 
 # Mid-Task Handover & Weak-Model Fallback Skill (`handover`)

@@ -1,12 +1,11 @@
 ---
 name: repo-bootstrap
 description: >-
-  Scaffolds a new project or upgrades an existing repository to the standard .agent-templates
-  architecture: classifies GitHub-First vs. Top-Secret Local-Only, initializes plain-Markdown
-  docs/ (PRODUCT.md, ARCHITECTURE.md, DECISIONS_AND_TRAPS.md, optional diagrams/), root
-  AGENTS.md, CI or local-ci.ps1, PolyForm Noncommercial LICENSE, THIRD_PARTY_NOTICES.md, and
-  .gitignore. Use when creating a new repo, standardizing an existing project's docs/CI, or
-  setting up project templates.
+  Use when creating a new repository, scaffolding standard docs/CI, or upgrading an existing
+  repo to .agent-templates structure. Classifies GitHub-First vs. Top-Secret Local-Only and
+  initializes docs/ (PRODUCT.md, ARCHITECTURE.md, DECISIONS_AND_TRAPS.md), root AGENTS.md,
+  ci.yml or local-ci.ps1, LICENSE, THIRD_PARTY_NOTICES.md, and .gitignore. Do NOT use for
+  ongoing doc drift checks (use repo-sync).
 ---
 
 # Repository Bootstrap & Template Upgrade Skill (`repo-bootstrap`)
