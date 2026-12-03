@@ -77,6 +77,8 @@ jobs:
               "skills/pref-consolidator/SKILL.md",
               "skills/live-progress/SKILL.md",
               "skills/free-up-storage/SKILL.md",
+              "skills/git-patch-apply/SKILL.md",
+              "skills/repomix-xml/SKILL.md",
           ]
           for name in required:
               if not (root / name).is_file():
@@ -176,6 +178,8 @@ jobs:
               "skills/pref-consolidator/SKILL.md",
               "skills/live-progress/SKILL.md",
               "skills/free-up-storage/SKILL.md",
+              "skills/git-patch-apply/SKILL.md",
+              "skills/repomix-xml/SKILL.md",
           ]:
               leaf = pathlib.Path(ref_file).name
               if leaf not in agents_text and ref_file not in agents_text:
@@ -216,7 +220,7 @@ jobs:
             Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
             Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force
           }
-          $results = @('./sync-all.ps1', './templates/local-ci.ps1') | Invoke-ScriptAnalyzer -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseSingularNouns, PSUseBOMForUnicodeEncodedFile
+          $results = @('./sync-all.ps1', './templates/local-ci.ps1', './scripts/export-pc-snapshot.ps1') | Invoke-ScriptAnalyzer -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseSingularNouns, PSUseBOMForUnicodeEncodedFile
           if ($results) {
             $formatted = ($results | Format-Table -AutoSize | Out-String)
             $formatted | Set-Content -Path .ci-logs/02-lint-powershell.log -Encoding UTF8

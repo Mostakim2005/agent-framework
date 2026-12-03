@@ -81,7 +81,8 @@ jobs:
           set -eo pipefail
           echo "FAILED" > .ci-logs/07-security-scan.status
           # Example: npm audit --audit-level=high || pip-audit; add gitleaks/gitleaks-action for secret scanning
-          echo "[SKIP] Replace with dependency audit & secret scan" 2>&1 | tee .ci-logs/07-security-scan.log
+          # Semgrep SAST (recommended on ubuntu-latest): pipx run semgrep --config auto --error --quiet
+          echo "[SKIP] Replace with dependency audit, Semgrep SAST, and secret scan" 2>&1 | tee .ci-logs/07-security-scan.log
           echo "PASSED" > .ci-logs/07-security-scan.status
 
       - name: 8. Build & Smoke Test
