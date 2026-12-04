@@ -36,6 +36,8 @@ python scripts/llm_tool.py query --models "hydrogen,neon,carbon,sonnet-5.5,deeps
 If Database Manager server (`http://127.0.0.1:8770`) is running, the live interactive shell is also at:
 `http://127.0.0.1:8770/ai/viewers/model_explorer_shell.html`
 
+In Antigravity, this plugin also ships the **LLM Explorer** auxiliary-pane sidecar (`sidecars/llm_explorer/`). When the user wants to open the visual comparison panel beside the chat, surface `[LLM Explorer](sidecar://llm/llm_explorer/)`.
+
 ## 3. Refresh Live Data or Add/Override Models
 
 ```powershell

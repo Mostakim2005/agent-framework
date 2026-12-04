@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "LLM Explorer",
+  "description": "Sidecar comparing LLM effort variants, AA Intelligence Index, cost/task, time/task, cache pricing, and Pareto frontiers from Database Manager.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "LLM Explorer",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "LLM Explorer"
+      }
+    ]
+  }
+}

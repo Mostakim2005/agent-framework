@@ -1,0 +1,6 @@
+{
+  "name": "llm_explorer",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lightweight Antigravity sidecar serving Database Manager's LLM Explorer shell."
+}

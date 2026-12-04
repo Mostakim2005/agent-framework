@@ -2,7 +2,9 @@
 
 Lightweight cross-harness plugin (`llm`) for comparing LLMs across real effort levels (`low`, `medium`, `high`, `xhigh`, `max`, `non-reasoning`, `default`), token & cache pricing (`input`, `output`, `cache_read`, `cache_write`, blended $/1M), task time, speed, base-model `%` deltas, and Pareto frontiers.
 
-All scraping, storage, SQLite compilation, and the reusable interactive HTML/Chart.js shell live in **Database Manager** (`src/scrapers/multi_site_ai.py`, `src/ai_explorer.py`, `web/ai/viewers/model_explorer_shell.html`). This plugin simply queries and drives them.
+All scraping, storage, SQLite compilation, and the reusable interactive HTML/Chart.js shell live in **Database Manager** (`src/scrapers/multi_site_ai.py`, `src/ai_explorer.py`, `web/ai/viewers/model_explorer_shell.html`). This plugin wraps them with:
+- **Sidecar UI (`sidecars/llm_explorer/`):** Appears in Antigravity's `... -> Plugins` menu as **LLM Explorer** and renders Database Manager's live shell directly inside the side pane.
+- **Skill & CLI (`skills/llm/`):** Lets any harness query, filter, compare, refresh, and export snapshots.
 
 ## Quick Commands
 
