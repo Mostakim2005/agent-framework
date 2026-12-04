@@ -17,6 +17,7 @@
 * **Integrates With:** [None, or sibling repos / shared contracts that depend on this repo's API, CLI, schema, or ports]
 
 ## 3. Verification & Build Commands
+*(Keep the active stack's commands and remove unused stack examples: Python: `uv run ruff check . && uv run ruff format --check .`, `uv run pyright`, `uv run pytest`; TypeScript: `npx biome check .`, `npx tsc --noEmit`, `npx vitest run`; Go: `gofmt -l . && golangci-lint run`, `go vet ./...`, `go test -race ./...`, `govulncheck ./...`.)*
 * **Format & Lint:** `npm run lint`
 * **Static Type Check:** `npm run typecheck`
 * **Unit Tests:** `npm run test:unit`

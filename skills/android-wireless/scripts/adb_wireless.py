@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +79,9 @@ def list_devices(adb: str) -> list[dict[str, str]]:
 
 def discover_mdns(adb: str) -> list[dict[str, str]]:
     res = _run([adb, "mdns", "services"])
+    if not res.stdout.strip() or "daemon started" in res.stderr:
+        time.sleep(0.8)
+        res = _run([adb, "mdns", "services"])
     found: list[dict[str, str]] = []
     for line in res.stdout.splitlines():
         m = re.search(r"(\S+)\s+(_adb[^\s]+)\s+([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+):([0-9]+)", line)

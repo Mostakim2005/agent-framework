@@ -59,6 +59,7 @@ Before modifying files, triage by **Ambiguity + Reversibility** (**Universal Que
 - `skills/power-profiles/SKILL.md` — Windows CPU frequency/boost profile switcher (`cool`, `balanced-cap`, `perf-4200`, `stock`) leaving Vega 7 iGPU uncapped.
 - `skills/targeted-av-scan/SKILL.md` — Targeted Windows Defender executable/script scanner & persistence auditor (`av-scan`).
 - `skills/gemini-web/SKILL.md` — Two-way Gemini Web / frontier handoff: pack repos to Repomix XML (`codebase.xml`) and safely apply numbered Git patch archives (`gemini-patches.zip`).
+- `skills/android-wireless/SKILL.md` — Wireless ADB connect, localhost `adb reverse`, and phone screenshot/UI inspection (`adb_wireless.py`).
 - `plugins/llm/skills/llm/SKILL.md` — Lightweight LLM & effort-level comparator powered by Database Manager (`llm_tool.py`).
 
 ## 6. Post-Change Verification & Delivery

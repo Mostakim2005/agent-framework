@@ -20,7 +20,10 @@ jobs:
         with:
           fetch-depth: 2
 
-      # Add runtime setup here (e.g., actions/setup-node@v4, actions/setup-python@v5, actions/setup-go@v5)
+      # Add runtime setup here:
+      # - Python (uv): uses: astral-sh/setup-uv@v5  -> uv sync --frozen
+      # - Node/TS:     uses: actions/setup-node@v4 (node-version: '22', cache: 'npm')
+      # - Go:          uses: actions/setup-go@v5   (go-version-file: 'go.mod')
 
       - name: Prepare CI log directory
         shell: bash
@@ -31,7 +34,10 @@ jobs:
         run: |
           set -eo pipefail
           echo "FAILED" > .ci-logs/01-install.status
-          echo "[SKIP] Replace with stack install command (e.g., npm ci)" 2>&1 | tee .ci-logs/01-install.log
+          echo "[SKIP] Replace with stack install command:" 2>&1 | tee .ci-logs/01-install.log
+          # Python: uv sync --frozen
+          # TS/JS:  npm ci
+          # Go:     go mod download
           echo "PASSED" > .ci-logs/01-install.status
 
       - name: 2. Format & Lint
@@ -39,7 +45,10 @@ jobs:
         run: |
           set -eo pipefail
           echo "FAILED" > .ci-logs/02-format-lint.status
-          echo "[SKIP] Replace with formatter/linter (e.g., npm run lint / ruff check .)" 2>&1 | tee .ci-logs/02-format-lint.log
+          echo "[SKIP] Replace with formatter/linter:" 2>&1 | tee .ci-logs/02-format-lint.log
+          # Python: uv run ruff check . && uv run ruff format --check .
+          # TS/JS:  npx biome check .  (or npm run lint)
+          # Go:     test -z "$(gofmt -l .)" && golangci-lint run
           echo "PASSED" > .ci-logs/02-format-lint.status
 
       - name: 3. Static Type Check
@@ -47,7 +56,10 @@ jobs:
         run: |
           set -eo pipefail
           echo "FAILED" > .ci-logs/03-typecheck.status
-          echo "[SKIP] Replace with typechecker (e.g., npx tsc --noEmit / pyright)" 2>&1 | tee .ci-logs/03-typecheck.log
+          echo "[SKIP] Replace with typechecker:" 2>&1 | tee .ci-logs/03-typecheck.log
+          # Python: uv run pyright
+          # TS/JS:  npx tsc --noEmit
+          # Go:     go vet ./...
           echo "PASSED" > .ci-logs/03-typecheck.status
 
       - name: 4. Unit Tests
@@ -55,7 +67,10 @@ jobs:
         run: |
           set -eo pipefail
           echo "FAILED" > .ci-logs/04-unit-tests.status
-          echo "[SKIP] Replace with unit tests (e.g., npm run test:unit / pytest tests/unit)" 2>&1 | tee .ci-logs/04-unit-tests.log
+          echo "[SKIP] Replace with unit tests:" 2>&1 | tee .ci-logs/04-unit-tests.log
+          # Python: uv run pytest tests/unit  (supports hypothesis property tests)
+          # TS/JS:  npx vitest run
+          # Go:     go test -race ./...
           echo "PASSED" > .ci-logs/04-unit-tests.status
 
       - name: 5. Integration Tests
@@ -80,8 +95,11 @@ jobs:
         run: |
           set -eo pipefail
           echo "FAILED" > .ci-logs/07-security-scan.status
-          # Example: npm audit --audit-level=high || pip-audit; add gitleaks/gitleaks-action for secret scanning
-          # Semgrep SAST (recommended on ubuntu-latest): pipx run semgrep --config auto --error --quiet
+          # Security & dependency audits:
+          # - Python: uv run pip-audit
+          # - TS/JS:  npm audit --audit-level=high
+          # - Go:     go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+          # - SAST & Secrets: pipx run semgrep --config auto --error --quiet; gitleaks/gitleaks-action
           echo "[SKIP] Replace with dependency audit, Semgrep SAST, and secret scan" 2>&1 | tee .ci-logs/07-security-scan.log
           echo "PASSED" > .ci-logs/07-security-scan.status
 
