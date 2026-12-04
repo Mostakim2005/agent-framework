@@ -147,6 +147,15 @@ def _resolve_python_exe() -> str:
     return shutil.which("python") or sys.executable
 
 
+def _hidden_subprocess_kwargs() -> dict[str, Any]:
+    """Suppress transient console windows when invoking helper CLIs on Windows."""
+    if os.name == "nt":
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        if flags:
+            return {"creationflags": flags}
+    return {}
+
+
 def wake_backend(target: dict[str, Any], timeout_seconds: float = 20.0) -> tuple[bool, str]:
     """Ensure the backend HTTP MCP server is listening, waking it externally if stopped."""
     host = str(target["host"])
@@ -175,6 +184,7 @@ def wake_backend(target: dict[str, Any], timeout_seconds: float = 20.0) -> tuple
                     text=True,
                     timeout=timeout_seconds + 5.0,
                     check=False,
+                    **_hidden_subprocess_kwargs(),
                 )
                 if is_tcp_open(host, port, timeout=0.3):
                     return True, "woke_obsidian"
@@ -215,6 +225,7 @@ def wake_backend(target: dict[str, Any], timeout_seconds: float = 20.0) -> tuple
                         text=True,
                         timeout=8.0,
                         check=False,
+                        **_hidden_subprocess_kwargs(),
                     )
                     started = res.returncode == 0
                 except (OSError, subprocess.SubprocessError):
@@ -230,6 +241,7 @@ def wake_backend(target: dict[str, Any], timeout_seconds: float = 20.0) -> tuple
                         text=True,
                         timeout=8.0,
                         check=False,
+                        **_hidden_subprocess_kwargs(),
                     )
                     started = res.returncode == 0
                 except (OSError, subprocess.SubprocessError):
@@ -545,22 +557,6 @@ class LazyMcpProxy:
                     pass
             key = method.split("/", 1)[0]
             items = self.manifest.get(key, [])
-            if key == "tools" and not items:
-                # Cache had no tools yet: wake once to seed accurately rather than returning empty.
-                ok, reason = self._ensure_live_and_refresh(wake_if_closed=True)
-                if ok:
-                    try:
-                        self.manifest = refresh_manifest_from_live(
-                            self.server_name,
-                            self.http_client,
-                            self.cache_dir,
-                            self.client_init_params,
-                        )
-                        items = self.manifest.get("tools", [])
-                    except Exception:
-                        pass
-                elif req_id is not None:
-                    sys.stderr.write(f"[ecosystem-mcp-proxy:{self.server_name}] cache miss wake failed: {reason}\n")
             return {"jsonrpc": "2.0", "id": req_id, "result": {key: items}}
 
         if method == "resources/templates/list":

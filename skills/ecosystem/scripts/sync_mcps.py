@@ -219,11 +219,13 @@ def sync_opencode(core: dict[str, dict[str, Any]], clean_dead: bool, dry_run: bo
                 actions.append(f"removed_dead:{name}")
 
     for name, c in core.items():
+        existing = mcp.get(name)
+        enabled = False if isinstance(existing, dict) and existing.get("enabled") is False else True
         if c["kind"] == "stdio":
-            desired = {"type": "local", "command": [c["command"], *c["args"]], "enabled": True}
+            desired = {"type": "local", "command": [c["command"], *c["args"]], "enabled": enabled}
         else:
-            desired = {"type": "remote", "url": c["url"], "enabled": True}
-        if mcp.get(name) != desired:
+            desired = {"type": "remote", "url": c["url"], "enabled": enabled}
+        if existing != desired:
             mcp[name] = desired
             actions.append(f"synced:{name}")
 

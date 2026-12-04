@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -103,6 +105,47 @@ class LazyMcpProxyTests(unittest.TestCase):
             self.assertIsNotNone(call_resp)
             self.assertEqual(state["wake_count"], 1)
             self.assertEqual(call_resp["result"]["content"][0]["text"], "ok")  # type: ignore[index]
+
+    def test_uncached_tools_list_does_not_wake_when_offline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_dir = pathlib.Path(tmp)
+            state = {"online": False, "wake_count": 0}
+
+            def wake_fn(target: dict[str, object], timeout: float) -> tuple[bool, str]:
+                state["wake_count"] += 1
+                state["online"] = True
+                return True, "woke"
+
+            http_client = FakeHttpClient(state)
+            p = proxy_mod.LazyMcpProxy(
+                {"name": "rag-manager", "mcp_url": "http://127.0.0.1:27130/mcp", "host": "127.0.0.1", "port": 27130},
+                cache_dir=cache_dir,
+                http_client=http_client,  # type: ignore[arg-type]
+                wake_fn=wake_fn,
+                tcp_probe_fn=lambda: state["online"],
+            )
+            p.manifest = {
+                "initialize": {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {"tools": {"listChanged": False}},
+                    "serverInfo": {"name": "rag-manager", "version": "0.1.0"},
+                },
+                "tools": [],
+                "resources": [],
+                "prompts": [],
+            }
+
+            tools_resp = p.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+            self.assertIsNotNone(tools_resp)
+            self.assertEqual(tools_resp["result"]["tools"], [])  # type: ignore[index]
+            self.assertEqual(state["wake_count"], 0)
+
+    def test_hidden_subprocess_kwargs_on_windows(self) -> None:
+        kwargs = proxy_mod._hidden_subprocess_kwargs()
+        if os.name == "nt":
+            self.assertEqual(kwargs.get("creationflags"), getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        else:
+            self.assertEqual(kwargs, {})
 
     def test_sse_and_stdio_framing_roundtrip(self) -> None:
         sse = b'event: message\ndata: {"jsonrpc":"2.0","id":9,"result":{"ok":true}}\n\n'
