@@ -34,6 +34,8 @@ av-scan scan --paths "E:\Cracked" "C:\ProgramData" --include-archives
 
 *(Direct Python path: `python "%USERPROFILE%\.agent-templates\skills\targeted-av-scan\scripts\targeted_av_scan.py" ...`)*
 
+See [RUNBOOK.md](RUNBOOK.md) for the full operations runbook, Defender event-log diagnostics, remediation checklist, and weak-model sweep playbook.
+
 ## 2. Exit Codes & Edge Cases Handled
 - **Exit `0`:** Clean (`threats` is empty; check `errors` for any locked files that could not be opened).
 - **Exit `2`:** Threat detected by `MpCmdRun.exe` (never confused with file-lock/access errors).
