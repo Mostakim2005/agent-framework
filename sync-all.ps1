@@ -269,6 +269,8 @@ function Get-AutoCommitMessage([string[]]$StatusLines, [int]$RescuedCount) {
             'audits'
         } elseif ($norm.StartsWith('skills/')) {
             'skills'
+        } elseif ($norm.StartsWith('plugins/')) {
+            'plugins'
         } elseif ($norm.StartsWith('templates/')) {
             'templates'
         } elseif ($norm.StartsWith('.github/')) {
@@ -413,20 +415,38 @@ function Invoke-LegacyAntigravitySkillsJsonCleanup {
     }
 }
 
-# Step 2b: Copy skills as real directories across all 5 skill roots with orphan pruning
+# Step 2b: Copy skills (plus plugin-bundled skills for non-Antigravity harnesses) across all 5 skill roots
 $skillsSourceRoot = Join-Path $TemplatesDir 'skills'
-$syncedSkillCount = 0
+$pluginsSourceRoot = Join-Path $TemplatesDir 'plugins'
+$baseSkillDirs = @()
 if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
+    $baseSkillDirs = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Sort-Object Name)
+}
+$pluginDirs = @()
+$pluginSkillDirs = @()
+if (Test-Path -LiteralPath $pluginsSourceRoot -PathType Container) {
+    $pluginDirs = @(Get-ChildItem -LiteralPath $pluginsSourceRoot -Directory | Sort-Object Name)
+    foreach ($pDir in $pluginDirs) {
+        $pSkillsRoot = Join-Path $pDir.FullName 'skills'
+        if (Test-Path -LiteralPath $pSkillsRoot -PathType Container) {
+            $pluginSkillDirs += @(Get-ChildItem -LiteralPath $pSkillsRoot -Directory | Sort-Object Name)
+        }
+    }
+}
+
+$syncedSkillCount = $baseSkillDirs.Count
+if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
     Invoke-LegacyAntigravitySkillsJsonCleanup
-    $skillDirs = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Sort-Object Name)
-    $syncedSkillCount = $skillDirs.Count
-    $currentNames = @($skillDirs | ForEach-Object { $_.Name })
     foreach ($sRootEntry in $skillRoots.GetEnumerator()) {
         $targetHarness = $sRootEntry.Key
         $destRoot = $sRootEntry.Value
         if (-not (Test-Path -LiteralPath $destRoot)) {
             New-Item -ItemType Directory -Path $destRoot -Force | Out-Null
         }
+
+        # Antigravity receives plugin skills inside ~/.gemini/config/plugins/<plugin>/skills/ so toggling works cleanly
+        $targetSkills = if ($targetHarness -eq 'Antigravity') { $baseSkillDirs } else { @($baseSkillDirs + $pluginSkillDirs) }
+        $currentNames = @($targetSkills | ForEach-Object { $_.Name })
 
         $manifestPath = Join-Path $destRoot '.agent-templates-managed.json'
         $prevManaged = @()
@@ -451,7 +471,7 @@ if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
             }
         }
 
-        foreach ($sDir in $skillDirs) {
+        foreach ($sDir in $targetSkills) {
             $destSkillPath = Join-Path $destRoot $sDir.Name
             if (Test-Path -LiteralPath $destSkillPath) {
                 Invoke-SafeDirOrLinkCleanup -TargetDir $destSkillPath
@@ -466,7 +486,54 @@ if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
         $manifestJson = ($manifestObj | ConvertTo-Json -Depth 4) + "`n"
         [System.IO.File]::WriteAllText($manifestPath, $manifestJson, $utf8NoBom)
     }
-    Write-Host "  = Verified $syncedSkillCount skill(s) copied as real directories across $($skillRoots.Count) skill root(s)." -ForegroundColor Gray
+    Write-Host "  = Verified $syncedSkillCount core skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s)." -ForegroundColor Gray
+}
+
+# Step 2c: Sync Antigravity plugins from plugins/* into ~/.gemini/config/plugins/ with orphan pruning
+$antigravityPluginsRoot = Join-Path $env:USERPROFILE '.gemini\config\plugins'
+if ($pluginDirs.Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $antigravityPluginsRoot '.agent-templates-plugins-managed.json'))) {
+    if (-not (Test-Path -LiteralPath $antigravityPluginsRoot)) {
+        New-Item -ItemType Directory -Path $antigravityPluginsRoot -Force | Out-Null
+    }
+    $currentPluginNames = @($pluginDirs | ForEach-Object { $_.Name })
+    $pManifestPath = Join-Path $antigravityPluginsRoot '.agent-templates-plugins-managed.json'
+    $prevPlugins = @()
+    if (Test-Path -LiteralPath $pManifestPath) {
+        try {
+            $pmObj = ([System.IO.File]::ReadAllText($pManifestPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+            if ($pmObj -and ($pmObj.PSObject.Properties.Name -contains 'plugins') -and $pmObj.plugins) {
+                $prevPlugins = @($pmObj.plugins)
+            }
+        } catch {
+            $prevPlugins = @()
+        }
+    }
+
+    foreach ($oldPlugin in $prevPlugins) {
+        if ($currentPluginNames -notcontains $oldPlugin) {
+            $orphanPluginPath = Join-Path $antigravityPluginsRoot $oldPlugin
+            if (Test-Path -LiteralPath $orphanPluginPath) {
+                Invoke-SafeDirOrLinkCleanup -TargetDir $orphanPluginPath
+                Write-Host "  [PRUNE] Removed orphaned plugin '$oldPlugin' from Antigravity ($orphanPluginPath)" -ForegroundColor Yellow
+            }
+        }
+    }
+
+    foreach ($pDir in $pluginDirs) {
+        $destPluginPath = Join-Path $antigravityPluginsRoot $pDir.Name
+        if (Test-Path -LiteralPath $destPluginPath) {
+            Invoke-SafeDirOrLinkCleanup -TargetDir $destPluginPath
+        }
+        Invoke-SkillFolderCopy -SourceDir $pDir.FullName -DestDir $destPluginPath
+    }
+
+    $pManifestObj = [ordered]@{
+        managedBy = 'agent-templates'
+        plugins   = $currentPluginNames
+    }
+    $pManifestJson = ($pManifestObj | ConvertTo-Json -Depth 4) + "`n"
+    [System.IO.File]::WriteAllText($pManifestPath, $pManifestJson, $utf8NoBom)
+    Write-Host "  = Verified $($pluginDirs.Count) plugin(s) synced to Antigravity ($antigravityPluginsRoot)." -ForegroundColor Gray
 }
 
 # Optional Step 2b: Sync Core Dev & Ecosystem MCPs across harnesses

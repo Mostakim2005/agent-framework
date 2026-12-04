@@ -1,0 +1,12 @@
+{
+  "name": "llm",
+  "displayName": "LLM",
+  "description": "Compare current-gen LLMs across concrete effort levels (AA Intelligence Index, cost/task, time/task, token & cache pricing, Pareto frontiers) powered by Database Manager.",
+  "version": "0.1.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Compare Gemini 4 Hydrogen, Neon, Carbon, Sonnet 5.5, DeepSeek V4.1, GLM-5.3, HY4, Qwen4 Max, and MiMo V2.6 Pro across effort levels",
+    "Show the Pareto frontier of LLM intelligence vs cost per task against Gemini 4 Hydrogen (Medium)",
+    "Refresh live LLM pricing and effort benchmarks from Database Manager"
+  ]
+}

@@ -57,6 +57,7 @@ Before modifying files, triage by **Ambiguity + Reversibility**:
 - `skills/live-progress/SKILL.md` — Two-level ASCII progress (`progress_tracker.py`) for multi-item/long terminal tasks.
 - `skills/free-up-storage/SKILL.md` — Safe Windows disk/cache audit and cleanup.
 - `skills/gemini-web/SKILL.md` — Two-way Gemini Web / frontier handoff: pack repos to Repomix XML (`codebase.xml`) and safely apply numbered Git patch archives (`gemini-patches.zip`).
+- `plugins/llm/skills/llm/SKILL.md` — Lightweight LLM & effort-level comparator powered by Database Manager (`llm_tool.py`).
 
 ## 6. Post-Change Verification & Delivery
 1. **Two-Speed Docs & Ops Cadence:**
