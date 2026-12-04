@@ -108,7 +108,7 @@ def audit_mcps() -> dict[str, Any]:
     home = pathlib.Path.home()
     servers_checked: list[dict[str, Any]] = []
     harness_core: dict[str, set[str]] = {}
-    core_expected = {"serena", "gitnexus", "context7", "semgrep"}
+    core_expected = {"serena", "gitnexus", "context7"}
 
     def read_json(path: pathlib.Path) -> dict[str, Any]:
         raw = path.read_bytes()

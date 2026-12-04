@@ -84,10 +84,6 @@ def resolve_core_mcps() -> dict[str, dict[str, Any]]:
         "kind": "http",
         "url": "https://mcp.context7.com/mcp",
     }
-    core["semgrep"] = {
-        "kind": "http",
-        "url": "https://mcp.semgrep.ai/mcp",
-    }
     return core
 
 
@@ -170,7 +166,7 @@ def sync_antigravity(
                 actions.append(f"removed_dead:{name}")
 
     # Note: context7 comes from the installed Antigravity context7 plugin; do not duplicate it here
-    for name in ("serena", "gitnexus", "semgrep"):
+    for name in ("serena", "gitnexus"):
         if name not in core:
             continue
         c = core[name]

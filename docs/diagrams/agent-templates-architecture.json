@@ -72,7 +72,7 @@
       "items": [
         "Scans Section 5 + harness <skills>; reconciles SKILL.md with live context",
         "Reports activated skills in 'Skills used:' footer",
-        "Threshold tool order: GitNexus -> Context7 -> Serena -> Semgrep -> Ecosystem MCPs"
+        "Threshold tool order: GitNexus -> Context7 -> Serena -> Ecosystem MCPs"
       ]
     },
     {
