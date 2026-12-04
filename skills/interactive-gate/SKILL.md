@@ -34,7 +34,7 @@ When presenting decisions to the user, keep analysis and clickable choices align
 2. **Matching Option Labels + Inline Hints:**
    - Use the **same Option Label** in your analysis and in `ask_question`, prefixing the top pick with `(Recommended) ` and adding a concise 1-line hint (`— what this does in practice`).
 3. **Mandatory Same-Turn `ask_question` Rule (Always `is_multi_select: true`):**
-   - Whenever `ask_question` is available in your toolset, **NEVER end a Path B / grilling round with text-only options**. Emit the pushback + analysis (and `generative_ui` widget if visual) in visible text **AND invoke `ask_question` in the same turn**, always passing `is_multi_select: true` so `'Other'` stays active alongside single-choice selections.
+   - Whenever `ask_question` is available in your toolset, **NEVER end any turn presenting options or questions as text-only**. Emit analysis in visible text **AND invoke `ask_question` (`is_multi_select: true`) in the same turn** (`ask_question`-only for quick Path A choices; full 6-lens + D1/D2 tables + optional `generative_ui` for Path B/C).
    - Only load `references/nato-fallback.md` when `ask_question` is unavailable (text-only harnesses).
 
 ## 3. Iterative `/grill-me` Loop & `generative_ui` Integration
