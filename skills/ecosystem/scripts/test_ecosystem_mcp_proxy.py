@@ -147,6 +147,29 @@ class LazyMcpProxyTests(unittest.TestCase):
         else:
             self.assertEqual(kwargs, {})
 
+    def test_non_action_methods_do_not_wake_when_offline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_dir = pathlib.Path(tmp)
+            state = {"online": False, "wake_count": 0}
+
+            def wake_fn(target: dict[str, object], timeout: float) -> tuple[bool, str]:
+                state["wake_count"] += 1
+                state["online"] = True
+                return True, "woke"
+
+            p = proxy_mod.LazyMcpProxy(
+                {"name": "obsidian-agent-manager", "mcp_url": "http://127.0.0.1:27125/mcp", "host": "127.0.0.1", "port": 27125},
+                cache_dir=cache_dir,
+                http_client=FakeHttpClient(state),  # type: ignore[arg-type]
+                wake_fn=wake_fn,
+                tcp_probe_fn=lambda: state["online"],
+            )
+
+            for method in ("logging/setLevel", "roots/list", "completion/complete", "custom/ping"):
+                resp = p.handle_message({"jsonrpc": "2.0", "id": 10, "method": method, "params": {}})
+                self.assertIsNotNone(resp)
+            self.assertEqual(state["wake_count"], 0)
+
     def test_sse_and_stdio_framing_roundtrip(self) -> None:
         sse = b'event: message\ndata: {"jsonrpc":"2.0","id":9,"result":{"ok":true}}\n\n'
         parsed = proxy_mod._parse_mcp_http_body("text/event-stream", sse, expected_id=9)

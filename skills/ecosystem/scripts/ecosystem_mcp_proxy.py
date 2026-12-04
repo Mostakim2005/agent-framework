@@ -57,6 +57,8 @@ DEFAULT_INIT_META: dict[str, Any] = {
     "capabilities": {"tools": {"listChanged": False}},
 }
 
+WAKE_ON_METHODS = frozenset({"tools/call", "resources/read", "prompts/get"})
+
 
 def default_cache_dir() -> pathlib.Path:
     local_app_data = os.environ.get("LOCALAPPDATA")
@@ -468,6 +470,22 @@ def refresh_manifest_from_live(
     return manifest
 
 
+def _log_wake_event(server_name: str, msg: dict[str, Any], reason: str) -> None:
+    """Append a one-line audit record when an MCP action wakes a stopped backend."""
+    try:
+        log_dir = default_cache_dir().parent / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        method = str(msg.get("method") or "")
+        params = msg.get("params")
+        tool_name = params.get("name") if isinstance(params, dict) else None
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        detail = f" tool={tool_name}" if tool_name else ""
+        with (log_dir / "mcp-proxy.log").open("a", encoding="utf-8") as fh:
+            fh.write(f"[{stamp}] server={server_name} method={method}{detail} result={reason}\n")
+    except OSError:
+        pass
+
+
 class LazyMcpProxy:
     """Routes lightweight MCP lifecycle/listing via cache and wakes backend on demand."""
 
@@ -569,8 +587,36 @@ class LazyMcpProxy:
                         pass
             return {"jsonrpc": "2.0", "id": req_id, "result": {"resourceTemplates": []}}
 
-        # Any live action (`tools/call`, `resources/read`, `prompts/get`, etc.) wakes the backend.
+        if method not in WAKE_ON_METHODS:
+            if self._tcp_probe():
+                ok, _ = self._ensure_live_and_refresh(wake_if_closed=False)
+                if ok:
+                    try:
+                        resp = self.http_client.request(msg, self.client_init_params)
+                        if "id" in msg and "id" not in resp:
+                            resp["id"] = req_id
+                        return None if is_notification else resp
+                    except Exception:
+                        pass
+            if is_notification:
+                return None
+            if method == "logging/setLevel":
+                return {"jsonrpc": "2.0", "id": req_id, "result": {}}
+            if method == "roots/list":
+                return {"jsonrpc": "2.0", "id": req_id, "result": {"roots": []}}
+            if method == "completion/complete":
+                return {"jsonrpc": "2.0", "id": req_id, "result": {"completion": {"values": [], "hasMore": False}}}
+            return self._error_response(
+                req_id,
+                -32601,
+                f"Method {method} is unavailable while {self.server_name} is offline",
+            )
+
+        # Only explicit live actions (`tools/call`, `resources/read`, `prompts/get`) wake the backend.
+        was_offline = not self._tcp_probe()
         ok, reason = self._ensure_live_and_refresh(wake_if_closed=True)
+        if was_offline:
+            _log_wake_event(self.server_name, msg, "ok" if ok else f"failed:{reason}")
         if not ok:
             if is_notification:
                 return None
