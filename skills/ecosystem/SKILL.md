@@ -50,7 +50,7 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
 ```
 
 ## 5. Cross-Harness MCP Sync, Service Startup & Fallback
-- **Sync Core Dev & Ecosystem MCPs:** Run `sync_mcps.py` (reads local Bearer tokens from `ecosystem-secrets.json` at runtime without writing secrets into `.agent-templates`):
+- **Sync Core Dev & Ecosystem MCPs:** Run `sync_mcps.py` (reads local Bearer tokens from `ecosystem-secrets.json` at runtime without writing secrets into `.agent-templates`; wires `obsidian-agent-manager`, `rag-manager`, and `cloud-manager` through the lazy-booting `stdio` proxy `ecosystem_mcp_proxy.py` so `initialize`/`tools/list` answer from `%LOCALAPPDATA%\ServerManager\mcp-tool-cache\` and only wake the backend on the first live `tools/call` — pass `--direct-http` if direct `serverUrl` entries are ever needed):
   ```powershell
   python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\sync_mcps.py" --wire-ecosystem --clean-dead
   ```

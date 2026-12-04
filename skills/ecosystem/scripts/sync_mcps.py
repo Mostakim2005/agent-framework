@@ -15,6 +15,7 @@ import os
 import pathlib
 import re
 import shutil
+import sys
 import tempfile
 from typing import Any
 
@@ -90,14 +91,26 @@ def resolve_core_mcps() -> dict[str, dict[str, Any]]:
     return core
 
 
-def load_ecosystem_mcps() -> dict[str, dict[str, Any]]:
-    """Build local ecosystem HTTP MCP definitions reading tokens from local secrets file."""
+def _resolve_python_exe(reg: dict[str, Any]) -> str:
+    py_cfg = (reg.get("toolchains") or {}).get("python")
+    if py_cfg and pathlib.Path(str(py_cfg)).is_file():
+        return str(py_cfg)
+    if sys.executable and "WindowsApps" not in sys.executable and pathlib.Path(sys.executable).is_file():
+        return sys.executable
+    return shutil.which("python") or sys.executable
+
+
+def load_ecosystem_mcps(*, direct_http: bool = False) -> dict[str, dict[str, Any]]:
+    """Build local ecosystem MCP definitions (lazy stdio proxy by default; direct HTTP fallback)."""
     if not REGISTRY_PATH.is_file():
         return {}
     reg = read_json_safe(REGISTRY_PATH)
     sec = read_json_safe(SECRETS_PATH)
     tokens = sec.get("tokens", {}) or {}
     services = reg.get("services", {}) or {}
+    canonical_proxy = HOME / ".agent-templates" / "skills" / "ecosystem" / "scripts" / "ecosystem_mcp_proxy.py"
+    proxy_script = canonical_proxy if canonical_proxy.is_file() else (pathlib.Path(__file__).resolve().parent / "ecosystem_mcp_proxy.py")
+    python_exe = _resolve_python_exe(reg)
 
     mapping = [
         ("obsidianAgentManager", "obsidian-agent-manager", "obsidianAgentManager"),
@@ -109,6 +122,13 @@ def load_ecosystem_mcps() -> dict[str, dict[str, Any]]:
         svc = services.get(svc_key) or {}
         mcp_url = svc.get("mcp")
         if not mcp_url:
+            continue
+        if not direct_http and proxy_script.is_file():
+            out[mcp_name] = {
+                "command": python_exe,
+                "args": [str(proxy_script), "--server", mcp_name],
+                "disabled": False,
+            }
             continue
         entry: dict[str, Any] = {"serverUrl": mcp_url}
         tok = tokens.get(tok_key)
@@ -136,6 +156,7 @@ def sync_antigravity(
     clean_dead: bool,
     clean_orphans: bool,
     dry_run: bool,
+    direct_http: bool = False,
 ) -> dict[str, Any]:
     cfg = read_json_safe(ANTIGRAVITY_MCP, {"mcpServers": {}})
     servers = cfg.setdefault("mcpServers", {})
@@ -162,7 +183,7 @@ def sync_antigravity(
             actions.append(f"synced:{name}")
 
     if wire_ecosystem:
-        eco_mcps = load_ecosystem_mcps()
+        eco_mcps = load_ecosystem_mcps(direct_http=direct_http)
         for name, entry in eco_mcps.items():
             if servers.get(name) != entry:
                 servers[name] = entry
@@ -286,7 +307,8 @@ def sync_codex(core: dict[str, dict[str, Any]], dry_run: bool) -> dict[str, Any]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync Core Dev MCPs across harnesses and wire local ecosystem MCPs.")
-    parser.add_argument("--wire-ecosystem", action="store_true", help="Wire obsidianAgentManager/ragManager/cloudManager into Antigravity using local ecosystem-secrets.json")
+    parser.add_argument("--wire-ecosystem", action="store_true", help="Wire obsidianAgentManager/ragManager/cloudManager into Antigravity using lazy stdio MCP proxies")
+    parser.add_argument("--direct-http", action="store_true", help="Wire ecosystem MCPs as direct serverUrl HTTP endpoints instead of lazy stdio proxies")
     parser.add_argument("--clean-dead", action="store_true", help="Remove MCP entries whose stdio executable is missing on disk")
     parser.add_argument("--clean-orphans", action="store_true", help="Remove orphaned Antigravity mcp/infigraph schema directory")
     parser.add_argument("--targets", default="antigravity,opencode,claude,codex", help="Comma-separated harness targets")
@@ -300,7 +322,7 @@ def main() -> int:
 
     if "antigravity" in targets:
         results["harnesses"]["antigravity"] = sync_antigravity(
-            core, args.wire_ecosystem, args.clean_dead, args.clean_orphans, args.dry_run
+            core, args.wire_ecosystem, args.clean_dead, args.clean_orphans, args.dry_run, args.direct_http
         )
     if "opencode" in targets:
         results["harnesses"]["opencode"] = sync_opencode(core, args.clean_dead, args.dry_run)
