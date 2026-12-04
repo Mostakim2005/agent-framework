@@ -27,7 +27,7 @@ function resolveDbManagerRoot() {
 function getSidecarHtml(dbRoot) {
   const shellPath = join(dbRoot, 'web', 'ai', 'viewers', 'model_explorer_shell.html');
   if (!existsSync(shellPath)) {
-    return `<!doctype html><html><body style="font-family:sans-serif;background:#0b0f17;color:#e8eef8;padding:20px;">
+    return `<!doctype html><html><body style="font-family:sans-serif;background:#0b0f17;color:#e8eef8;padding:16px;">
       <h2>Database Manager shell not found</h2>
       <p>Expected: <code>${shellPath}</code></p>
     </body></html>`;
@@ -36,9 +36,15 @@ function getSidecarHtml(dbRoot) {
   html = html.replace('<head>', '<head>\n  <script src="/preload.js"></script>');
   html = html.replace('../vendor/chart.umd.min.js', '/vendor/chart.umd.min.js');
   html = html.replace('href="../index.html"', 'href="http://127.0.0.1:8770/ai/index.html" target="_blank" rel="noopener"');
-  html = html.replace('Database Manager Live', 'LLM Sidecar · Database Manager');
   return html;
 }
+
+process.on('uncaughtException', (err) => {
+  console.error('[llm_explorer] uncaughtException:', err);
+});
+process.on('unhandledRejection', (err) => {
+  console.error('[llm_explorer] unhandledRejection:', err);
+});
 
 const app = new SidecarApp();
 

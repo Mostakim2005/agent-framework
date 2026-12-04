@@ -521,10 +521,22 @@ if ($pluginDirs.Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $antigravityP
 
     foreach ($pDir in $pluginDirs) {
         $destPluginPath = Join-Path $antigravityPluginsRoot $pDir.Name
-        if (Test-Path -LiteralPath $destPluginPath) {
-            Invoke-SafeDirOrLinkCleanup -TargetDir $destPluginPath
-        }
+        # Copy/overwrite in-place without deleting the root dir (running sidecars hold a CWD lock on Windows)
         Invoke-SkillFolderCopy -SourceDir $pDir.FullName -DestDir $destPluginPath
+        if (Test-Path -LiteralPath $destPluginPath) {
+            $expectedFiles = @{}
+            foreach ($sf in @(Get-ChildItem -LiteralPath $pDir.FullName -Recurse -File)) {
+                $rel = $sf.FullName.Substring($pDir.FullName.Length).TrimStart('\', '/')
+                if ($rel -match '(^|[\\/])__pycache__([\\/]|$)' -or $sf.Extension -ieq '.pyc') { continue }
+                $expectedFiles[$rel] = $true
+            }
+            foreach ($df in @(Get-ChildItem -LiteralPath $destPluginPath -Recurse -File)) {
+                $dRel = $df.FullName.Substring($destPluginPath.Length).TrimStart('\', '/')
+                if (-not $expectedFiles.ContainsKey($dRel)) {
+                    Remove-Item -LiteralPath $df.FullName -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
     }
 
     $pManifestObj = [ordered]@{
