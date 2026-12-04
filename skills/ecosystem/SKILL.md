@@ -54,8 +54,8 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
   ```powershell
   python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\sync_mcps.py" --wire-ecosystem --clean-dead
   ```
-- **Start Closed Ecosystem Services On Demand:**
+- **Start Closed Ecosystem Services On Demand (Never Fail Because Service/Obsidian Was Offline):**
   - `ragManager` (`:27130`): `server-manager start reg-ragmanager` (CLI fallback: `uv run rag-manager ...`)
   - `cloudManager` (`:59432`): `server-manager start reg-cloudmanager` (CLI fallback: `cloud-manager ...`)
-  - `obsidianAgentManager` (`:27125`): open Obsidian (`obsidian://open?vault=Nihon` or `md_audit.py ensure-obsidian`) (CLI fallback: `cli-anything-obsidian ...`)
+  - `obsidianAgentManager` (`:27125`) & any app/CLI/MCP needing Obsidian: check `http://127.0.0.1:27125/health`; if offline, launch Obsidian and wait for the bridge via `python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" ensure-obsidian --vault-name Nihon --json` (preferred over `server-manager start`, which closes spawned GUI pipes when the Server Manager daemon is offline). If the session's MCP client cached the dead connection before Obsidian started, immediately continue via `cli-anything-obsidian --api-key <token>` or authenticated loopback HTTP (`http://127.0.0.1:27125` with `tokens.obsidianAgentManager` from `%USERPROFILE%\.local\share\ecosystem-secrets.json`).
 - **Audit MCPs & GitNexus Readiness:** Run `python "%USERPROFILE%\.agent-templates\skills\ops-kit\scripts\ecosystem-doctor.py"` to verify stdio binaries, HTTP/auth status, `gitnexus list` indexed repos, and per-harness core MCP parity.
