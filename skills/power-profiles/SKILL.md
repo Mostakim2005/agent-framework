@@ -4,7 +4,7 @@ description: >-
   Manage and switch Windows CPU power profiles safely without limiting integrated GPU (Vega 7)
   clocks or using unstable manual undervolting. Use when inspecting active CPU clock/boost caps,
   creating or switching between Cool (<4 GHz), Balanced-Cap, 4.2 GHz Performance, and Stock Turbo
-  profiles, or tuning PROCFREQMAX / PERFBOOSTMODE via deterministic CLI commands.
+  profiles, or tuning PROCFREQMAX / PERFBOOSTMODE via deterministic CLI commands. Do NOT use for Linux/macOS tuning, GPU overclocking, or manual undervolting.
 ---
 
 # CPU Power Profiles (`power-profiles`)

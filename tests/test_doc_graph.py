@@ -58,6 +58,37 @@ class DocGraphTests(unittest.TestCase):
                 ["deep-tutor:docs/ARCHITECTURE.md", "rag-manager:docs/ARCHITECTURE.md"],
             )
 
+    def test_sync_rag_incremental_skips_unchanged_docs(self) -> None:
+        from unittest import mock
+
+        class _FakeResp:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            repo = base / "sample-repo"
+            (repo / "docs").mkdir(parents=True)
+            doc = repo / "docs" / "PRODUCT.md"
+            doc.write_text("# Product v1\n", encoding="utf-8")
+            state_file = base / "doc-rag-state.json"
+
+            graph = doc_graph.build_doc_graph({"sample-repo": repo})
+            with mock.patch("urllib.request.urlopen", return_value=_FakeResp()):
+                first = doc_graph.sync_docs_to_rag(graph, state_path=state_file)
+                self.assertEqual(first["ingested"], 1)
+                self.assertEqual(first["skipped_unchanged"], 0)
+
+                second = doc_graph.sync_docs_to_rag(graph, state_path=state_file)
+                self.assertEqual(second["ingested"], 0)
+                self.assertEqual(second["skipped_unchanged"], 1)
+
+                doc.write_text("# Product v2\n", encoding="utf-8")
+                third = doc_graph.sync_docs_to_rag(graph, state_path=state_file)
+                self.assertEqual(third["ingested"], 1)
+                self.assertEqual(third["skipped_unchanged"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

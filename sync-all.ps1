@@ -638,6 +638,20 @@ if ($SyncMcps) {
     }
 }
 
+# Step 2e: Refresh cross-repo doc-graph.json and incrementally sync changed docs to RAG Manager (non-blocking)
+if (-not $DryRun -and -not $HomeOverride) {
+    $docGraphScript = Join-Path $TemplatesDir 'skills\repo-sync\scripts\doc_graph.py'
+    $pyCmd2 = Get-Command python -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath $docGraphScript) -and $pyCmd2) {
+        try {
+            & $pyCmd2.Source $docGraphScript index | Out-Null
+            & $pyCmd2.Source $docGraphScript sync-rag | Out-Null
+        } catch {
+            Write-Host '[WARN] Doc-graph / RAG sync skipped (non-fatal).' -ForegroundColor Yellow
+        }
+    }
+}
+
 # Step 3: Non-interactive Git commit, rebase, and push
 if (-not $NoGitPush -and -not $DryRun) {
     $gitStatus = @(Invoke-Git @('status', '--porcelain'))

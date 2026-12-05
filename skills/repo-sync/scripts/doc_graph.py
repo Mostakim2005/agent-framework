@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import pathlib
@@ -37,6 +38,11 @@ DEFAULT_GRAPH_PATH = (
     pathlib.Path(os.environ.get("LOCALAPPDATA", str(HOME / "AppData" / "Local")))
     / "ServerManager"
     / "doc-graph.json"
+)
+DEFAULT_RAG_STATE_PATH = (
+    pathlib.Path(os.environ.get("LOCALAPPDATA", str(HOME / "AppData" / "Local")))
+    / "ServerManager"
+    / "doc-rag-state.json"
 )
 
 CODE_ANCHOR_RE = re.compile(
@@ -256,25 +262,77 @@ def query_impact(graph: dict[str, Any], queries: list[str]) -> dict[str, Any]:
     }
 
 
-def sync_docs_to_rag(graph: dict[str, Any], dry_run: bool = False) -> dict[str, Any]:
+def sync_docs_to_rag(
+    graph: dict[str, Any],
+    dry_run: bool = False,
+    state_path: pathlib.Path | None = None,
+    force: bool = False,
+) -> dict[str, Any]:
     reg = read_json_safe(REGISTRY_PATH, {})
     sec = read_json_safe(SECRETS_PATH, {})
     rag_svc = (reg.get("services") or {}).get("ragManager") or {}
     base_url = str(rag_svc.get("url") or "http://127.0.0.1:27130").rstrip("/")
     token = str((sec.get("tokens") or {}).get("ragManager") or "")
 
+    st_file = state_path or DEFAULT_RAG_STATE_PATH
+    prev_hashes: dict[str, str] = {} if force else (read_json_safe(st_file, {}).get("hashes") or {})
+    new_hashes: dict[str, str] = dict(prev_hashes)
+
     docs = list((graph.get("docs") or {}).values())
+    pending: list[tuple[dict[str, Any], str, str]] = []
+    skipped_unchanged = 0
+    for meta in docs:
+        p = pathlib.Path(meta["abs_path"])
+        if not p.is_file():
+            continue
+        content = p.read_text(encoding="utf-8-sig", errors="replace")[:32000]
+        digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        if not force and prev_hashes.get(meta["doc_id"]) == digest:
+            skipped_unchanged += 1
+            continue
+        pending.append((meta, content, digest))
+
     if dry_run:
-        return {"status": "dry_run", "target": f"{base_url}/ingest/event", "doc_count": len(docs), "ingested": 0}
+        return {
+            "status": "dry_run",
+            "target": f"{base_url}/ingest/event",
+            "doc_count": len(docs),
+            "changed": len(pending),
+            "skipped_unchanged": skipped_unchanged,
+            "ingested": 0,
+            "failed": 0,
+        }
+
+    if not pending:
+        return {
+            "status": "ok",
+            "doc_count": len(docs),
+            "changed": 0,
+            "skipped_unchanged": skipped_unchanged,
+            "ingested": 0,
+            "failed": 0,
+        }
 
     # Quick health check
     try:
         req = urllib.request.Request(f"{base_url}/health", method="GET")
         with urllib.request.urlopen(req, timeout=2.0) as resp:
             if resp.status != 200:
-                return {"status": "rag_offline", "hint": "server-manager start reg-ragmanager", "doc_count": len(docs)}
+                return {
+                    "status": "rag_offline",
+                    "hint": "server-manager start reg-ragmanager",
+                    "doc_count": len(docs),
+                    "changed": len(pending),
+                    "skipped_unchanged": skipped_unchanged,
+                }
     except Exception:
-        return {"status": "rag_offline", "hint": "server-manager start reg-ragmanager", "doc_count": len(docs)}
+        return {
+            "status": "rag_offline",
+            "hint": "server-manager start reg-ragmanager",
+            "doc_count": len(docs),
+            "changed": len(pending),
+            "skipped_unchanged": skipped_unchanged,
+        }
 
     ingested = 0
     failed = 0
@@ -282,17 +340,14 @@ def sync_docs_to_rag(graph: dict[str, Any], dry_run: bool = False) -> dict[str, 
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    for meta in docs:
-        p = pathlib.Path(meta["abs_path"])
-        if not p.is_file():
-            continue
+    for meta, content, digest in pending:
         payload = json.dumps(
             {
                 "source": "codebase-docs",
                 "xref_id": f"doc:{meta['doc_id']}",
                 "title": f"{meta['repo']} / {meta['rel_path']}",
-                "path": str(p),
-                "content": p.read_text(encoding="utf-8-sig", errors="replace")[:32000],
+                "path": meta["abs_path"],
+                "content": content,
             }
         ).encode("utf-8")
         req = urllib.request.Request(f"{base_url}/ingest/event", data=payload, headers=headers, method="POST")
@@ -300,12 +355,29 @@ def sync_docs_to_rag(graph: dict[str, Any], dry_run: bool = False) -> dict[str, 
             with urllib.request.urlopen(req, timeout=5.0) as resp:
                 if 200 <= resp.status < 300:
                     ingested += 1
+                    new_hashes[meta["doc_id"]] = digest
                 else:
                     failed += 1
         except Exception:
             failed += 1
 
-    return {"status": "ok" if failed == 0 else "partial", "doc_count": len(docs), "ingested": ingested, "failed": failed}
+    if ingested > 0:
+        write_json_atomic(
+            st_file,
+            {
+                "updated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "hashes": new_hashes,
+            },
+        )
+
+    return {
+        "status": "ok" if failed == 0 else "partial",
+        "doc_count": len(docs),
+        "changed": len(pending),
+        "skipped_unchanged": skipped_unchanged,
+        "ingested": ingested,
+        "failed": failed,
+    }
 
 
 def main() -> int:
@@ -323,8 +395,10 @@ def main() -> int:
     p_imp.add_argument("--refresh", action="store_true", help="Rebuild doc-graph.json before querying")
     p_imp.add_argument("--json", action="store_true")
 
-    p_rag = sub.add_parser("sync-rag", help="Sync indexed repo docs into RAG Manager (codebase-docs).")
+    p_rag = sub.add_parser("sync-rag", help="Incrementally sync changed repo docs into RAG Manager (codebase-docs).")
     p_rag.add_argument("--dry-run", action="store_true")
+    p_rag.add_argument("--force", action="store_true", help="Re-ingest all docs ignoring saved SHA-256 state")
+    p_rag.add_argument("--state", default=str(DEFAULT_RAG_STATE_PATH))
     p_rag.add_argument("--json", action="store_true")
 
     args = parser.parse_args()
@@ -377,11 +451,20 @@ def main() -> int:
 
     if args.cmd == "sync-rag":
         graph = build_doc_graph(discover_repos())
-        res = sync_docs_to_rag(graph, dry_run=args.dry_run)
+        res = sync_docs_to_rag(
+            graph,
+            dry_run=args.dry_run,
+            state_path=pathlib.Path(args.state),
+            force=args.force,
+        )
         if args.json:
             print(json.dumps(res, indent=2))
         else:
-            print(f"RAG Sync: {res['status']} (docs={res.get('doc_count', 0)}, ingested={res.get('ingested', 0)})")
+            print(
+                f"RAG Sync: {res['status']} (docs={res.get('doc_count', 0)}, "
+                f"changed={res.get('changed', 0)}, skipped={res.get('skipped_unchanged', 0)}, "
+                f"ingested={res.get('ingested', 0)})"
+            )
         return 0 if res["status"] in ("ok", "dry_run", "rag_offline") else 1
 
     return 2

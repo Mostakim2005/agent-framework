@@ -1,6 +1,6 @@
 ---
 name: llm
-description: Lightweight LLM model & effort-level comparator powered by Database Manager — queries AA Intelligence Index, cost/task, time/task, token/cache pricing, blended costs, base-model % deltas, and generates interactive Pareto/bar/effort HTML charts.
+description: Lightweight LLM model & effort-level comparator powered by Database Manager — queries AA Intelligence Index, cost/task, time/task, token/cache pricing, blended costs, base-model % deltas, and generates interactive Pareto/bar/effort HTML charts. Do NOT use for calling LLM APIs directly (use gemini-api-dev) or editing Database Manager source code.
 ---
 
 # LLM Model & Effort Advisor (`llm`)

@@ -4,7 +4,7 @@ description: >-
   Use for multi-item or long-running terminal tasks (batch indexing, scans, migrations, media
   processing, builds) to show overall %, remaining items, sub-step chunks, and ETA via
   scripts/progress_tracker.py without polluting stdout or agent context. Renders dual-consumer
-  two-level ASCII progress bars (in-place ANSI on TTY; throttled [ALL]/[CUR] snapshots in logs).
+  two-level ASCII progress bars (in-place ANSI on TTY; throttled [ALL]/[CUR] snapshots in logs). Do NOT use for short <5s commands or single-file operations.
 ---
 
 # Live Dual-Consumer ASCII Progress (`live-progress`)

@@ -5,7 +5,7 @@ description: >-
   C:\ root clutter, scan TEMP/Windows Update/Delivery Optimization/dev caches, audit duplicate
   apps, prune .gemini history, or analyze WizTree lists. Filters durable gains from regenerating
   caches, checks junctions/hardlinks and ecosystem-registry.json, and separates user-space vs.
-  Admin PowerShell commands.
+  Admin PowerShell commands. Do NOT use for deleting tracked git files or Obsidian vault deduplication (use markdown-organizer).
 ---
 
 # Free Up Storage (`free-up-storage`)

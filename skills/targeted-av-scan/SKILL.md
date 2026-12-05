@@ -4,7 +4,7 @@ description: >-
   Run fast, targeted Windows Defender security scans focused on executable/script files and
   persistence hotspots (Scheduled Tasks, Startup, Run keys, Defender exclusions) without scanning
   gigabytes of inert game assets, videos, or books. Use when auditing cracked/downloaded folders,
-  verifying cleanup after malware removal, or checking Windows persistence anomalies.
+  verifying cleanup after malware removal, or checking Windows persistence anomalies. Do NOT use for static code security audits (use code-audit) or full-drive media scans.
 ---
 
 # Targeted Security Scan (`targeted-av-scan`)

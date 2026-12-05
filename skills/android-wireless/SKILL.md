@@ -1,6 +1,6 @@
 ---
 name: android-wireless
-description: Runbook and helper script (`adb_wireless.py`) for connecting physical Android phones over Wireless ADB, auto-forwarding localhost dev servers via `adb reverse`, capturing screenshots/UI dumps, and opening URLs in Android Chrome for real-device UI inspection.
+description: Runbook and helper script (`adb_wireless.py`) for connecting physical Android phones over Wireless ADB, auto-forwarding localhost dev servers via `adb reverse`, capturing screenshots/UI dumps, and opening URLs in Android Chrome for real-device UI inspection. Do NOT use for Android emulator/AVD management (use android-device-hub) or iOS devices.
 ---
 
 # Wireless ADB & Real-Device Testing (`android-wireless`)

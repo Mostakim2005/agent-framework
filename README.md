@@ -51,7 +51,10 @@ flowchart LR
 ## Quick Commands (Windows)
 
 ```powershell
-# Sync AGENTS.md, all skills, and push to GitHub
+# Run 6-stage Agents Framework coherence doctor (see docs/RUNBOOK.md)
+.\doctor.bat
+
+# Sync AGENTS.md, all skills, doc-graph, and push to GitHub
 .\run-sync.bat
 
 # Extract Section 8 live preferences into SECTION8_REVIEW.md

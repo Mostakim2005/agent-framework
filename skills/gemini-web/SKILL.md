@@ -5,7 +5,7 @@ description: >-
   GitHub repo, or archive (.zip/.tar.gz) into an AI-ready Repomix XML snapshot (codebase.xml)
   with line numbers and a strict Git patch-generation prompt, or (2) safely extract, validate,
   apply, and verify numbered Git patch archives (gemini-patches.zip) with dirty-tree checkpoints,
-  Tier A/B/C fallback application, manual .rej resolution, and build/test verification.
+  Tier A/B/C fallback application, manual .rej resolution, and build/test verification. Do NOT use for calling the Gemini API directly (use gemini-api-dev/gemini-api-cli) or routine local git commits.
 ---
 
 # Gemini Web Frontier Handoff (`gemini-web`)
