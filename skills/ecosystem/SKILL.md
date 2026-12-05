@@ -31,7 +31,7 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
 - **`%USERPROFILE%\.local\bin`:** User-PATH CLI executables and `.cmd` shims (`server-manager`, `cloud-manager`, `lit`, `markitdown`, `sacad`, `cli-anything-*`, etc.).
 
 ## 3. Reuse & Integration Rules
-1. **Prefer Existing Tools & Libraries:** If a registered CLI, service/MCP, Python package, or `SharedLibraries` asset already covers >=80% of the need, reuse or bridge it instead of installing a duplicate or writing from scratch.
+1. **Prefer Existing Tools & Libraries:** If a registered CLI, service/MCP, Python package, or `SharedLibraries` asset already covers >=80% of the need, reuse or bridge it instead of installing a duplicate or writing from scratch. When competing tools or a new runtime install require a user choice, confirm via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`).
 2. **Consult the Integration Contract:** When linking multiple local apps (Obsidian, Anki, DeepTutor, RAG Manager, Cloud Manager, etc.), read the `contract` file listed in `ecosystem-registry.json` (`ECOSYSTEM_INTEGRATION_CONTRACT.md`) for shared URI/HTTP/MCP conventions.
 3. **Never Hardcode Occupied Ports:** Run `ecosystem_tool.py ports` before assigning a new localhost port.
 4. **Productizable Interop Standard:** Keep app cores speaking open standards (OpenAPI 3.1 `/openapi.json` + `/health`, MCP, `--json` CLI) and isolate personal local paths (vault names, local bridge/TTS endpoints) into configurable adapters so apps remain shippable to any user.

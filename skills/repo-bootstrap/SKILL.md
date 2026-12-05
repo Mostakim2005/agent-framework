@@ -18,7 +18,7 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
    - Run `GIT_TERMINAL_PROMPT=0 git remote -v`.
    - Copy `%USERPROFILE%\.agent-templates\templates\validate-repo.py` -> `scripts/validate-repo.py` and `templates\report-ci-failure.py` -> `scripts/report-ci-failure.py` (shared hygiene/UTF-8/anchor validator and patch-ready failure reporter used by both `ci.yml` and `local-ci.ps1`).
    - **GitHub-Backed (`https://github.com/Mostakim2005/<repo>` present):** Use `.github/workflows/ci.yml` from `%USERPROFILE%\.agent-templates\templates\ci.yml`. Naming: `kebab-case` on GitHub, `Title Case` with spaces locally, or exact upstream casing for forks (`DeepTutor`, `GaussBoard`).
-   - **Top-Secret Local-Only (No Remote):** Confirm with the user if unsure; **NEVER** create a GitHub repo, add a remote, or push externally. Copy `%USERPROFILE%\.agent-templates\templates\local-ci.ps1` to repo root instead of `.github/workflows/`.
+   - **Top-Secret Local-Only (No Remote):** Confirm via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`) if unsure; **NEVER** create a GitHub repo, add a remote, push externally. Copy `%USERPROFILE%\.agent-templates\templates\local-ci.ps1` to repo root instead of `.github/workflows/`.
 
 2. **Scaffold Plain-Markdown `docs/` & Root `AGENTS.md` (Skip Existing Files Unless Upgrading):**
    - Copy starter templates from `%USERPROFILE%\.agent-templates\templates\`:

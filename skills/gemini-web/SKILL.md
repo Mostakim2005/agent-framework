@@ -64,7 +64,7 @@ You are acting as a senior architect reviewing the attached Repomix XML codebase
 ## Mode 2: Safe Git Patch Applier (`gemini-patches.zip`)
 
 ### Step 1 — Safety Checkpoint
-Run `git status` first. If uncommitted changes exist, **stop and warn the user**—offer `git stash push -u -m "pre-patch-backup"` or a temporary branch (`git checkout -b patch/gemini-apply`).
+Run `git status` first. If uncommitted changes exist, **stop, warn the user, and offer `git stash push -u -m "pre-patch-backup"` vs. a temporary branch (`git checkout -b patch/gemini-apply`) via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`)**.
 
 ### Step 2 — Extract & Read `HANDOFF.md`
 Extract outside tracked files (`.git/tmp-patches`):

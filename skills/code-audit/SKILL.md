@@ -40,7 +40,7 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
 2. **Pre-Audit Waiver & Trap Scan:**
    - Read `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` directly in the target repo first so intentional waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected OSS swaps) and traps are respected rather than re-flagged.
 3. **Adversarial Verification & Guidance Mode:**
-   - **Guidance vs. Full Audit Mode:** Answer focused security or code questions directly without generating full multi-module report files; emit full-repo audit reports only when explicitly requested.
+   - **Guidance vs. Full Audit Mode:** Answer focused security or code questions directly without generating full multi-module report files; emit full-repo audit reports only when explicitly requested. If audit scope, module selection, or high-impact refactor choices are ambiguous, route through `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`).
    - **Trust-Boundary Evidence Bar:** Inspect live implementation code only (never trust READMEs/comments). Attempt to disprove every candidate finding; for security findings, never mark a candidate `confirmed` (severity `Critical`..`Informational`) without a concrete affected principal, resource, trust boundary, and security outcome; otherwise label `needs_validation` (no severity; state exact runtime check).
 4. **Patch-Ready Output (`Downloads\` Only):**
    - Write report directly to `%USERPROFILE%\Downloads\<Repo Title Case> - <Short Audit Topic>.md` (preserving exact upstream fork casing; never leave disposable reports in the workspace).

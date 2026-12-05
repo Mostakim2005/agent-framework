@@ -22,7 +22,7 @@ Turns sprawling, multi-paste, or multi-version Markdown notes and Obsidian vault
    - Never break or drop `[[wikilinks]]`, `![[embeds]]`, `^block-id` markers, `> [!callout]` headers, `%%comments%%`, inline `#tags`, task checkboxes (`- [ ]`, `- [x]`, `- [/]`, `- [-]`), Dataview inline fields (`key:: value`), or executable plugin blocks (`dataview`, `dataviewjs`, `tasks`, `tracker`, `templater`, `meta-bind`, `button`, `kanban`, `ad-*`).
    - **Incoming Backlink Protection (`--vault`):** If other notes in the vault link to `[[ThisNote#Heading]]` or `[[ThisNote#^block-id]]`, **never rename or remove those referenced headings or block IDs**.
 3. **Default Mode = Lossless Merge + Structural Cleanup:**
-   - Do **not** condense or summarize away caveats, prompts, examples, or edge-case notes unless the user explicitly asks to shorten/summarize.
+   - Do **not** condense or summarize away caveats, prompts, examples, or edge-case notes unless the user explicitly asks to shorten/summarize. If split/archive/condense intent or conflicting note versions are ambiguous, confirm via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`).
 4. **Sensitive / NSFW Notes:**
    - If the user asks not to echo sensitive/NSFW content in chat, edit the file directly on disk and report only structural summaries, file links, and audit/token metrics.
 
