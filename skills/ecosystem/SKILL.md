@@ -54,8 +54,10 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
   ```powershell
   python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\sync_mcps.py" --wire-ecosystem --clean-dead
   ```
-- **Start Closed Ecosystem Services On Demand (Never Fail Because Service/Obsidian Was Offline):**
+- **Start Any Closed Service / Server On Demand (Never Fail Because Service/App Was Offline):**
+  - **General Rule:** If *any* required local service or server (`ragManager`, `cloudManager`, `deepTutor`, `paradeeTts`, `ollama`, `databaseManager`, etc.) is offline, inspect IDs with `server-manager status --json`, start it via `server-manager start <service-id>`, and poll its `/health` endpoint until ready before running the task. If you started a service solely as a temporary dependency for that task (and it was stopped beforehand), stop it cleanly (`server-manager stop <service-id>`) when done.
   - `ragManager` (`:27130`): `server-manager start reg-ragmanager` (CLI fallback: `uv run rag-manager ...`)
   - `cloudManager` (`:59432`): `server-manager start reg-cloudmanager` (CLI fallback: `cloud-manager ...`)
+  - `ollama` (`:11434`): `server-manager start reg-ollama` (required for vector embeddings)
   - `obsidianAgentManager` (`:27125`) & any app/CLI/MCP needing Obsidian: check `http://127.0.0.1:27125/health`; if offline, launch Obsidian and wait for the bridge via `python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_common.py" ensure-obsidian --json` (reads default vault from `ecosystem-registry.json`; preferred over `server-manager start`, which closes spawned GUI pipes when the Server Manager daemon is offline). If the session's MCP client cached the dead connection before Obsidian started, immediately continue via `cli-anything-obsidian --api-key <token>` or authenticated loopback HTTP (`http://127.0.0.1:27125` with `tokens.obsidianAgentManager` from `%USERPROFILE%\.local\share\ecosystem-secrets.json`).
 - **Audit MCPs, Contracts & GitNexus Readiness:** Run `python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_doctor.py"` (or `--contract --json` to verify modular `PC Manager/contracts/`, zero port collisions, and active initiatives).

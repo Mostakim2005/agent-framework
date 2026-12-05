@@ -17,6 +17,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -262,17 +263,38 @@ def query_impact(graph: dict[str, Any], queries: list[str]) -> dict[str, Any]:
     }
 
 
+_SOURCE_APP_MAP = {
+    "deeptutor": "deeptutor",
+    "mermaid-manager": "mermaid-manager",
+    "gaussboard": "gaussboard",
+    "obsidian-agent-manager": "obsidian",
+    "anki-pentagram-bridge": "anki",
+    "rag-manager": "books",
+}
+
+
+def _probe_http_ok(url: str, timeout: float = 2.0) -> bool:
+    try:
+        req = urllib.request.Request(url, method="GET")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+
 def sync_docs_to_rag(
     graph: dict[str, Any],
     dry_run: bool = False,
     state_path: pathlib.Path | None = None,
     force: bool = False,
+    wake: bool = False,
 ) -> dict[str, Any]:
     reg = read_json_safe(REGISTRY_PATH, {})
     sec = read_json_safe(SECRETS_PATH, {})
     rag_svc = (reg.get("services") or {}).get("ragManager") or {}
     base_url = str(rag_svc.get("url") or "http://127.0.0.1:27130").rstrip("/")
     token = str((sec.get("tokens") or {}).get("ragManager") or "")
+    ollama_url = str(((reg.get("services") or {}).get("ollama") or {}).get("url") or "http://127.0.0.1:11434").rstrip("/")
 
     st_file = state_path or DEFAULT_RAG_STATE_PATH
     prev_hashes: dict[str, str] = {} if force else (read_json_safe(st_file, {}).get("hashes") or {})
@@ -295,7 +317,7 @@ def sync_docs_to_rag(
     if dry_run:
         return {
             "status": "dry_run",
-            "target": f"{base_url}/ingest/event",
+            "target": f"{base_url}/v1/ingest/event",
             "doc_count": len(docs),
             "changed": len(pending),
             "skipped_unchanged": skipped_unchanged,
@@ -313,26 +335,39 @@ def sync_docs_to_rag(
             "failed": 0,
         }
 
-    # Quick health check
-    try:
-        req = urllib.request.Request(f"{base_url}/health", method="GET")
-        with urllib.request.urlopen(req, timeout=2.0) as resp:
-            if resp.status != 200:
-                return {
-                    "status": "rag_offline",
-                    "hint": "server-manager start reg-ragmanager",
-                    "doc_count": len(docs),
-                    "changed": len(pending),
-                    "skipped_unchanged": skipped_unchanged,
-                }
-    except Exception:
+    started_rag = False
+    started_ollama = False
+    # Quick health check (with optional temporary wake)
+    rag_up = _probe_http_ok(f"{base_url}/health", timeout=2.0)
+    if not rag_up and wake:
+        subprocess.run(["server-manager", "start", "reg-ragmanager"], capture_output=True, text=True, check=False)
+        started_rag = True
+        deadline = time.monotonic() + 20.0
+        while time.monotonic() < deadline:
+            if _probe_http_ok(f"{base_url}/health", timeout=2.0):
+                rag_up = True
+                break
+            time.sleep(0.5)
+
+    if not rag_up:
+        if started_rag:
+            subprocess.run(["server-manager", "stop", "reg-ragmanager"], capture_output=True, text=True, check=False)
         return {
             "status": "rag_offline",
-            "hint": "server-manager start reg-ragmanager",
+            "hint": "server-manager start reg-ragmanager (or pass --wake)",
             "doc_count": len(docs),
             "changed": len(pending),
             "skipped_unchanged": skipped_unchanged,
         }
+
+    if wake and not _probe_http_ok(f"{ollama_url}/api/tags", timeout=1.5):
+        subprocess.run(["server-manager", "start", "reg-ollama"], capture_output=True, text=True, check=False)
+        started_ollama = True
+        deadline = time.monotonic() + 15.0
+        while time.monotonic() < deadline:
+            if _probe_http_ok(f"{ollama_url}/api/tags", timeout=1.5):
+                break
+            time.sleep(0.5)
 
     ingested = 0
     failed = 0
@@ -340,26 +375,31 @@ def sync_docs_to_rag(
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    for meta, content, digest in pending:
-        payload = json.dumps(
-            {
-                "source": "codebase-docs",
-                "xref_id": f"doc:{meta['doc_id']}",
-                "title": f"{meta['repo']} / {meta['rel_path']}",
-                "path": meta["abs_path"],
-                "content": content,
-            }
-        ).encode("utf-8")
-        req = urllib.request.Request(f"{base_url}/ingest/event", data=payload, headers=headers, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=5.0) as resp:
-                if 200 <= resp.status < 300:
-                    ingested += 1
-                    new_hashes[meta["doc_id"]] = digest
-                else:
-                    failed += 1
-        except Exception:
-            failed += 1
+    try:
+        for meta, content, digest in pending:
+            src_app = _SOURCE_APP_MAP.get(str(meta.get("repo") or "").lower(), "obsidian")
+            payload = json.dumps(
+                {
+                    "source_app": src_app,
+                    "file_path": meta["abs_path"],
+                    "xref_id": f"doc:{meta['doc_id']}",
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(f"{base_url}/v1/ingest/event", data=payload, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=20.0) as resp:
+                    if 200 <= resp.status < 300:
+                        ingested += 1
+                        new_hashes[meta["doc_id"]] = digest
+                    else:
+                        failed += 1
+            except Exception:
+                failed += 1
+    finally:
+        if started_rag:
+            subprocess.run(["server-manager", "stop", "reg-ragmanager"], capture_output=True, text=True, check=False)
+        if started_ollama:
+            subprocess.run(["server-manager", "stop", "reg-ollama"], capture_output=True, text=True, check=False)
 
     if ingested > 0:
         write_json_atomic(
@@ -377,6 +417,7 @@ def sync_docs_to_rag(
         "skipped_unchanged": skipped_unchanged,
         "ingested": ingested,
         "failed": failed,
+        "woke_temporarily": started_rag,
     }
 
 
@@ -398,6 +439,7 @@ def main() -> int:
     p_rag = sub.add_parser("sync-rag", help="Incrementally sync changed repo docs into RAG Manager (codebase-docs).")
     p_rag.add_argument("--dry-run", action="store_true")
     p_rag.add_argument("--force", action="store_true", help="Re-ingest all docs ignoring saved SHA-256 state")
+    p_rag.add_argument("--wake", action="store_true", help="Temporarily start RAG Manager (and Ollama if needed) and stop afterwards")
     p_rag.add_argument("--state", default=str(DEFAULT_RAG_STATE_PATH))
     p_rag.add_argument("--json", action="store_true")
 
@@ -456,6 +498,7 @@ def main() -> int:
             dry_run=args.dry_run,
             state_path=pathlib.Path(args.state),
             force=args.force,
+            wake=args.wake,
         )
         if args.json:
             print(json.dumps(res, indent=2))
