@@ -23,7 +23,7 @@ def run_step(cmd: list[str], cwd: pathlib.Path = ROOT) -> tuple[int, str, str]:
     return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
 
 
-def run_doctor(fix: bool = False) -> dict[str, Any]:
+def run_doctor(fix: bool = False, wake_rag: bool = False) -> dict[str, Any]:
     checks: list[dict[str, Any]] = []
 
     # 1. Framework hygiene, UTF-8, ASCII PS1, skill frontmatter & weight linter
@@ -53,7 +53,10 @@ def run_doctor(fix: bool = False) -> dict[str, Any]:
 
     # 4. Cross-repo doc-graph index + hash-incremental RAG sync
     rc_idx, out_idx, err_idx = run_step([sys.executable, "skills/repo-sync/scripts/doc_graph.py", "index", "--json"])
-    rc_rag, out_rag, _ = run_step([sys.executable, "skills/repo-sync/scripts/doc_graph.py", "sync-rag", "--json"])
+    rag_cmd = [sys.executable, "skills/repo-sync/scripts/doc_graph.py", "sync-rag", "--json"]
+    if wake_rag:
+        rag_cmd.append("--wake")
+    rc_rag, out_rag, _ = run_step(rag_cmd)
     idx_info = json.loads(out_idx) if (rc_idx == 0 and out_idx.startswith("{")) else {}
     rag_info = json.loads(out_rag) if (rc_rag == 0 and out_rag.startswith("{")) else {}
     rag_status = rag_info.get("status", "error")
@@ -108,9 +111,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Agents Framework 6-stage coherence doctor.")
     parser.add_argument("--json", action="store_true", help="Emit deterministic JSON output")
     parser.add_argument("--fix", action="store_true", help="Run live harness sync instead of -DryRun")
+    parser.add_argument("--wake-rag", action="store_true", help="Temporarily wake RAG Manager to ingest changed docs during check")
     args = parser.parse_args()
 
-    result = run_doctor(fix=args.fix)
+    result = run_doctor(fix=args.fix, wake_rag=args.wake_rag)
     if args.json:
         print(json.dumps(result, indent=2))
     else:

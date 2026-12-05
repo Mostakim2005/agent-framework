@@ -3,7 +3,7 @@
 Operational guide for humans and non-frontier models (AA Index 30–35) to verify, sync, and maintain Agents Framework (`Mostakim2005/agent-templates`) as one coherent system.
 
 ## 1. Quickstart Commands
-- **Full 6-Stage Health Check (Read-Only):** `.\doctor.bat` (or `.\doctor.bat --json`)
+- **Full 6-Stage Health Check (Read-Only):** `.\doctor.bat` (or `.\doctor.bat --json`, or `.\doctor.bat --wake-rag` to temporarily wake `RAG Manager` and ingest changed docs)
 - **Health Check + Live Harness Sync:** `.\doctor.bat --fix`
 - **Sync All 6 Harnesses + Doc Graph + Push:** `.\run-sync.bat`
 - **Extract Section 8 Live Preferences:** `.\run-extract.bat`
@@ -37,5 +37,5 @@ Operational guide for humans and non-frontier models (AA Index 30–35) to verif
 | :--- | :--- | :--- |
 | `ci_validate.py` warns on `SKILL.md` size or missing `Do NOT` | New/edited skill exceeded 6.5 KB without `references/` or lacks negative trigger | Split detailed tables into `skills/<name>/references/` and add `Do NOT use for...` in frontmatter |
 | `sync_skill_index.py --check` fails | New skill missing from `AGENTS.md` Section 5 or `sync-manifest.json` | Add 1-line trigger in `AGENTS.md` Section 5 and pack entry in `sync-manifest.json` |
-| `doc_graph_and_rag` reports `WARN (rag=rag_offline)` | `RAG Manager` daemon (`:27130`) is stopped | Run `server-manager start reg-ragmanager`, then re-run `.\doctor.bat` |
+| `doc_graph_and_rag` reports `WARN (rag=rag_offline)` | `RAG Manager` daemon (`:27130`) is stopped | Run `.\doctor.bat --wake-rag` (or `python skills/repo-sync/scripts/doc_graph.py sync-rag --wake --json`) |
 | `sync-all.ps1` refuses to commit | Untracked `TEMP_*.md`, `HANDOVER.md`, or `.env` in repo | Fold durable facts into `docs/` and delete the temporary file |

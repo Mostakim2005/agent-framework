@@ -387,7 +387,7 @@ def sync_docs_to_rag(
             ).encode("utf-8")
             req = urllib.request.Request(f"{base_url}/v1/ingest/event", data=payload, headers=headers, method="POST")
             try:
-                with urllib.request.urlopen(req, timeout=20.0) as resp:
+                with urllib.request.urlopen(req, timeout=45.0) as resp:
                     if 200 <= resp.status < 300:
                         ingested += 1
                         new_hashes[meta["doc_id"]] = digest
