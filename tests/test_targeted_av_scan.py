@@ -110,6 +110,32 @@ class TargetedAvScanTests(unittest.TestCase):
         self.assertEqual(len(audit["flagged_tasks"]), 1)
         self.assertEqual(audit["flagged_tasks"][0]["TaskName"], "dllhost")
 
+    def test_default_scan_roots_reads_env_and_registry(self) -> None:
+        import json
+        import os
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            reg_dir = base / "from_registry"
+            env_dir = base / "from_env"
+            reg_dir.mkdir()
+            env_dir.mkdir()
+            reg_file = base / "ecosystem-registry.json"
+            reg_file.write_text(json.dumps({"paths": {"avScanExtraRoots": [str(reg_dir)]}}), encoding="utf-8")
+
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "TARGETED_AV_EXTRA_ROOTS": str(env_dir),
+                    "TEMP": str(base / "no_temp"),
+                    "LOCALAPPDATA": str(base / "no_localappdata"),
+                },
+            ):
+                roots = av.default_scan_roots(registry_path=reg_file)
+            self.assertIn(reg_dir.resolve(), roots)
+            self.assertIn(env_dir.resolve(), roots)
+
 
 if __name__ == "__main__":
     unittest.main()

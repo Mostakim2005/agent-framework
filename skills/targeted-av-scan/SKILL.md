@@ -22,14 +22,14 @@ av-scan audit --json
 # 2. Preview what will be scanned (counts & GB) without invoking MpCmdRun.exe
 av-scan scan --dry-run --json
 
-# 3. Scan default hotspots (E:\Cracked, Downloads, Temp, Public) for executables & scripts
+# 3. Scan default hotspots (Downloads, Temp, Public, plus any local paths.avScanExtraRoots / TARGETED_AV_EXTRA_ROOTS) for executables & scripts
 av-scan scan
 
 # 4. Full recommended security sweep (run in Administrator PowerShell for QuickScan + exclusions)
 av-scan scan --quick-scan --include-archives --json
 
 # 5. Scan custom folder(s)
-av-scan scan --paths "E:\Cracked" "C:\ProgramData" --include-archives
+av-scan scan --paths "D:\Downloads\Apps" "C:\ProgramData" --include-archives
 ```
 
 *(Direct Python path: `python "%USERPROFILE%\.agent-templates\skills\targeted-av-scan\scripts\targeted_av_scan.py" ...`)*

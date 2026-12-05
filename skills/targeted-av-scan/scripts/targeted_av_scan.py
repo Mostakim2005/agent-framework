@@ -107,10 +107,26 @@ def find_mpcmdrun() -> pathlib.Path | None:
     return None
 
 
-def default_scan_roots() -> list[pathlib.Path]:
+def _load_registry_extra_roots(registry_path: pathlib.Path | None = None) -> list[pathlib.Path]:
+    reg_file = registry_path or (pathlib.Path.home() / ".local" / "share" / "ecosystem-registry.json")
+    if not reg_file.is_file():
+        return []
+    try:
+        reg = json.loads(reg_file.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return []
+    raw = ((reg.get("paths") or {}).get("avScanExtraRoots"))
+    if isinstance(raw, str) and raw.strip():
+        return [pathlib.Path(raw.strip())]
+    if isinstance(raw, list):
+        return [pathlib.Path(str(item).strip()) for item in raw if str(item).strip()]
+    return []
+
+
+def default_scan_roots(registry_path: pathlib.Path | None = None) -> list[pathlib.Path]:
     home = pathlib.Path.home()
     candidates = [
-        pathlib.Path(r"E:\Cracked"),
+        *_load_registry_extra_roots(registry_path),
         home / "Downloads",
         pathlib.Path(os.environ.get("TEMP", str(home / "AppData" / "Local" / "Temp"))),
         pathlib.Path(os.environ.get("LOCALAPPDATA", str(home / "AppData" / "Local"))) / "Temp",

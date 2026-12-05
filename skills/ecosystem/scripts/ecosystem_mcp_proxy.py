@@ -98,7 +98,7 @@ def resolve_server_target(
     token = str(tokens.get(spec["token_key"]) or "")
     sm_url = str((services.get("serverManager") or {}).get("url") or DEFAULT_SERVER_MANAGER_URL)
     sm_token = str(tokens.get("serverManager") or "")
-    vault_name = str((apps.get("obsidian") or {}).get("vaultName") or "Nihon")
+    vault_name = str((apps.get("obsidian") or {}).get("vaultName") or "")
 
     parsed = urllib.parse.urlparse(mcp_url)
     host = parsed.hostname or "127.0.0.1"
@@ -167,7 +167,7 @@ def wake_backend(target: dict[str, Any], timeout_seconds: float = 20.0) -> tuple
 
     wake_kind = target["wake_kind"]
     if wake_kind == "obsidian":
-        vault = str(target.get("vault_name") or "Nihon")
+        vault = str(target.get("vault_name") or "")
         try:
             script_dir = str(pathlib.Path(__file__).resolve().parent)
             if script_dir not in sys.path:

@@ -96,7 +96,7 @@ def resolve_harness_mcp_paths(home: pathlib.Path | None = None) -> dict[str, pat
     return out or defaults
 
 
-def resolve_obsidian_vault_name(default: str = "Nihon") -> str:
+def resolve_obsidian_vault_name(default: str = "") -> str:
     """Read Obsidian vault name from ecosystem-registry.json, falling back to default."""
     reg = read_json_safe(REGISTRY_PATH, {})
     vault = ((reg.get("apps") or {}).get("obsidian") or {}).get("vaultName")

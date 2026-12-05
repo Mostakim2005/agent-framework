@@ -13,9 +13,9 @@ Operations and incident-response guide so humans and low-quota / weaker models c
 | Command | Purpose | Key Flags | Example |
 | :--- | :--- | :--- | :--- |
 | `av-scan audit` | Audit hidden/script Scheduled Tasks, `Run`/`RunOnce` keys, and Defender exclusions | `--json` | `av-scan audit --json` |
-| `av-scan scan` | Scan executable/script files via `MpCmdRun.exe -ScanType 3` | `--paths`, `--include-archives`, `--include-programdata`, `--include-large`, `--max-file-mb`, `--quick-scan`, `--dry-run`, `--json` | `av-scan scan --paths "E:\Cracked" "Downloads" --include-archives` |
+| `av-scan scan` | Scan executable/script files via `MpCmdRun.exe -ScanType 3` | `--paths`, `--include-archives`, `--include-programdata`, `--include-large`, `--max-file-mb`, `--quick-scan`, `--dry-run`, `--json` | `av-scan scan --paths "D:\Downloads\Apps" "Downloads" --include-archives` |
 
-**Default scan roots (deduplicated automatically):** `E:\Cracked` (if present), `%USERPROFILE%\Downloads`, `%TEMP%`, `%LOCALAPPDATA%\Temp`, and `C:\Users\Public`.
+**Default scan roots (deduplicated automatically):** `%USERPROFILE%\Downloads`, `%TEMP%`, `%LOCALAPPDATA%\Temp`, `C:\Users\Public`, plus any local extra roots configured in `%USERPROFILE%\.local\share\ecosystem-registry.json` (`paths.avScanExtraRoots`) or the `TARGETED_AV_EXTRA_ROOTS` environment variable.
 **Default scanned extensions:** `.exe`, `.dll`, `.msi`, `.msix`, `.bat`, `.cmd`, `.ps1`, `.psm1`, `.vbs`, `.vbe`, `.js`, `.jse`, `.wsf`, `.wsh`, `.scr`, `.com`, `.hta`, `.lnk` (add `.zip`, `.rar`, `.7z`, `.iso` with `--include-archives`).
 
 ## 3. Targeted Test & Smoke Matrix
