@@ -43,6 +43,9 @@ class FreeUpStorageAndInteractiveGateTests(unittest.TestCase):
         self.assertIn("AUTO-GENERATED ADMIN POWERSHELL BLOCK", text)
         self.assertIn("WizTreeCsv", text)
         self.assertIn("PROTECTED", text)
+        for protected_dir in (".dsh", ".android", ".stacher", ".serena", ".ollama"):
+            self.assertIn(protected_dir, text)
+            self.assertIn(f"\\\\\\{protected_dir}\\\\", text)
 
     def test_interactive_skills_reference_ask_question(self) -> None:
         for name in (

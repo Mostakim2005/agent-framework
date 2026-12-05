@@ -58,7 +58,7 @@ $protectedUserDirs = @{
     '.cli-hub'       = 'PROTECTED (Ecosystem CLI Hub)'
     '.cli-proxy-api' = 'PROTECTED (Ecosystem CLI Proxy API)'
     '.local'         = 'PROTECTED (Local bins, ecosystem-registry.json)'
-    '.stacher'       = 'KEEP_LIVE_BINARIES (Only unpacked archives safe)'
+    '.stacher'       = 'PROTECTED (Live yt-dlp/ffmpeg/ffprobe/deno & subscriptions)'
 }
 
 $wizTreeExe = Get-WizTreeExe
@@ -78,7 +78,7 @@ if ($RunWizTree -and $isAdmin -and $wizTreeExe -and -not $WizTreeCsv) {
 
 if ($WizTreeCsv -and (Test-Path -LiteralPath $WizTreeCsv)) {
     Write-Output "`n=== 1B. WIZTREE CSV TOP FOLDERS (>100 MB, BLOCKLIST FILTERED) ==="
-    $blockPattern = '\\Windows\\WinSxS\\|\\Windows\\Installer\\|\\ProgramData\\Package Cache\\|\\SharedLibraries\\|\\\.serena\\|\\\.ollama\\|\\\.dsh\\|\\\.android\\|\\\.cli-hub\\|\\\.cli-proxy-api\\'
+    $blockPattern = '\\Windows\\WinSxS\\|\\Windows\\Installer\\|\\ProgramData\\Package Cache\\|\\SharedLibraries\\|\\\.serena\\|\\\.ollama\\|\\\.dsh\\|\\\.android\\|\\\.stacher\\|\\\.cli-hub\\|\\\.cli-proxy-api\\'
     $lines = Get-Content -LiteralPath $WizTreeCsv | Where-Object { $_ -and ($_ -notmatch '^Allocated|^File Name') }
     $parsed = foreach ($ln in $lines) {
         $cols = $ln -split ','

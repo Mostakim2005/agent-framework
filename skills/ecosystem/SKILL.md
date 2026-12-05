@@ -26,8 +26,8 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
 *(In other skill roots, resolve `scripts/ecosystem_tool.py` relative to this `SKILL.md`.)*
 
 ## 2. What Lives Where (Single Source of Truth)
-- **`%USERPROFILE%\.local\share\ecosystem-registry.json`:** Registered local `apps` (paths, CLIs, URI schemes, ports), `services` (HTTP/MCP endpoints), `toolchains` (`ffmpeg`, `qpdf`, `magick`, `pandoc`, `typst`, `lit`, `markitdown`, `cli-anything-*`, `rclone`, `kopia`), `pythonPackages`, and `contract` (`ECOSYSTEM_INTEGRATION_CONTRACT.md`).
-- **`%LOCALAPPDATA%\SharedLibraries\libraries.json`:** Reusable offline JS/WASM/CSS/media-mapping assets (`katex`, `pdfjs`, `tesseract`, `3dmol`, `nerdamer`, `d3`, `alpinejs`, `vue`, `marked`, `m3-tokens`, `lucide`, etc.).
+- **`%USERPROFILE%\.local\share\ecosystem-registry.json`:** Registered local `apps` (paths, CLIs, URI schemes, ports), `services` (HTTP/MCP endpoints), `toolchains` (`ffmpeg`, `ffprobe`, `yt-dlp`, `deno`, `qpdf`, `magick`, `pandoc`, `typst`, `lit`, `markitdown`, `cli-anything-*`, `rclone`, `kopia`), `pythonPackages`, and `contract` (`ECOSYSTEM_INTEGRATION_CONTRACT.md`).
+- **`%LOCALAPPDATA%\SharedLibraries\libraries.json`:** Reusable offline JS/WASM/CSS/media-mapping assets and standalone CLI toolchains (`katex`, `pdfjs`, `tesseract`, `3dmol`, `nerdamer`, `d3`, `alpinejs`, `vue`, `marked`, `m3-tokens`, `lucide`, `qpdf-cli`, `imagemagick-cli`, `ffmpeg-cli`, `ffprobe-cli`, `yt-dlp-cli`, `deno-cli`).
 - **`%USERPROFILE%\.local\bin`:** User-PATH CLI executables and `.cmd` shims (`server-manager`, `cloud-manager`, `lit`, `markitdown`, `sacad`, `cli-anything-*`, etc.).
 
 ## 3. Reuse & Integration Rules
