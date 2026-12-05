@@ -15,3 +15,15 @@ Thumbs.db
 desktop.ini
 *.tmp
 *.bak
+
+# Ephemeral agent docs & local secrets
+TEMP_*.md
+HANDOVER.md
+.env
+.env.*
+
+# Local tool caches & unused Claude/GitNexus generated files
+.gitnexus/
+.serena/
+CLAUDE.md
+.claude/

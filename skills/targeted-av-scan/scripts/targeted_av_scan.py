@@ -116,6 +116,11 @@ def default_scan_roots() -> list[pathlib.Path]:
         pathlib.Path(os.environ.get("LOCALAPPDATA", str(home / "AppData" / "Local"))) / "Temp",
         pathlib.Path(r"C:\Users\Public"),
     ]
+    extra_raw = os.environ.get("TARGETED_AV_EXTRA_ROOTS", "")
+    for item in extra_raw.split(os.pathsep):
+        cleaned = item.strip()
+        if cleaned:
+            candidates.append(pathlib.Path(cleaned))
     return deduplicate_paths([p for p in candidates if p.exists()])
 
 
@@ -127,16 +132,28 @@ def deduplicate_paths(paths: list[pathlib.Path]) -> list[pathlib.Path]:
             rp = p.resolve()
         except OSError:
             rp = p
-        key = str(rp).lower()
+        key = str(rp).lower() if os.name == "nt" else str(rp)
         if key not in seen:
             seen.add(key)
             resolved.append(rp)
+
+    def _is_child_of(child: pathlib.Path, parent: pathlib.Path) -> bool:
+        if os.name == "nt":
+            c_parts = tuple(part.lower() for part in child.parts)
+            p_parts = tuple(part.lower() for part in parent.parts)
+            return len(c_parts) > len(p_parts) and c_parts[: len(p_parts)] == p_parts
+        try:
+            return child != parent and child.is_relative_to(parent)
+        except AttributeError:
+            c_parts = child.parts
+            p_parts = parent.parts
+            return len(c_parts) > len(p_parts) and c_parts[: len(p_parts)] == p_parts
+
     # Drop child paths already covered by a parent directory in the list.
     out: list[pathlib.Path] = []
-    for cand in sorted(resolved, key=lambda x: len(str(x))):
-        cand_low = str(cand).lower().rstrip("\\/") + "\\"
+    for cand in sorted(resolved, key=lambda x: len(x.parts)):
         if any(
-            cand.is_dir() and cand_low.startswith(str(parent).lower().rstrip("\\/") + "\\")
+            cand.is_dir() and _is_child_of(cand, parent)
             for parent in out
             if parent.is_dir()
         ):

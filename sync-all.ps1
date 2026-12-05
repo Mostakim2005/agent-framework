@@ -1,45 +1,54 @@
 <#
 .SYNOPSIS
-  Symlink/HardLink synchronization and Section 8 preference extraction across all AI agent harnesses.
+  Manifest-driven synchronization and Section 8 preference extraction across AI agent harnesses.
 
 .DESCRIPTION
-  Links master AGENTS.md (SymbolicLink -> HardLink -> copy fallback) to all 7 harnesses:
-  1. Antigravity       : %USERPROFILE%\.gemini\AGENTS.md
-  2. DeepSeek Harness  : %USERPROFILE%\.dsh\AGENTS.md
-  3. OpenCode          : %USERPROFILE%\.config\opencode\AGENTS.md
-  4. Command Code      : %USERPROFILE%\.commandcode\AGENTS.md
-  5. Claude Code       : %USERPROFILE%\.claude\CLAUDE.md
-  6. Codex / ChatGPT   : %USERPROFILE%\.codex\AGENTS.md
-  7. Freebuff          : %USERPROFILE%\.AGENTS.md
+  Reads sync-manifest.json to link master AGENTS.md (SymbolicLink -> HardLink -> copy fallback)
+  across all configured harnesses (Antigravity, DeepSeekHarness, OpenCode, CommandCode, Codex,
+  Freebuff), incrementally sync skills (filtered by -Packs) across all skill roots, and sync
+  Antigravity plugins with orphan pruning.
 
-  Also copies every skill in %USERPROFILE%\.agent-templates\skills\* as real directories
-  (with .agent-templates-managed.json orphan pruning) into all 5 skill roots:
-  Antigravity (~/.gemini/config/skills), ClaudeCode, Codex, OpenCode, and AgentsStd,
-  and removes any legacy ~/.agent-templates/skills entry from ~/.gemini/config/skills.json.
-
-  Pass -Extract to generate SECTION8_REVIEW.md (harness link status + unique Section 8 prefs)
-  without modifying links or pushing to GitHub.
+  Pass -Extract to generate SECTION8_REVIEW.md without modifying links or pushing to GitHub.
+  Pass -DryRun to preview planned changes without writing files or pushing.
+  Pass -HomeOverride <dir> to smoke-test against an isolated temp home directory.
 #>
 [CmdletBinding()]
 param(
     [string]$TemplatesDir,
     [string]$CommitMessage,
     [string]$OutputFile,
+    [string[]]$Packs = @('all'),
+    [string]$HomeOverride = '',
     [switch]$Extract,
     [switch]$NoGitPush,
     [switch]$CopyOnly,
-    [switch]$SyncMcps
+    [switch]$SyncMcps,
+    [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
 $env:GIT_TERMINAL_PROMPT = '0'
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
+$targetHome = if ($HomeOverride) { $HomeOverride } else { $env:USERPROFILE }
+if (-not (Test-Path -LiteralPath $targetHome)) {
+    if ($DryRun) {
+        Write-Host "[DRY-RUN] Would create home root: $targetHome" -ForegroundColor Cyan
+    } else {
+        New-Item -ItemType Directory -Path $targetHome -Force | Out-Null
+    }
+}
+
 if (-not $TemplatesDir) {
     $TemplatesDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Definition }
 }
+if (-not $TemplatesDir -and $env:AGENT_FRAMEWORK_HOME) {
+    $TemplatesDir = $env:AGENT_FRAMEWORK_HOME
+}
 if (-not $TemplatesDir) {
-    $TemplatesDir = (Join-Path $env:USERPROFILE '.agent-templates')
+    $prefDir = Join-Path $env:USERPROFILE '.agent-framework'
+    $legacyDir = Join-Path $env:USERPROFILE '.agent-templates'
+    $TemplatesDir = if (Test-Path -LiteralPath $prefDir) { $prefDir } else { $legacyDir }
 }
 
 $masterPath = (Resolve-Path -LiteralPath (Join-Path $TemplatesDir 'AGENTS.md')).Path
@@ -47,22 +56,63 @@ if (-not (Test-Path -LiteralPath $masterPath)) {
     throw "Master protocol not found: $masterPath"
 }
 
-$harnesses = [ordered]@{
-    'Antigravity'     = (Join-Path $env:USERPROFILE '.gemini\AGENTS.md')
-    'DeepSeekHarness' = (Join-Path $env:USERPROFILE '.dsh\AGENTS.md')
-    'OpenCode'        = (Join-Path $env:USERPROFILE '.config\opencode\AGENTS.md')
-    'CommandCode'     = (Join-Path $env:USERPROFILE '.commandcode\AGENTS.md')
-    'ClaudeCode'      = (Join-Path $env:USERPROFILE '.claude\CLAUDE.md')
-    'Codex'           = (Join-Path $env:USERPROFILE '.codex\AGENTS.md')
-    'Freebuff'        = (Join-Path $env:USERPROFILE '.AGENTS.md')
+$manifestFile = Join-Path $TemplatesDir 'sync-manifest.json'
+if (-not (Test-Path -LiteralPath $manifestFile)) {
+    throw "Sync manifest not found: $manifestFile"
+}
+$manifest = ([System.IO.File]::ReadAllText($manifestFile, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+
+function Join-HomeRel([string]$BaseHome, [string]$RelPath) {
+    return (Join-Path $BaseHome ($RelPath -replace '/', '\'))
 }
 
-$skillRoots = [ordered]@{
-    'Antigravity' = (Join-Path $env:USERPROFILE '.gemini\config\skills')
-    'ClaudeCode'  = (Join-Path $env:USERPROFILE '.claude\skills')
-    'Codex'       = (Join-Path $env:USERPROFILE '.codex\skills')
-    'OpenCode'    = (Join-Path $env:USERPROFILE '.config\opencode\skills')
-    'AgentsStd'   = (Join-Path $env:USERPROFILE '.agents\skills')
+$harnesses = [ordered]@{}
+$skillRoots = [ordered]@{}
+$antigravityPluginsRoot = Join-HomeRel $targetHome '.gemini/config/plugins'
+
+foreach ($prop in $manifest.harnesses.PSObject.Properties) {
+    $hName = $prop.Name
+    $hCfg = $prop.Value
+    if ($hCfg.PSObject.Properties.Name -contains 'agents_target' -and $hCfg.agents_target) {
+        $harnesses[$hName] = Join-HomeRel $targetHome $hCfg.agents_target
+    }
+    if ($hCfg.PSObject.Properties.Name -contains 'skills_root' -and $hCfg.skills_root) {
+        $skillRoots[$hName] = Join-HomeRel $targetHome $hCfg.skills_root
+    }
+    if ($hName -eq 'Antigravity' -and ($hCfg.PSObject.Properties.Name -contains 'plugins_root') -and $hCfg.plugins_root) {
+        $antigravityPluginsRoot = Join-HomeRel $targetHome $hCfg.plugins_root
+    }
+}
+if ($manifest.PSObject.Properties.Name -contains 'extra_skill_roots' -and $manifest.extra_skill_roots) {
+    foreach ($prop in $manifest.extra_skill_roots.PSObject.Properties) {
+        $skillRoots[$prop.Name] = Join-HomeRel $targetHome $prop.Value
+    }
+}
+
+function Write-Utf8NoBomAtomic([string]$Path, [string]$Content) {
+    if ($DryRun) {
+        Write-Host "  [DRY-RUN] Would write $Path" -ForegroundColor Cyan
+        return
+    }
+    $parent = Split-Path -Parent $Path
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    $tmpPath = Join-Path $parent (".$([System.IO.Path]::GetFileName($Path)).$PID.$([Guid]::NewGuid().ToString('N').Substring(0,8)).tmp")
+    try {
+        [System.IO.File]::WriteAllText($tmpPath, $Content, $utf8NoBom)
+        if (Test-Path -LiteralPath $Path) {
+            [System.IO.File]::Copy($tmpPath, $Path, $true)
+            Remove-Item -LiteralPath $tmpPath -Force
+        } else {
+            [System.IO.File]::Move($tmpPath, $Path)
+        }
+    } catch {
+        if (Test-Path -LiteralPath $tmpPath) {
+            Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+        }
+        throw
+    }
 }
 
 function Get-TextHash([string]$Path) {
@@ -109,6 +159,10 @@ function Test-PointsToMaster([string]$Path, [string]$MasterFullPath) {
 
 function Invoke-SafeDirOrLinkCleanup([string]$TargetDir) {
     if (-not (Test-Path -LiteralPath $TargetDir)) { return }
+    if ($DryRun) {
+        Write-Host "  [DRY-RUN] Would remove $TargetDir" -ForegroundColor Cyan
+        return
+    }
     $item = Get-Item -LiteralPath $TargetDir -Force
     $isReparse = [bool]($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
     if ($isReparse) {
@@ -118,23 +172,114 @@ function Invoke-SafeDirOrLinkCleanup([string]$TargetDir) {
     }
 }
 
-function Invoke-SkillFolderCopy([string]$SourceDir, [string]$DestDir) {
+function Test-ExcludedRelPath([string]$RelPath, [string]$FileName) {
+    if ($RelPath -match '(^|[\\/])__pycache__([\\/]|$)') { return $true }
+    if ($FileName -like '*.pyc' -or $FileName -like '*.pyo' -or $FileName -like '*.tmp' -or $FileName -like '*.bak') { return $true }
+    if ($FileName -like 'test_*.py' -or $FileName -like '*_test.py') { return $true }
+    return $false
+}
+
+function Sync-IncrementalFolder([string]$SourceDir, [string]$DestDir) {
+    $copied = 0
+    $removed = 0
     if (-not (Test-Path -LiteralPath $DestDir)) {
-        New-Item -ItemType Directory -Path $DestDir -Force | Out-Null
+        if (-not $DryRun) {
+            New-Item -ItemType Directory -Path $DestDir -Force | Out-Null
+        }
     }
-    $files = Get-ChildItem -LiteralPath $SourceDir -Recurse -File
-    foreach ($f in $files) {
+
+    $expectedFiles = @{}
+    $srcFiles = @(Get-ChildItem -LiteralPath $SourceDir -Recurse -File)
+    foreach ($f in $srcFiles) {
         $rel = $f.FullName.Substring($SourceDir.Length).TrimStart('\', '/')
-        if ($rel -match '(^|[\\/])__pycache__([\\/]|$)' -or $f.Extension -ieq '.pyc') {
+        if (Test-ExcludedRelPath -RelPath $rel -FileName $f.Name) {
             continue
         }
+        $expectedFiles[$rel] = $true
         $outPath = Join-Path $DestDir $rel
-        $outParent = Split-Path -Parent $outPath
-        if (-not (Test-Path -LiteralPath $outParent)) {
-            New-Item -ItemType Directory -Path $outParent -Force | Out-Null
+        $needsCopy = $true
+        if (Test-Path -LiteralPath $outPath) {
+            if ((Get-TextHash $f.FullName) -eq (Get-TextHash $outPath)) {
+                $needsCopy = $false
+            }
         }
-        Copy-Item -LiteralPath $f.FullName -Destination $outPath -Force
+        if ($needsCopy) {
+            $copied++
+            if (-not $DryRun) {
+                $outParent = Split-Path -Parent $outPath
+                if (-not (Test-Path -LiteralPath $outParent)) {
+                    New-Item -ItemType Directory -Path $outParent -Force | Out-Null
+                }
+                Copy-Item -LiteralPath $f.FullName -Destination $outPath -Force
+            }
+        }
     }
+
+    if (Test-Path -LiteralPath $DestDir) {
+        foreach ($df in @(Get-ChildItem -LiteralPath $DestDir -Recurse -File)) {
+            $dRel = $df.FullName.Substring($DestDir.Length).TrimStart('\', '/')
+            if (-not $expectedFiles.ContainsKey($dRel)) {
+                $removed++
+                if (-not $DryRun) {
+                    Remove-Item -LiteralPath $df.FullName -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+    }
+    return @{ copied = $copied; removed = $removed }
+}
+
+function Sync-ManagedTree {
+    param(
+        [string]$Label,
+        [System.IO.DirectoryInfo[]]$SourceDirs,
+        [string]$DestRoot,
+        [string]$ManifestName,
+        [string]$ManifestKey
+    )
+
+    if (-not (Test-Path -LiteralPath $DestRoot) -and -not $DryRun) {
+        New-Item -ItemType Directory -Path $DestRoot -Force | Out-Null
+    }
+
+    $currentNames = @($SourceDirs | ForEach-Object { $_.Name })
+    $manifestPath = Join-Path $DestRoot $ManifestName
+    $prevManaged = @()
+    if (Test-Path -LiteralPath $manifestPath) {
+        try {
+            $mObj = ([System.IO.File]::ReadAllText($manifestPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+            if ($mObj -and ($mObj.PSObject.Properties.Name -contains $ManifestKey) -and $mObj.$ManifestKey) {
+                $prevManaged = @($mObj.$ManifestKey)
+            }
+        } catch {
+            $prevManaged = @()
+        }
+    }
+
+    foreach ($oldName in $prevManaged) {
+        if ($currentNames -notcontains $oldName) {
+            $orphanPath = Join-Path $DestRoot $oldName
+            if (Test-Path -LiteralPath $orphanPath) {
+                Invoke-SafeDirOrLinkCleanup -TargetDir $orphanPath
+                Write-Host "  [PRUNE] Removed orphaned $ManifestKey '$oldName' from $Label ($orphanPath)" -ForegroundColor Yellow
+            }
+        }
+    }
+
+    $totalCopied = 0
+    foreach ($sDir in $SourceDirs) {
+        $destItemPath = Join-Path $DestRoot $sDir.Name
+        $stats = Sync-IncrementalFolder -SourceDir $sDir.FullName -DestDir $destItemPath
+        $totalCopied += $stats.copied
+    }
+
+    $manifestObj = [ordered]@{
+        managedBy = 'agent-templates'
+    }
+    $manifestObj[$ManifestKey] = $currentNames
+    $manifestJson = ($manifestObj | ConvertTo-Json -Depth 4) + "`n"
+    Write-Utf8NoBomAtomic -Path $manifestPath -Content $manifestJson
+    return $totalCopied
 }
 
 function Get-Section8Pref([string]$Path) {
@@ -223,7 +368,7 @@ function Invoke-ExtractSection8([string]$MasterFullPath, [string]$OutPath) {
     [void]$sb.AppendLine('## Frontier LLM Consolidation Prompt')
     [void]$sb.AppendLine('> Consolidate the unique Section 8 preferences above into Sections 1-7 of master `AGENTS.md` without duplicating existing rules, clear the consolidated bullets from Section 8, and run `run-sync.bat` to push to GitHub.')
 
-    [System.IO.File]::WriteAllText($OutPath, $sb.ToString(), $utf8NoBom)
+    Write-Utf8NoBomAtomic -Path $OutPath -Content $sb.ToString()
     Write-Host "[DONE] Extracted $($prefSources.Count) unique Section 8 preference(s) -> $OutPath" -ForegroundColor Green
 }
 
@@ -275,7 +420,7 @@ function Get-AutoCommitMessage([string[]]$StatusLines, [int]$RescuedCount) {
             'templates'
         } elseif ($norm.StartsWith('.github/')) {
             'ci'
-        } elseif ($norm.EndsWith('.ps1') -or $norm.EndsWith('.bat')) {
+        } elseif ($norm.EndsWith('.ps1') -or $norm.EndsWith('.bat') -or $norm -eq 'sync-manifest.json') {
             'sync'
         } else {
             'repo'
@@ -322,7 +467,7 @@ foreach ($entry in $harnesses.GetEnumerator()) {
 if ($rescuedPrefs.Count -gt 0) {
     $masterText = [System.IO.File]::ReadAllText($masterPath, [System.Text.Encoding]::UTF8).TrimEnd()
     $appendBlock = ($rescuedPrefs -join "`n")
-    [System.IO.File]::WriteAllText($masterPath, "$masterText`n$appendBlock`n", $utf8NoBom)
+    Write-Utf8NoBomAtomic -Path $masterPath -Content "$masterText`n$appendBlock`n"
     Write-Host "[RESCUE] Appended $($rescuedPrefs.Count) preference(s) into Master AGENTS.md Section 8." -ForegroundColor Green
 }
 
@@ -335,7 +480,7 @@ foreach ($entry in $harnesses.GetEnumerator()) {
     $hName = $entry.Key
     $hPath = $entry.Value
     $hDir = Split-Path -Parent $hPath
-    if (-not (Test-Path -LiteralPath $hDir)) {
+    if (-not (Test-Path -LiteralPath $hDir) -and -not $DryRun) {
         New-Item -ItemType Directory -Path $hDir -Force | Out-Null
     }
 
@@ -346,6 +491,10 @@ foreach ($entry in $harnesses.GetEnumerator()) {
     }
 
     if (-not $CopyOnly) {
+        if ($DryRun) {
+            Write-Host "  [DRY-RUN] Would link $hName AGENTS.md ($hPath -> Master)" -ForegroundColor Cyan
+            continue
+        }
         $linked = $false
         foreach ($tryKind in @('SymbolicLink', 'HardLink')) {
             try {
@@ -366,7 +515,7 @@ foreach ($entry in $harnesses.GetEnumerator()) {
 
     $currentHash = Get-TextHash $hPath
     if ($currentHash -ne $masterHash) {
-        [System.IO.File]::WriteAllText($hPath, $masterContent, $utf8NoBom)
+        Write-Utf8NoBomAtomic -Path $hPath -Content $masterContent
         Write-Host "  -> Copied Master to $hName ($hPath)" -ForegroundColor Yellow
     } else {
         Write-Host "  = $hName copy is in sync." -ForegroundColor Gray
@@ -378,7 +527,7 @@ if ($copyFallbackHit) {
 }
 
 function Invoke-LegacyAntigravitySkillsJsonCleanup {
-    $skillsJsonPath = Join-Path $env:USERPROFILE '.gemini\config\skills.json'
+    $skillsJsonPath = Join-HomeRel $targetHome '.gemini/config/skills.json'
     if (-not (Test-Path -LiteralPath $skillsJsonPath)) { return }
 
     $rawJson = [System.IO.File]::ReadAllText($skillsJsonPath, [System.Text.Encoding]::UTF8).Trim()
@@ -410,21 +559,38 @@ function Invoke-LegacyAntigravitySkillsJsonCleanup {
         }
         $outObj['entries'] = @($keptEntries)
         $jsonText = ($outObj | ConvertTo-Json -Depth 6) + "`n"
-        [System.IO.File]::WriteAllText($skillsJsonPath, $jsonText, $utf8NoBom)
+        Write-Utf8NoBomAtomic -Path $skillsJsonPath -Content $jsonText
         Write-Host "  -> Removed legacy ~/.agent-templates/skills entry from Antigravity skills.json ($skillsJsonPath)" -ForegroundColor Gray
     }
 }
 
-# Step 2b: Copy skills (plus plugin-bundled skills for non-Antigravity harnesses) across all 5 skill roots
+# Resolve active skill & plugin packs from sync-manifest.json
+$normalizedPacks = @($Packs | ForEach-Object { $_.Split(',') } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
+$syncAllPacks = ($normalizedPacks.Count -eq 0 -or ($normalizedPacks -contains 'all'))
+$allowedSkillNames = New-Object System.Collections.Generic.HashSet[string] ([System.StringComparer]::OrdinalIgnoreCase)
+$includePlugins = $syncAllPacks -or ($normalizedPacks -contains 'plugins')
+
+if (-not $syncAllPacks -and ($manifest.PSObject.Properties.Name -contains 'packs') -and $manifest.packs) {
+    foreach ($packName in $normalizedPacks) {
+        if ($manifest.packs.PSObject.Properties.Name -contains $packName) {
+            foreach ($sName in @($manifest.packs.$packName)) {
+                [void]$allowedSkillNames.Add($sName)
+            }
+        }
+    }
+}
+
+# Step 2b: Sync skills across all configured skill roots
 $skillsSourceRoot = Join-Path $TemplatesDir 'skills'
 $pluginsSourceRoot = Join-Path $TemplatesDir 'plugins'
 $baseSkillDirs = @()
 if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
-    $baseSkillDirs = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Sort-Object Name)
+    $allBase = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Sort-Object Name)
+    $baseSkillDirs = if ($syncAllPacks) { $allBase } else { @($allBase | Where-Object { $allowedSkillNames.Contains($_.Name) }) }
 }
 $pluginDirs = @()
 $pluginSkillDirs = @()
-if (Test-Path -LiteralPath $pluginsSourceRoot -PathType Container) {
+if ($includePlugins -and (Test-Path -LiteralPath $pluginsSourceRoot -PathType Container)) {
     $pluginDirs = @(Get-ChildItem -LiteralPath $pluginsSourceRoot -Directory | Sort-Object Name)
     foreach ($pDir in $pluginDirs) {
         $pSkillsRoot = Join-Path $pDir.FullName 'skills'
@@ -437,133 +603,51 @@ if (Test-Path -LiteralPath $pluginsSourceRoot -PathType Container) {
 $syncedSkillCount = $baseSkillDirs.Count
 if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
     Invoke-LegacyAntigravitySkillsJsonCleanup
+    $copiedTotal = 0
     foreach ($sRootEntry in $skillRoots.GetEnumerator()) {
         $targetHarness = $sRootEntry.Key
         $destRoot = $sRootEntry.Value
-        if (-not (Test-Path -LiteralPath $destRoot)) {
-            New-Item -ItemType Directory -Path $destRoot -Force | Out-Null
-        }
-
-        # Antigravity receives plugin skills inside ~/.gemini/config/plugins/<plugin>/skills/ so toggling works cleanly
         $targetSkills = if ($targetHarness -eq 'Antigravity') { $baseSkillDirs } else { @($baseSkillDirs + $pluginSkillDirs) }
-        $currentNames = @($targetSkills | ForEach-Object { $_.Name })
-
-        $manifestPath = Join-Path $destRoot '.agent-templates-managed.json'
-        $prevManaged = @()
-        if (Test-Path -LiteralPath $manifestPath) {
-            try {
-                $mObj = ([System.IO.File]::ReadAllText($manifestPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
-                if ($mObj -and ($mObj.PSObject.Properties.Name -contains 'skills') -and $mObj.skills) {
-                    $prevManaged = @($mObj.skills)
-                }
-            } catch {
-                $prevManaged = @()
-            }
-        }
-
-        foreach ($oldName in $prevManaged) {
-            if ($currentNames -notcontains $oldName) {
-                $orphanPath = Join-Path $destRoot $oldName
-                if (Test-Path -LiteralPath $orphanPath) {
-                    Invoke-SafeDirOrLinkCleanup -TargetDir $orphanPath
-                    Write-Host "  [PRUNE] Removed orphaned skill '$oldName' from $targetHarness ($orphanPath)" -ForegroundColor Yellow
-                }
-            }
-        }
-
-        foreach ($sDir in $targetSkills) {
-            $destSkillPath = Join-Path $destRoot $sDir.Name
-            if (Test-Path -LiteralPath $destSkillPath) {
-                Invoke-SafeDirOrLinkCleanup -TargetDir $destSkillPath
-            }
-            Invoke-SkillFolderCopy -SourceDir $sDir.FullName -DestDir $destSkillPath
-        }
-
-        $manifestObj = [ordered]@{
-            managedBy = 'agent-templates'
-            skills    = $currentNames
-        }
-        $manifestJson = ($manifestObj | ConvertTo-Json -Depth 4) + "`n"
-        [System.IO.File]::WriteAllText($manifestPath, $manifestJson, $utf8NoBom)
+        $copiedTotal += Sync-ManagedTree -Label $targetHarness -SourceDirs $targetSkills -DestRoot $destRoot -ManifestName '.agent-templates-managed.json' -ManifestKey 'skills'
     }
-    Write-Host "  = Verified $syncedSkillCount core skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s)." -ForegroundColor Gray
+    Write-Host "  = Verified $syncedSkillCount core skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s) ($copiedTotal file(s) updated)." -ForegroundColor Gray
 }
 
 # Step 2c: Sync Antigravity plugins from plugins/* into ~/.gemini/config/plugins/ with orphan pruning
-$antigravityPluginsRoot = Join-Path $env:USERPROFILE '.gemini\config\plugins'
 if ($pluginDirs.Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $antigravityPluginsRoot '.agent-templates-plugins-managed.json'))) {
-    if (-not (Test-Path -LiteralPath $antigravityPluginsRoot)) {
-        New-Item -ItemType Directory -Path $antigravityPluginsRoot -Force | Out-Null
-    }
-    $currentPluginNames = @($pluginDirs | ForEach-Object { $_.Name })
-    $pManifestPath = Join-Path $antigravityPluginsRoot '.agent-templates-plugins-managed.json'
-    $prevPlugins = @()
-    if (Test-Path -LiteralPath $pManifestPath) {
-        try {
-            $pmObj = ([System.IO.File]::ReadAllText($pManifestPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
-            if ($pmObj -and ($pmObj.PSObject.Properties.Name -contains 'plugins') -and $pmObj.plugins) {
-                $prevPlugins = @($pmObj.plugins)
-            }
-        } catch {
-            $prevPlugins = @()
-        }
-    }
-
-    foreach ($oldPlugin in $prevPlugins) {
-        if ($currentPluginNames -notcontains $oldPlugin) {
-            $orphanPluginPath = Join-Path $antigravityPluginsRoot $oldPlugin
-            if (Test-Path -LiteralPath $orphanPluginPath) {
-                Invoke-SafeDirOrLinkCleanup -TargetDir $orphanPluginPath
-                Write-Host "  [PRUNE] Removed orphaned plugin '$oldPlugin' from Antigravity ($orphanPluginPath)" -ForegroundColor Yellow
-            }
-        }
-    }
-
-    foreach ($pDir in $pluginDirs) {
-        $destPluginPath = Join-Path $antigravityPluginsRoot $pDir.Name
-        # Copy/overwrite in-place without deleting the root dir (running sidecars hold a CWD lock on Windows)
-        Invoke-SkillFolderCopy -SourceDir $pDir.FullName -DestDir $destPluginPath
-        if (Test-Path -LiteralPath $destPluginPath) {
-            $expectedFiles = @{}
-            foreach ($sf in @(Get-ChildItem -LiteralPath $pDir.FullName -Recurse -File)) {
-                $rel = $sf.FullName.Substring($pDir.FullName.Length).TrimStart('\', '/')
-                if ($rel -match '(^|[\\/])__pycache__([\\/]|$)' -or $sf.Extension -ieq '.pyc') { continue }
-                $expectedFiles[$rel] = $true
-            }
-            foreach ($df in @(Get-ChildItem -LiteralPath $destPluginPath -Recurse -File)) {
-                $dRel = $df.FullName.Substring($destPluginPath.Length).TrimStart('\', '/')
-                if (-not $expectedFiles.ContainsKey($dRel)) {
-                    Remove-Item -LiteralPath $df.FullName -Force -ErrorAction SilentlyContinue
-                }
-            }
-        }
-    }
-
-    $pManifestObj = [ordered]@{
-        managedBy = 'agent-templates'
-        plugins   = $currentPluginNames
-    }
-    $pManifestJson = ($pManifestObj | ConvertTo-Json -Depth 4) + "`n"
-    [System.IO.File]::WriteAllText($pManifestPath, $pManifestJson, $utf8NoBom)
-    Write-Host "  = Verified $($pluginDirs.Count) plugin(s) synced to Antigravity ($antigravityPluginsRoot)." -ForegroundColor Gray
+    $pCopied = Sync-ManagedTree -Label 'Antigravity' -SourceDirs $pluginDirs -DestRoot $antigravityPluginsRoot -ManifestName '.agent-templates-plugins-managed.json' -ManifestKey 'plugins'
+    Write-Host "  = Verified $($pluginDirs.Count) plugin(s) synced to Antigravity ($antigravityPluginsRoot; $pCopied file(s) updated)." -ForegroundColor Gray
 }
 
-# Optional Step 2b: Sync Core Dev & Ecosystem MCPs across harnesses
+# Optional Step 2d: Sync Core Dev & Ecosystem MCPs across harnesses
 if ($SyncMcps) {
     $mcpScript = Join-Path $TemplatesDir 'skills\ecosystem\scripts\sync_mcps.py'
     $pyCmd = Get-Command python -ErrorAction SilentlyContinue
     if ((Test-Path -LiteralPath $mcpScript) -and $pyCmd) {
-        Write-Host '[MCP] Syncing Core Dev & Ecosystem MCPs across detected harnesses...' -ForegroundColor Cyan
-        & $pyCmd.Source $mcpScript --wire-ecosystem --clean-dead
+        if ($DryRun) {
+            Write-Host '[DRY-RUN] Would run sync_mcps.py --wire-ecosystem --clean-dead' -ForegroundColor Cyan
+        } else {
+            Write-Host '[MCP] Syncing Core Dev & Ecosystem MCPs across detected harnesses...' -ForegroundColor Cyan
+            & $pyCmd.Source $mcpScript --wire-ecosystem --clean-dead
+            if ($LASTEXITCODE -ne 0) {
+                throw "sync_mcps.py failed with exit code $LASTEXITCODE"
+            }
+        }
     } else {
         Write-Host '[WARN] Skipping -SyncMcps: python or sync_mcps.py not found.' -ForegroundColor Yellow
     }
 }
 
 # Step 3: Non-interactive Git commit, rebase, and push
-if (-not $NoGitPush) {
+if (-not $NoGitPush -and -not $DryRun) {
     $gitStatus = @(Invoke-Git @('status', '--porcelain'))
     if ($gitStatus.Count -gt 0) {
+        $blocked = @($gitStatus | Where-Object {
+            $_ -match '(?i)(?:^|\s|[\\/])(TEMP_[^\\/]*\.md|HANDOVER\.md|\.env(?:\.[^\\/\s]+)?|CLAUDE\.md|\.claude)(?:"|\s|/|$)'
+        })
+        if ($blocked.Count -gt 0) {
+            throw "Refusing to auto-commit disposable, secret, or blocked file(s):`n$($blocked -join "`n")"
+        }
         $resolvedMsg = if ($CommitMessage) {
             $CommitMessage
         } else {
@@ -580,4 +664,5 @@ if (-not $NoGitPush) {
     }
 }
 
-Write-Host "[DONE] All $($harnesses.Count) agent harnesses + $syncedSkillCount companion skill(s) + Master are in sync!" -ForegroundColor Green
+$donePrefix = if ($DryRun) { '[DRY-RUN DONE]' } else { '[DONE]' }
+Write-Host "$donePrefix All $($harnesses.Count) agent harnesses + $syncedSkillCount companion skill(s) + Master are in sync!" -ForegroundColor Green

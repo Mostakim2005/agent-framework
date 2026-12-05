@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "skills" / "targeted-av-scan" / "scripts"))
 import targeted_av_scan as av  # noqa: E402
 
 

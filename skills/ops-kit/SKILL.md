@@ -5,7 +5,7 @@ description: >-
   operate reliably for humans and weaker models (AA Index 30-35). Generates durable docs/RUNBOOK.md,
   stdlib-only scripts/doctor.py + doctor.bat (--json/--report), optional ECOSYSTEM_GUIDE.md wired
   to ecosystem-registry.json, and optional human-only docs/diagrams/. Do NOT use on routine
-  mid-cycle commits.
+  mid-cycle commits or for local service/MCP registry checks (use ecosystem).
 ---
 
 # Milestone Operations Kit & Runbook Builder (`ops-kit`)
@@ -65,7 +65,7 @@ When documenting how multiple apps work together:
   - **App & Service Map Table:** App name, local path, port/URL, start/stop command, health endpoint (synced with `ecosystem-registry.json`).
   - **Startup Order & Dependencies:** Which services must come up first (e.g., local LLM/embedding server -> RAG/backend -> frontend/desktop app).
   - **Cross-App Workflows & Scripts:** Exact commands/scripts that bridge apps (exports, syncs, webhooks, CLI pipes).
-  - **Ecosystem Doctor (`scripts/ecosystem-doctor.py`):** Already included in `skills/ops-kit/scripts/ecosystem-doctor.py`—reads `%USERPROFILE%\.local\share\ecosystem-registry.json`, checks every registered service/port/health endpoint, app path, and toolchain with a live ASCII progress bar, and supports `--json` / `--report`.
+  - **Ecosystem Doctor (`ecosystem_doctor.py`):** Lives in `skills/ecosystem/scripts/ecosystem_doctor.py` — reads `%USERPROFILE%\.local\share\ecosystem-registry.json`, checks every registered service/port/health endpoint, app path, and toolchain with a live ASCII progress bar, and supports `--json` / `--report`.
 
 ### 5. Optional Human-Only Diagrams (`docs/diagrams/`)
 If the user requests visual diagrams, create or update files inside `docs/diagrams/` (strictly for humans; default to Mermaid `.md`, use `.canvas`/`.svg`/`.png` only when justified, and keep HTML disposable in `Downloads\`):

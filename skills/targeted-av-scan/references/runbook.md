@@ -22,8 +22,8 @@ Operations and incident-response guide so humans and low-quota / weaker models c
 
 | Feature / Area | Targeted Unit Test | 1-Line Smoke Check |
 | :--- | :--- | :--- |
-| File filtering, dedupe, classification, audit | `python "%USERPROFILE%\.agent-templates\skills\targeted-av-scan\scripts\test_targeted_av_scan.py" -v` | `av-scan scan --dry-run --json` |
-| Live Windows task & Run-key audit | `python "%USERPROFILE%\.agent-templates\skills\targeted-av-scan\scripts\test_targeted_av_scan.py" -v` | `av-scan audit --json` |
+| File filtering, dedupe, classification, audit | `python "%USERPROFILE%\.agent-templates\tests\test_targeted_av_scan.py" -v` | `av-scan scan --dry-run --json` |
+| Live Windows task & Run-key audit | `python "%USERPROFILE%\.agent-templates\tests\test_targeted_av_scan.py" -v` | `av-scan audit --json` |
 
 ## 4. Diagnostics, Logs & Persistence Hotspots
 * **Defender Detection Log (Event Viewer / PowerShell):**

@@ -6,7 +6,7 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "skills" / "power-profiles" / "scripts"))
 import power_profiles as pp  # noqa: E402
 
 SAMPLE_LIST = """

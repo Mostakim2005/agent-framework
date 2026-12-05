@@ -9,7 +9,7 @@
   },
   "components": [
     { "id": "master_repo", "type": "database", "label": "Master Repo", "sublabel": "AGENTS, AUDITS, UIUX, skills", "pos": [40, 60], "size": [165, 64] },
-    { "id": "sync_engine", "type": "backend", "label": "sync-all.ps1", "sublabel": "Links AGENTS + copies 13 skills", "pos": [265, 60], "size": [175, 64], "tag": "5 skill roots" },
+    { "id": "sync_engine", "type": "backend", "label": "sync-all.ps1", "sublabel": "Links AGENTS + 17 skills + plugins", "pos": [265, 60], "size": [175, 64], "tag": "4 skill roots" },
 
     { "id": "session_start", "type": "frontend", "label": "Session Start", "sublabel": "Global + ./AGENTS + TEMP_SYNC", "pos": [520, 60], "size": [175, 64] },
     { "id": "triage_gate", "type": "security", "label": "Triage Gate", "sublabel": "Path A Fast vs Path B Gate", "pos": [760, 60], "size": [165, 64], "tag": "6-Lens + Other" },

@@ -24,193 +24,15 @@ jobs:
         shell: bash
         run: mkdir -p .ci-logs
 
-      - name: 1. Validate structure, UTF-8 no-BOM, YAML, cross-links, and anchor rules
+      - name: 1. Validate structure, UTF-8 no-BOM, YAML, JSON, py_compile, and skill frontmatter
         shell: bash
         run: |
           set -eo pipefail
           echo "FAILED" > .ci-logs/01-validate-templates.status
-          python3 - <<'PY' 2>&1 | tee .ci-logs/01-validate-templates.log
-          import pathlib
-          import re
-          import subprocess
-          import sys
-          import yaml
-
-          errors = []
-          root = pathlib.Path(".")
-
-          required = [
-              "README.md",
-              "AGENTS.md",
-              "AUDITS.md",
-              "UIUX.md",
-              "LICENSE",
-              ".gitignore",
-              "sync-all.ps1",
-              "run-sync.bat",
-              "run-extract.bat",
-              "templates/PRODUCT.md",
-              "templates/ARCHITECTURE.md",
-              "templates/DECISIONS_AND_TRAPS.md",
-              "templates/diagrams/overview.md",
-              "templates/RUNBOOK.md",
-              "templates/PROJECT_AGENTS.md",
-              "templates/ci.yml",
-              "templates/local-ci.ps1",
-              "templates/validate-repo.py",
-              "templates/report-ci-failure.py",
-              "templates/doctor.py",
-              "templates/doctor.bat",
-              "skills/interactive-gate/SKILL.md",
-              "skills/code-audit/SKILL.md",
-              "skills/uiux-audit/SKILL.md",
-              "skills/repo-bootstrap/SKILL.md",
-              "skills/repo-sync/SKILL.md",
-              "skills/markdown-organizer/SKILL.md",
-              "skills/ecosystem/SKILL.md",
-              "skills/ecosystem/scripts/ecosystem_tool.py",
-              "skills/ecosystem/scripts/sync_mcps.py",
-              "skills/ops-kit/SKILL.md",
-              "skills/ops-kit/scripts/ecosystem-doctor.py",
-              "skills/handover/SKILL.md",
-              "skills/ci-reports/SKILL.md",
-              "skills/pref-consolidator/SKILL.md",
-              "skills/live-progress/SKILL.md",
-              "skills/free-up-storage/SKILL.md",
-              "skills/gemini-web/SKILL.md",
-          ]
-          for name in required:
-              if not (root / name).is_file():
-                  errors.append(f"Missing required file: {name}")
-
-          tracked = subprocess.run(
-              ["git", "ls-files"], capture_output=True, text=True, check=True
-          ).stdout.splitlines()
-
-          for rel in tracked:
-              p = root / rel
-              if not p.is_file():
-                  continue
-              if " " in p.name:
-                  errors.append(f"Filename contains spaces: {rel}")
-              raw = p.read_bytes()
-              if raw.startswith(b"\xef\xbb\xbf"):
-                  errors.append(f"UTF-8 BOM detected (must be UTF-8 without BOM): {rel}")
-              try:
-                  decoded = raw.decode("utf-8")
-              except UnicodeDecodeError as exc:
-                  errors.append(f"Invalid UTF-8 encoding in {rel}: {exc}")
-                  continue
-              if p.suffix.lower() == ".ps1":
-                  non_ascii = [i + 1 for i, line in enumerate(decoded.splitlines()) if any(ord(c) > 127 for c in line)]
-                  if non_ascii:
-                      errors.append(
-                          f"{rel} contains non-ASCII characters on line(s) {non_ascii[:5]} (breaks Windows PowerShell 5.1 without BOM)"
-                      )
-
-          for yml in [root / ".github/workflows/ci.yml", root / "templates/ci.yml"]:
-              if yml.is_file():
-                  try:
-                      yaml.safe_load(yml.read_text(encoding="utf-8"))
-                  except Exception as exc:
-                      errors.append(f"Invalid YAML in {yml}: {exc}")
-
-          legacy_bullet_re = re.compile(r"^\s*[-*]\s+`[^`\n]+?\.[A-Za-z0-9_+-]+`\s*->\s*`")
-
-          template_docs = [
-              root / "templates/PRODUCT.md",
-              root / "templates/ARCHITECTURE.md",
-              root / "templates/DECISIONS_AND_TRAPS.md",
-              root / "templates/diagrams/overview.md",
-          ]
-
-          for md_path in template_docs:
-              if not md_path.is_file():
-                  continue
-              lines = md_path.read_text(encoding="utf-8").splitlines()
-              in_fence = False
-              for idx, line in enumerate(lines):
-                  if line.lstrip().startswith("```"):
-                      in_fence = not in_fence
-                      continue
-                  if in_fence:
-                      continue
-                  if legacy_bullet_re.match(line):
-                      errors.append(
-                          f"{md_path}:{idx + 1} uses legacy '->' code anchor instead of '::': {line}"
-                      )
-
-          product_text = (root / "templates/PRODUCT.md").read_text(encoding="utf-8")
-          if "**Verified By:**" not in product_text:
-              errors.append("templates/PRODUCT.md is missing '**Verified By:**' test anchor field")
-
-          agents_text = (root / "AGENTS.md").read_text(encoding="utf-8")
-          for ref_file in [
-              "AUDITS.md",
-              "UIUX.md",
-              "sync-all.ps1",
-              "run-sync.bat",
-              "run-extract.bat",
-              "templates/PRODUCT.md",
-              "templates/ARCHITECTURE.md",
-              "templates/DECISIONS_AND_TRAPS.md",
-              "templates/diagrams/overview.md",
-              "templates/RUNBOOK.md",
-              "templates/local-ci.ps1",
-              "templates/ci.yml",
-              "templates/validate-repo.py",
-              "templates/report-ci-failure.py",
-              "templates/doctor.py",
-              "templates/doctor.bat",
-              "skills/interactive-gate/SKILL.md",
-              "skills/code-audit/SKILL.md",
-              "skills/uiux-audit/SKILL.md",
-              "skills/repo-bootstrap/SKILL.md",
-              "skills/repo-sync/SKILL.md",
-              "skills/markdown-organizer/SKILL.md",
-              "skills/ecosystem/SKILL.md",
-              "skills/ecosystem/scripts/ecosystem_tool.py",
-              "skills/ecosystem/scripts/sync_mcps.py",
-              "skills/ops-kit/SKILL.md",
-              "skills/handover/SKILL.md",
-              "skills/ci-reports/SKILL.md",
-              "skills/pref-consolidator/SKILL.md",
-              "skills/live-progress/SKILL.md",
-              "skills/free-up-storage/SKILL.md",
-              "skills/gemini-web/SKILL.md",
-          ]:
-              leaf = pathlib.Path(ref_file).name
-              if leaf not in agents_text and ref_file not in agents_text:
-                  errors.append(f"AGENTS.md no longer references expected file: {ref_file}")
-
-          for skill_md in sorted((root / "skills").glob("*/SKILL.md")):
-              s_text = skill_md.read_text(encoding="utf-8")
-              fm_match = re.match(r"^---\n(.*?)\n---\n", s_text, re.DOTALL)
-              if not fm_match:
-                  errors.append(f"{skill_md} missing valid YAML frontmatter block")
-                  continue
-              try:
-                  fm = yaml.safe_load(fm_match.group(1))
-              except Exception as exc:
-                  errors.append(f"{skill_md} invalid YAML frontmatter: {exc}")
-                  continue
-              expected_name = skill_md.parent.name
-              if not isinstance(fm, dict) or fm.get("name") != expected_name:
-                  errors.append(f"{skill_md} frontmatter name '{fm.get('name') if isinstance(fm, dict) else None}' must match directory '{expected_name}'")
-              desc = fm.get("description") if isinstance(fm, dict) else ""
-              if not isinstance(desc, str) or len(desc.strip()) < 20:
-                  errors.append(f"{skill_md} frontmatter description is missing or too short")
-
-          if errors:
-              print("\n".join(errors), file=sys.stderr)
-              sys.exit(1)
-          print(
-              "All template, UTF-8 no-BOM, ASCII PowerShell, YAML, skill frontmatter, and anchor checks passed."
-          )
-          PY
+          python3 scripts/ci_validate.py 2>&1 | tee .ci-logs/01-validate-templates.log
           echo "PASSED" > .ci-logs/01-validate-templates.status
 
-      - name: 2. Lint PowerShell scripts with PSScriptAnalyzer
+      - name: 2. Lint all PowerShell scripts with PSScriptAnalyzer
         shell: pwsh
         run: |
           "FAILED" | Set-Content -Path .ci-logs/02-lint-powershell.status -NoNewline
@@ -218,99 +40,29 @@ jobs:
             Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
             Install-Module -Name PSScriptAnalyzer -Scope CurrentUser -Force
           }
-          $results = @('./sync-all.ps1', './templates/local-ci.ps1', './scripts/export-pc-snapshot.ps1') | Invoke-ScriptAnalyzer -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseSingularNouns, PSUseBOMForUnicodeEncodedFile
+          $psFiles = @(Get-ChildItem -Recurse -Filter '*.ps1' | ForEach-Object { $_.FullName })
+          $results = $psFiles | Invoke-ScriptAnalyzer -Severity Error,Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseSingularNouns, PSUseBOMForUnicodeEncodedFile
           if ($results) {
             $formatted = ($results | Format-Table -AutoSize | Out-String)
             $formatted | Set-Content -Path .ci-logs/02-lint-powershell.log -Encoding UTF8
             Write-Host $formatted
             exit 1
           }
-          "PSScriptAnalyzer passed with no warnings or errors." | Tee-Object -FilePath .ci-logs/02-lint-powershell.log
+          "PSScriptAnalyzer passed across $($psFiles.Count) script(s) with no warnings or errors." | Tee-Object -FilePath .ci-logs/02-lint-powershell.log
           "PASSED" | Set-Content -Path .ci-logs/02-lint-powershell.status -NoNewline
+
+      - name: 3. Run Python stdlib unit tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          echo "FAILED" > .ci-logs/03-python-tests.status
+          python3 -m unittest discover -s tests -p "test_*.py" -v 2>&1 | tee .ci-logs/03-python-tests.log
+          echo "PASSED" > .ci-logs/03-python-tests.status
 
       - name: Generate patch-ready CI failure report
         if: failure()
         shell: bash
-        run: |
-          python3 - <<'PY'
-          import datetime
-          import os
-          import pathlib
-          import subprocess
-
-          report_dir = pathlib.Path(".ci-report")
-          report_dir.mkdir(exist_ok=True)
-          report_path = report_dir / "Agent Templates - CI Failure Report.md"
-          sha = os.environ.get("GITHUB_SHA", "unknown")
-          branch = os.environ.get("GITHUB_REF_NAME", "unknown")
-          run_url = (
-              f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
-              f"{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}"
-          )
-          commit_msg = subprocess.run(
-              ["git", "log", "-1", "--pretty=%s"], capture_output=True, text=True
-          ).stdout.strip()
-          diff_stat = subprocess.run(
-              ["git", "show", "--stat", "--no-color", "--format=", "HEAD"],
-              capture_output=True,
-              text=True,
-          ).stdout.strip()
-          diff_patch = subprocess.run(
-              ["git", "show", "--no-color", "--format=", "HEAD"],
-              capture_output=True,
-              text=True,
-          ).stdout.strip()
-          if len(diff_patch) > 12000:
-              diff_patch = diff_patch[:12000] + "\n... [diff truncated] ..."
-
-          stages = [
-              ("01-validate-templates", "01 Validate Structure, UTF-8, YAML & Cross-Links"),
-              ("02-lint-powershell", "02 Lint PowerShell Scripts (PSScriptAnalyzer)"),
-          ]
-          ledger = []
-          failed_logs = []
-          for key, label in stages:
-              sf = pathlib.Path(f".ci-logs/{key}.status")
-              lf = pathlib.Path(f".ci-logs/{key}.log")
-              status = sf.read_text(encoding="utf-8").strip() if sf.is_file() else "NOT RUN"
-              ledger.append(f"| {label} | `{status}` |")
-              if status == "FAILED":
-                  txt = lf.read_text(encoding="utf-8", errors="replace").strip() if lf.is_file() else "(no log captured)"
-                  failed_logs.extend([f"### {label} (`{key}.log`)", "```text", txt, "```", ""])
-
-          body = "\n".join([
-              "# Agent Templates - CI Failure Report",
-              "",
-              "## Metadata",
-              "| Field | Value |",
-              "| :--- | :--- |",
-              f"| **Repository** | `{os.environ.get('GITHUB_REPOSITORY', '')}` (`Agent Templates`) |",
-              f"| **Branch / Commit** | `{branch}` / `{sha[:8]}` — {commit_msg} |",
-              f"| **Workflow Run** | {run_url} |",
-              f"| **Generated** | {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')} |",
-              "",
-              "## Stage Ledger",
-              "| Stage | Status |",
-              "| :--- | :--- |",
-              *ledger,
-              "",
-              "## Failing Stage Output",
-              *(failed_logs or ["_Failed outside tracked stages; inspect Workflow Run URL above._", ""]),
-              "## Triggering Commit (`git show --stat`)",
-              "```text",
-              diff_stat or "(none)",
-              "```",
-              "",
-              "## Triggering Commit Diff Excerpt",
-              "```diff",
-              diff_patch or "(none)",
-              "```",
-          ]) + "\n"
-          report_path.write_text(body, encoding="utf-8")
-          if os.environ.get("GITHUB_STEP_SUMMARY"):
-              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
-                  fh.write(body)
-          PY
+        run: python3 templates/report-ci-failure.py --mode github
 
       - name: Upload patch-ready CI failure report
         if: failure()

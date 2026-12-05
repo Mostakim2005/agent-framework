@@ -20,6 +20,16 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from ecosystem_common import (  # noqa: E402
+    ensure_obsidian_running,
+    read_json_safe as _read_json_safe,
+    resolve_harness_mcp_paths,
+)
+
 DEFAULT_REGISTRY = pathlib.Path.home() / ".local" / "share" / "ecosystem-registry.json"
 
 
@@ -106,17 +116,16 @@ def check_gitnexus_repos() -> dict[str, Any]:
 
 def audit_mcps() -> dict[str, Any]:
     home = pathlib.Path.home()
+    mcp_paths = resolve_harness_mcp_paths(home)
     servers_checked: list[dict[str, Any]] = []
     harness_core: dict[str, set[str]] = {}
     core_expected = {"serena", "gitnexus", "context7"}
 
     def read_json(path: pathlib.Path) -> dict[str, Any]:
-        raw = path.read_bytes()
-        txt = raw.decode("utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-8")
-        return json.loads(txt) if txt.strip() else {}
+        return _read_json_safe(path, {})
 
     # 1. Antigravity
-    ag_path = home / ".gemini" / "config" / "mcp_config.json"
+    ag_path = mcp_paths.get("antigravity", home / ".gemini" / "config" / "mcp_config.json")
     if ag_path.is_file():
         ag = read_json(ag_path)
         ag_names: set[str] = set()
@@ -136,7 +145,7 @@ def audit_mcps() -> dict[str, Any]:
         harness_core["antigravity"] = ag_names & core_expected
 
     # 2. OpenCode
-    oc_path = home / ".config" / "opencode" / "opencode.json"
+    oc_path = mcp_paths.get("opencode", home / ".config" / "opencode" / "opencode.json")
     if oc_path.is_file():
         oc = read_json(oc_path)
         oc_names: set[str] = set()
@@ -159,22 +168,8 @@ def audit_mcps() -> dict[str, Any]:
                 servers_checked.append({"harness": "opencode", "name": name, "kind": "remote", "target": spec["url"], "status": "ok", "detail": "configured"})
         harness_core["opencode"] = oc_names & core_expected
 
-    # 3. Claude Code
-    cl_path = home / ".claude.json"
-    if cl_path.is_file():
-        cl = read_json(cl_path)
-        cl_names: set[str] = set()
-        for name, spec in (cl.get("mcpServers") or {}).items():
-            if not isinstance(spec, dict):
-                continue
-            cl_names.add(name)
-            if spec.get("command"):
-                ok = check_command_exists(spec.get("command"))
-                servers_checked.append({"harness": "claude", "name": name, "kind": "stdio", "target": spec["command"], "status": "ok" if ok else "fail", "detail": "binary found" if ok else "missing binary"})
-        harness_core["claude"] = cl_names & core_expected
-
-    # 4. Codex
-    cx_path = home / ".codex" / "config.toml"
+    # 3. Codex
+    cx_path = mcp_paths.get("codex", home / ".codex" / "config.toml")
     if cx_path.is_file():
         cx_txt = cx_path.read_text(encoding="utf-8-sig", errors="replace")
         cx_names = set(re.findall(r"^\[mcp_servers\.([A-Za-z0-9_-]+)\]", cx_txt, re.M))

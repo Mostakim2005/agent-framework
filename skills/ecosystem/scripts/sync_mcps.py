@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
-import os
 import pathlib
 import re
 import shutil
@@ -19,32 +18,30 @@ import sys
 import tempfile
 from typing import Any
 
-HOME = pathlib.Path.home()
-REGISTRY_PATH = HOME / ".local" / "share" / "ecosystem-registry.json"
-SECRETS_PATH = HOME / ".local" / "share" / "ecosystem-secrets.json"
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-ANTIGRAVITY_MCP = HOME / ".gemini" / "config" / "mcp_config.json"
+from ecosystem_common import (  # noqa: E402
+    HOME,
+    REGISTRY_PATH,
+    SECRETS_PATH,
+    read_json_safe,
+    resolve_framework_home,
+    resolve_harness_mcp_paths,
+    write_json_atomic,
+    write_text_atomic_no_bom,
+)
+
+_HARNESS_PATHS = resolve_harness_mcp_paths()
+ANTIGRAVITY_MCP = _HARNESS_PATHS.get("antigravity", HOME / ".gemini" / "config" / "mcp_config.json")
 ANTIGRAVITY_ORPHAN_INFIGRAPH = HOME / ".gemini" / "antigravity" / "mcp" / "infigraph"
-OPENCODE_CFG = HOME / ".config" / "opencode" / "opencode.json"
-CLAUDE_CFG = HOME / ".claude.json"
-CODEX_CFG = HOME / ".codex" / "config.toml"
-
-
-def read_json_safe(path: pathlib.Path, default: dict[str, Any] | None = None) -> dict[str, Any]:
-    if not path.is_file():
-        return dict(default or {})
-    raw = path.read_bytes()
-    text = raw.decode("utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-8")
-    if not text.strip():
-        return dict(default or {})
-    return json.loads(text)
+OPENCODE_CFG = _HARNESS_PATHS.get("opencode", HOME / ".config" / "opencode" / "opencode.json")
+CODEX_CFG = _HARNESS_PATHS.get("codex", HOME / ".codex" / "config.toml")
 
 
 def write_json_no_bom(path: pathlib.Path, data: dict[str, Any], dry_run: bool) -> None:
-    if dry_run:
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    write_json_atomic(path, data, dry_run=dry_run)
 
 
 def backup_file(path: pathlib.Path, dry_run: bool) -> str | None:
@@ -104,8 +101,8 @@ def load_ecosystem_mcps(*, direct_http: bool = False) -> dict[str, dict[str, Any
     sec = read_json_safe(SECRETS_PATH)
     tokens = sec.get("tokens", {}) or {}
     services = reg.get("services", {}) or {}
-    canonical_proxy = HOME / ".agent-templates" / "skills" / "ecosystem" / "scripts" / "ecosystem_mcp_proxy.py"
-    proxy_script = canonical_proxy if canonical_proxy.is_file() else (pathlib.Path(__file__).resolve().parent / "ecosystem_mcp_proxy.py")
+    canonical_proxy = resolve_framework_home() / "skills" / "ecosystem" / "scripts" / "ecosystem_mcp_proxy.py"
+    proxy_script = canonical_proxy if canonical_proxy.is_file() else (SCRIPT_DIR / "ecosystem_mcp_proxy.py")
     python_exe = _resolve_python_exe(reg)
 
     mapping = [
@@ -121,12 +118,12 @@ def load_ecosystem_mcps(*, direct_http: bool = False) -> dict[str, dict[str, Any
             continue
         if not direct_http and proxy_script.is_file():
             out[mcp_name] = {
+                "kind": "stdio",
                 "command": python_exe,
                 "args": [str(proxy_script), "--server", mcp_name],
-                "disabled": False,
             }
             continue
-        entry: dict[str, Any] = {"serverUrl": mcp_url}
+        entry: dict[str, Any] = {"kind": "http", "url": mcp_url}
         tok = tokens.get(tok_key)
         if tok:
             entry["headers"] = {"Authorization": f"Bearer {tok}"}
@@ -180,7 +177,13 @@ def sync_antigravity(
 
     if wire_ecosystem:
         eco_mcps = load_ecosystem_mcps(direct_http=direct_http)
-        for name, entry in eco_mcps.items():
+        for name, spec in eco_mcps.items():
+            if spec["kind"] == "stdio":
+                entry: dict[str, Any] = {"command": spec["command"], "args": spec["args"], "disabled": False}
+            else:
+                entry = {"serverUrl": spec["url"]}
+                if spec.get("headers"):
+                    entry["headers"] = spec["headers"]
             if servers.get(name) != entry:
                 servers[name] = entry
                 actions.append(f"wired_ecosystem:{name}")
@@ -197,7 +200,13 @@ def sync_antigravity(
     return {"path": str(ANTIGRAVITY_MCP), "backup": bak, "actions": actions}
 
 
-def sync_opencode(core: dict[str, dict[str, Any]], clean_dead: bool, dry_run: bool) -> dict[str, Any]:
+def sync_opencode(
+    core: dict[str, dict[str, Any]],
+    clean_dead: bool,
+    dry_run: bool,
+    wire_ecosystem: bool = False,
+    direct_http: bool = False,
+) -> dict[str, Any]:
     if not OPENCODE_CFG.parent.is_dir():
         return {"path": str(OPENCODE_CFG), "skipped": "dir_not_present", "actions": []}
     cfg = read_json_safe(OPENCODE_CFG, {"$schema": "https://opencode.ai/config.json", "mcp": {}})
@@ -218,50 +227,28 @@ def sync_opencode(core: dict[str, dict[str, Any]], clean_dead: bool, dry_run: bo
                 del mcp[name]
                 actions.append(f"removed_dead:{name}")
 
-    for name, c in core.items():
+    combined = dict(core)
+    if wire_ecosystem:
+        combined.update(load_ecosystem_mcps(direct_http=direct_http))
+
+    for name, c in combined.items():
         existing = mcp.get(name)
         enabled = False if isinstance(existing, dict) and existing.get("enabled") is False else True
         if c["kind"] == "stdio":
             desired = {"type": "local", "command": [c["command"], *c["args"]], "enabled": enabled}
         else:
             desired = {"type": "remote", "url": c["url"], "enabled": enabled}
+            if c.get("headers"):
+                desired["headers"] = c["headers"]
         if existing != desired:
             mcp[name] = desired
-            actions.append(f"synced:{name}")
+            tag = "wired_ecosystem" if (wire_ecosystem and name not in core) else "synced"
+            actions.append(f"{tag}:{name}")
 
     bak = backup_file(OPENCODE_CFG, dry_run) if actions else None
     if actions:
         write_json_no_bom(OPENCODE_CFG, cfg, dry_run)
     return {"path": str(OPENCODE_CFG), "backup": bak, "actions": actions}
-
-
-def sync_claude(core: dict[str, dict[str, Any]], clean_dead: bool, dry_run: bool) -> dict[str, Any]:
-    if not (HOME / ".claude").is_dir():
-        return {"path": str(CLAUDE_CFG), "skipped": "dir_not_present", "actions": []}
-    cfg = read_json_safe(CLAUDE_CFG, {})
-    servers = cfg.setdefault("mcpServers", {})
-    actions: list[str] = []
-
-    if clean_dead:
-        for name in list(servers.keys()):
-            spec = servers[name]
-            if isinstance(spec, dict) and spec.get("command") and is_dead_command(spec["command"]):
-                del servers[name]
-                actions.append(f"removed_dead:{name}")
-
-    for name, c in core.items():
-        if c["kind"] == "stdio":
-            desired = {"type": "stdio", "command": c["command"], "args": c["args"]}
-        else:
-            desired = {"type": "http", "url": c["url"]}
-        if servers.get(name) != desired:
-            servers[name] = desired
-            actions.append(f"synced:{name}")
-
-    bak = backup_file(CLAUDE_CFG, dry_run) if actions else None
-    if actions:
-        write_json_no_bom(CLAUDE_CFG, cfg, dry_run)
-    return {"path": str(CLAUDE_CFG), "backup": bak, "actions": actions}
 
 
 def format_toml_mcp_block(name: str, spec: dict[str, Any]) -> str:
@@ -273,43 +260,52 @@ def format_toml_mcp_block(name: str, spec: dict[str, Any]) -> str:
     return f"[mcp_servers.{name}]\nurl = {url_lit}\n"
 
 
-def sync_codex(core: dict[str, dict[str, Any]], dry_run: bool) -> dict[str, Any]:
+def sync_codex(
+    core: dict[str, dict[str, Any]],
+    dry_run: bool,
+    wire_ecosystem: bool = False,
+    direct_http: bool = False,
+) -> dict[str, Any]:
     if not CODEX_CFG.parent.is_dir():
         return {"path": str(CODEX_CFG), "skipped": "dir_not_present", "actions": []}
     existing = CODEX_CFG.read_text(encoding="utf-8-sig") if CODEX_CFG.is_file() else ""
     updated = existing
     actions: list[str] = []
 
-    for name, spec in core.items():
+    combined = dict(core)
+    if wire_ecosystem:
+        combined.update(load_ecosystem_mcps(direct_http=direct_http))
+
+    for name, spec in combined.items():
         block = format_toml_mcp_block(name, spec)
         sec_re = re.compile(rf"(?ms)^\[mcp_servers\.{re.escape(name)}\]\n.*?(?=^\[|\Z)")
         m = sec_re.search(updated)
+        tag = "wired_ecosystem" if (wire_ecosystem and name not in core) else "synced"
         if m:
             if m.group(0).strip() != block.strip():
                 updated = updated[: m.start()] + block + "\n" + updated[m.end() :].lstrip("\n")
-                actions.append(f"synced:{name}")
+                actions.append(f"{tag}:{name}")
         else:
             if updated and not updated.endswith("\n"):
                 updated += "\n"
             if updated and not updated.endswith("\n\n"):
                 updated += "\n"
             updated += block
-            actions.append(f"synced:{name}")
+            actions.append(f"{tag}:{name}")
 
     bak = backup_file(CODEX_CFG, dry_run) if actions else None
     if actions and not dry_run:
-        CODEX_CFG.parent.mkdir(parents=True, exist_ok=True)
-        CODEX_CFG.write_text(updated, encoding="utf-8")
+        write_text_atomic_no_bom(CODEX_CFG, updated)
     return {"path": str(CODEX_CFG), "backup": bak, "actions": actions}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync Core Dev MCPs across harnesses and wire local ecosystem MCPs.")
-    parser.add_argument("--wire-ecosystem", action="store_true", help="Wire obsidianAgentManager/ragManager/cloudManager into Antigravity using lazy stdio MCP proxies")
-    parser.add_argument("--direct-http", action="store_true", help="Wire ecosystem MCPs as direct serverUrl HTTP endpoints instead of lazy stdio proxies")
+    parser.add_argument("--wire-ecosystem", action="store_true", help="Wire obsidianAgentManager/ragManager/cloudManager using lazy stdio MCP proxies")
+    parser.add_argument("--direct-http", action="store_true", help="Wire ecosystem MCPs as direct HTTP endpoints instead of lazy stdio proxies")
     parser.add_argument("--clean-dead", action="store_true", help="Remove MCP entries whose stdio executable is missing on disk")
     parser.add_argument("--clean-orphans", action="store_true", help="Remove orphaned Antigravity mcp/infigraph schema directory")
-    parser.add_argument("--targets", default="antigravity,opencode,claude,codex", help="Comma-separated harness targets")
+    parser.add_argument("--targets", default="antigravity,opencode,codex", help="Comma-separated harness targets")
     parser.add_argument("--dry-run", action="store_true", help="Preview actions without modifying files")
     parser.add_argument("--json", action="store_true", help="Emit JSON summary (zero secret values)")
     args = parser.parse_args()
@@ -323,11 +319,13 @@ def main() -> int:
             core, args.wire_ecosystem, args.clean_dead, args.clean_orphans, args.dry_run, args.direct_http
         )
     if "opencode" in targets:
-        results["harnesses"]["opencode"] = sync_opencode(core, args.clean_dead, args.dry_run)
-    if "claude" in targets:
-        results["harnesses"]["claude"] = sync_claude(core, args.clean_dead, args.dry_run)
+        results["harnesses"]["opencode"] = sync_opencode(
+            core, args.clean_dead, args.dry_run, args.wire_ecosystem, args.direct_http
+        )
     if "codex" in targets:
-        results["harnesses"]["codex"] = sync_codex(core, args.dry_run)
+        results["harnesses"]["codex"] = sync_codex(
+            core, args.dry_run, args.wire_ecosystem, args.direct_http
+        )
 
     if args.json:
         print(json.dumps(results, indent=2))

@@ -167,33 +167,22 @@ def wake_backend(target: dict[str, Any], timeout_seconds: float = 20.0) -> tuple
 
     wake_kind = target["wake_kind"]
     if wake_kind == "obsidian":
-        md_audit = _find_md_audit_script()
         vault = str(target.get("vault_name") or "Nihon")
-        if md_audit is not None:
-            try:
-                proc = subprocess.run(
-                    [
-                        _resolve_python_exe(),
-                        str(md_audit),
-                        "ensure-obsidian",
-                        "--vault-name",
-                        vault,
-                        "--wait",
-                        str(int(max(5, timeout_seconds))),
-                        "--json",
-                    ],
-                    capture_output=True,
-                    text=True,
-                    timeout=timeout_seconds + 5.0,
-                    check=False,
-                    **_hidden_subprocess_kwargs(),
-                )
-                if is_tcp_open(host, port, timeout=0.3):
-                    return True, "woke_obsidian"
-                if proc.returncode == 0:
-                    return True, "woke_obsidian"
-            except (OSError, subprocess.SubprocessError) as exc:
-                return False, f"ensure-obsidian failed: {exc}"
+        try:
+            script_dir = str(pathlib.Path(__file__).resolve().parent)
+            if script_dir not in sys.path:
+                sys.path.insert(0, script_dir)
+            from ecosystem_common import ensure_obsidian_running
+
+            obs = ensure_obsidian_running(
+                vault_name=vault,
+                port=port,
+                wait_seconds=int(max(5, timeout_seconds)),
+            )
+            if obs.get("bridge_ready") or is_tcp_open(host, port, timeout=0.3):
+                return True, "woke_obsidian"
+        except Exception as exc:
+            return False, f"ensure-obsidian failed: {exc}"
         if os.name == "nt":
             try:
                 os.startfile(f"obsidian://open?vault={urllib.parse.quote(vault)}")  # type: ignore[attr-defined]

@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "framework": {
+    "logical_name": "Agents Framework",
+    "env_home_var": "AGENT_FRAMEWORK_HOME",
+    "preferred_dir": ".agent-framework",
+    "legacy_dir": ".agent-templates",
+    "agents_md_warn_kb": 14,
+    "agents_md_max_kb": 18
+  },
+  "exclude_patterns": [
+    "__pycache__",
+    "*.pyc",
+    "*.pyo",
+    "test_*.py",
+    "*_test.py",
+    "*.tmp",
+    "*.bak"
+  ],
+  "forbidden_commit_patterns": [
+    "TEMP_*.md",
+    "HANDOVER.md",
+    ".env",
+    ".env.*",
+    "CLAUDE.md",
+    ".claude/*"
+  ],
+  "harnesses": {
+    "Antigravity": {
+      "agents_target": ".gemini/AGENTS.md",
+      "skills_root": ".gemini/config/skills",
+      "plugins_root": ".gemini/config/plugins",
+      "mcp_config": ".gemini/config/mcp_config.json"
+    },
+    "DeepSeekHarness": {
+      "agents_target": ".dsh/AGENTS.md"
+    },
+    "OpenCode": {
+      "agents_target": ".config/opencode/AGENTS.md",
+      "skills_root": ".config/opencode/skills",
+      "mcp_config": ".config/opencode/opencode.json"
+    },
+    "CommandCode": {
+      "agents_target": ".commandcode/AGENTS.md"
+    },
+    "Codex": {
+      "agents_target": ".codex/AGENTS.md",
+      "skills_root": ".codex/skills",
+      "mcp_config": ".codex/config.toml"
+    },
+    "Freebuff": {
+      "agents_target": ".AGENTS.md"
+    }
+  },
+  "extra_skill_roots": {
+    "AgentsStd": ".agents/skills"
+  },
+  "packs": {
+    "core": [
+      "interactive-gate",
+      "handover",
+      "pref-consolidator",
+      "live-progress",
+      "gemini-web"
+    ],
+    "dev-workflow": [
+      "repo-bootstrap",
+      "repo-sync",
+      "ci-reports",
+      "ecosystem",
+      "ops-kit",
+      "markdown-organizer"
+    ],
+    "audit": [
+      "code-audit",
+      "uiux-audit"
+    ],
+    "system-ops": [
+      "android-wireless",
+      "free-up-storage",
+      "power-profiles",
+      "targeted-av-scan"
+    ]
+  },
+  "plugins": {
+    "pack": "plugins",
+    "items": [
+      "llm"
+    ]
+  }
+}

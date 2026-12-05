@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Dynamic repository validator for Agents Framework (local + CI parity)."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import py_compile
+import re
+import subprocess
+import sys
+
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def git_tracked_files() -> list[pathlib.Path]:
+    out = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True)
+    return [ROOT / line for line in out.splitlines() if line.strip()]
+
+
+def load_manifest() -> dict:
+    manifest_path = ROOT / "sync-manifest.json"
+    if manifest_path.is_file():
+        return json.loads(manifest_path.read_text(encoding="utf-8"))
+    return {}
+
+
+def main() -> int:
+    errors: list[str] = []
+    warnings: list[str] = []
+    manifest = load_manifest()
+
+    for req in (
+        "README.md",
+        "AGENTS.md",
+        "AUDITS.md",
+        "UIUX.md",
+        "LICENSE",
+        ".gitignore",
+        "sync-manifest.json",
+        "sync-all.ps1",
+        "run-sync.bat",
+        "run-extract.bat",
+        "templates/PRODUCT.md",
+        "templates/ARCHITECTURE.md",
+        "templates/DECISIONS_AND_TRAPS.md",
+        "templates/diagrams/overview.md",
+        "templates/RUNBOOK.md",
+        "templates/PROJECT_AGENTS.md",
+        "templates/ci.yml",
+        "templates/local-ci.ps1",
+        "templates/validate-repo.py",
+        "templates/report-ci-failure.py",
+        "templates/doctor.py",
+        "templates/doctor.bat",
+    ):
+        if not (ROOT / req).is_file():
+            errors.append(f"Missing required file: {req}")
+
+    agents_path = ROOT / "AGENTS.md"
+    agents_text = agents_path.read_text(encoding="utf-8") if agents_path.is_file() else ""
+    if agents_path.is_file():
+        agents_bytes = agents_path.stat().st_size
+        fw = manifest.get("framework", {})
+        warn_kb = fw.get("agents_md_warn_kb", 12)
+        max_kb = fw.get("agents_md_max_kb", 18)
+        if agents_bytes > max_kb * 1024:
+            errors.append(f"AGENTS.md exceeds hard context budget ({agents_bytes} B > {max_kb} KB)")
+        elif agents_bytes > warn_kb * 1024:
+            warnings.append(f"AGENTS.md exceeds soft context budget ({agents_bytes} B > {warn_kb} KB)")
+
+    for path in git_tracked_files():
+        if not path.is_file():
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        name_upper = path.name.upper()
+
+        if " " in path.name:
+            errors.append(f"Filename contains spaces: {rel}")
+
+        if (
+            name_upper == "HANDOVER.MD"
+            or (name_upper.startswith("TEMP_") and path.suffix.lower() == ".md")
+            or path.name == ".env"
+            or path.name.startswith(".env.")
+            or path.name == "CLAUDE.md"
+            or rel.startswith(".claude/")
+        ):
+            errors.append(f"Disposable, secret, or blocked file committed to git: {rel}")
+
+        raw = path.read_bytes()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            errors.append(f"UTF-8 BOM detected (must be UTF-8 without BOM): {rel}")
+
+        try:
+            decoded = raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            errors.append(f"Invalid UTF-8 encoding in {rel}: {exc}")
+            continue
+
+        if path.suffix.lower() == ".ps1":
+            non_ascii = [i + 1 for i, line in enumerate(decoded.splitlines()) if any(ord(c) > 127 for c in line)]
+            if non_ascii:
+                errors.append(
+                    f"{rel} contains non-ASCII characters on line(s) {non_ascii[:5]} (breaks Windows PowerShell 5.1 without BOM)"
+                )
+
+        if path.suffix.lower() == ".py":
+            try:
+                py_compile.compile(str(path), doraise=True)
+            except py_compile.PyCompileError as exc:
+                errors.append(f"Python syntax error in {rel}: {exc}")
+
+        if path.suffix.lower() == ".json" and decoded.strip():
+            try:
+                json.loads(decoded)
+            except Exception as exc:
+                errors.append(f"Invalid JSON in {rel}: {exc}")
+
+    for yml in (ROOT / ".github/workflows/ci.yml", ROOT / "templates/ci.yml"):
+        if yml.is_file():
+            try:
+                yaml.safe_load(yml.read_text(encoding="utf-8"))
+            except Exception as exc:
+                errors.append(f"Invalid YAML in {yml.relative_to(ROOT).as_posix()}: {exc}")
+
+    legacy_bullet_re = re.compile(r"^\s*[-*]\s+`[^`\n]+?\.[A-Za-z0-9_+-]+`\s*->\s*`")
+    for md_path in (
+        ROOT / "templates/PRODUCT.md",
+        ROOT / "templates/ARCHITECTURE.md",
+        ROOT / "templates/DECISIONS_AND_TRAPS.md",
+        ROOT / "templates/diagrams/overview.md",
+    ):
+        if not md_path.is_file():
+            continue
+        in_fence = False
+        for idx, line in enumerate(md_path.read_text(encoding="utf-8").splitlines()):
+            if line.lstrip().startswith("```"):
+                in_fence = not in_fence
+                continue
+            if not in_fence and legacy_bullet_re.match(line):
+                errors.append(
+                    f"{md_path.relative_to(ROOT).as_posix()}:{idx + 1} uses legacy '->' code anchor instead of '::'"
+                )
+
+    product_path = ROOT / "templates/PRODUCT.md"
+    if product_path.is_file() and "**Verified By:**" not in product_path.read_text(encoding="utf-8"):
+        errors.append("templates/PRODUCT.md is missing '**Verified By:**' test anchor field")
+
+    skill_mds = sorted((ROOT / "skills").glob("*/SKILL.md")) + sorted(
+        (ROOT / "plugins").glob("*/skills/*/SKILL.md")
+    )
+    if not skill_mds:
+        errors.append("No SKILL.md files discovered under skills/ or plugins/")
+
+    for skill_md in skill_mds:
+        rel = skill_md.relative_to(ROOT).as_posix()
+        expected_name = skill_md.parent.name
+        text = skill_md.read_text(encoding="utf-8")
+
+        fm_match = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.DOTALL)
+        if not fm_match:
+            errors.append(f"{rel} missing valid YAML frontmatter block")
+            continue
+        try:
+            fm = yaml.safe_load(fm_match.group(1))
+        except Exception as exc:
+            errors.append(f"{rel} invalid YAML frontmatter: {exc}")
+            continue
+
+        if not isinstance(fm, dict) or fm.get("name") != expected_name:
+            got = fm.get("name") if isinstance(fm, dict) else None
+            errors.append(f"{rel} frontmatter name '{got}' must match directory '{expected_name}'")
+        desc = fm.get("description") if isinstance(fm, dict) else ""
+        if not isinstance(desc, str) or len(desc.strip()) < 20:
+            errors.append(f"{rel} frontmatter description is missing or too short")
+
+        if agents_text and (rel not in agents_text and expected_name not in agents_text):
+            errors.append(f"Discovered skill not referenced in AGENTS.md: {rel}")
+
+    for w in warnings:
+        print(f"[WARN] {w}")
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+
+    print(
+        f"All template, UTF-8 no-BOM, ASCII PowerShell, YAML, JSON, py_compile, and {len(skill_mds)} skill frontmatter checks passed."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

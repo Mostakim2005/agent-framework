@@ -2,9 +2,10 @@
 name: pref-consolidator
 description: >-
   Use when the user asks to extract Section 8 preferences, review or consolidate - [PREF: ...]
-  rules into global AGENTS.md Sections 1-7, or sync AGENTS.md and skills across all 7 harnesses
+  rules into global AGENTS.md Sections 1-7, or sync AGENTS.md and skills across all 6 harnesses
   and GitHub via sync-all.ps1 / run-sync.bat / run-extract.bat. Do NOT use for project-specific
-  repo rules (put those in ./AGENTS.md or docs/DECISIONS_AND_TRAPS.md).
+  repo rules (put those in ./AGENTS.md or docs/DECISIONS_AND_TRAPS.md) or mid-task session handoffs
+  (use handover).
 ---
 
 # Section 8 Preference Extraction & Consolidation Skill (`pref-consolidator`)
@@ -16,7 +17,7 @@ Manages cross-harness preference rescue, deduplication, consolidation into maste
 1. **Extract & Inspect Current Harness State:**
    - Run the non-interactive extractor:
      `powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.agent-templates\sync-all.ps1" -Extract`
-   - Read `%USERPROFILE%\.agent-templates\SECTION8_REVIEW.md` (gitignored) to inspect link health across all 7 harnesses (`Antigravity`, `DeepSeekHarness`, `OpenCode`, `CommandCode`, `ClaudeCode`, `Codex`, `Freebuff`) and review every unique `- [PREF: Slug | YYYY-MM-DD | Category]` entry.
+   - Read `%USERPROFILE%\.agent-templates\SECTION8_REVIEW.md` (gitignored) to inspect link health across all 6 harnesses (`Antigravity`, `DeepSeekHarness`, `OpenCode`, `CommandCode`, `Codex`, `Freebuff`) and review every unique `- [PREF: Slug | YYYY-MM-DD | Category]` entry.
 
 2. **Route by Semantic Scope:**
    - **Project-Specific Rules** (coupled to one repo's stack, ports, layout, or domain traps) -> belong in that repo's root `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`, never in master `AGENTS.md`.

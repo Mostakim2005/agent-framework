@@ -43,10 +43,10 @@ Automatically register any **new durable/reusable** app, service/port, CLI toolc
 python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --section apps --key myApp --field repo=C:\path\to\repo --field port=8795 --field url=http://127.0.0.1:8795
 
 # Register a CLI toolchain binary
-python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --section toolchains --key myCli --value C:\Users\kazir\.local\bin\my-cli.exe
+python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --section toolchains --key myCli --value "%USERPROFILE%\.local\bin\my-cli.exe"
 
 # Register a SharedLibraries asset in %LOCALAPPDATA%\SharedLibraries\libraries.json
-python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --target libraries --key my-lib --field name="My Lib" --field version=1.0.0 --field category="Utilities" --field sharedPath=C:\Users\kazir\AppData\Local\SharedLibraries\my-lib\my-lib.min.js
+python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.py" register --target libraries --key my-lib --field name="My Lib" --field version=1.0.0 --field category="Utilities" --field sharedPath="%LOCALAPPDATA%\SharedLibraries\my-lib\my-lib.min.js"
 ```
 
 ## 5. Cross-Harness MCP Sync, Service Startup & Fallback
@@ -57,5 +57,5 @@ python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_tool.p
 - **Start Closed Ecosystem Services On Demand (Never Fail Because Service/Obsidian Was Offline):**
   - `ragManager` (`:27130`): `server-manager start reg-ragmanager` (CLI fallback: `uv run rag-manager ...`)
   - `cloudManager` (`:59432`): `server-manager start reg-cloudmanager` (CLI fallback: `cloud-manager ...`)
-  - `obsidianAgentManager` (`:27125`) & any app/CLI/MCP needing Obsidian: check `http://127.0.0.1:27125/health`; if offline, launch Obsidian and wait for the bridge via `python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" ensure-obsidian --vault-name Nihon --json` (preferred over `server-manager start`, which closes spawned GUI pipes when the Server Manager daemon is offline). If the session's MCP client cached the dead connection before Obsidian started, immediately continue via `cli-anything-obsidian --api-key <token>` or authenticated loopback HTTP (`http://127.0.0.1:27125` with `tokens.obsidianAgentManager` from `%USERPROFILE%\.local\share\ecosystem-secrets.json`).
-- **Audit MCPs & GitNexus Readiness:** Run `python "%USERPROFILE%\.agent-templates\skills\ops-kit\scripts\ecosystem-doctor.py"` to verify stdio binaries, HTTP/auth status, `gitnexus list` indexed repos, and per-harness core MCP parity.
+  - `obsidianAgentManager` (`:27125`) & any app/CLI/MCP needing Obsidian: check `http://127.0.0.1:27125/health`; if offline, launch Obsidian and wait for the bridge via `python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_common.py" ensure-obsidian --json` (reads default vault from `ecosystem-registry.json`; preferred over `server-manager start`, which closes spawned GUI pipes when the Server Manager daemon is offline). If the session's MCP client cached the dead connection before Obsidian started, immediately continue via `cli-anything-obsidian --api-key <token>` or authenticated loopback HTTP (`http://127.0.0.1:27125` with `tokens.obsidianAgentManager` from `%USERPROFILE%\.local\share\ecosystem-secrets.json`).
+- **Audit MCPs & GitNexus Readiness:** Run `python "%USERPROFILE%\.agent-templates\skills\ecosystem\scripts\ecosystem_doctor.py"` to verify stdio binaries, HTTP/auth status, `gitnexus list` indexed repos, and per-harness core MCP parity.
