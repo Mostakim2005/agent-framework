@@ -62,7 +62,8 @@ python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" -
    - **Cleanup Workflow:** Read each `TEMP_*.md` -> incorporate any durable facts into canonical `docs/` -> verify nothing durable was dropped or left stale -> delete the temporary file (`validate-repo.py` blocks committing `TEMP_*.md` and `HANDOVER.md`).
    - **Guardrail:** Never auto-delete pre-existing non-`TEMP_` `.md` files without asking the user first.
 
-### 3. Cross-Repo Doc Impact Graph & Verify Before Finishing
-- Run `python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\doc_graph.py" index` (and `impact <file-or-symbol>` or `sync-rag`) to trace bidirectional code<->doc and `@contract :: Section` impact across all registered repos.
-- Run `python scripts/validate-repo.py` (if present) and re-run `check_sync.py` to confirm `broken_anchors`, `missing_scripts`, and `legacy_patterns` are resolved.
-- Summarize what docs, anchors, and templates were updated and why.
+### 3. Post-Change Doc-Impact Loop & Verification
+1. **Find Pinpoint Impact:** After non-trivial code edits, run `python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .` (or `impact <repo:doc_path>` / `impact "@contract::Section"` after doc or contract edits).
+2. **Pinpoint Update:** Jump directly to the reported `doc_id :: heading (L#)` lines to update only the affected sections and `file :: symbol` anchors without reading whole docs.
+3. **Verify & Refresh Graph:** Run `python scripts/validate-repo.py` (if present), re-run `check_sync.py`, and refresh `doc_graph.py index` (plus `doc_graph.py sync-rag` when `RAG Manager` is running).
+4. Summarize what docs, anchors, and templates were updated and why.

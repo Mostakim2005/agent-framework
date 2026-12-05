@@ -34,9 +34,17 @@ class DocGraphTests(unittest.TestCase):
             graph = doc_graph.build_doc_graph({"rag-manager": repo_a, "deep-tutor": repo_b})
             self.assertEqual(graph["stats"]["doc_count"], 2)
 
-            # Code -> Doc impact
+            # Code -> Doc impact (including pinpoint heading + line number)
             code_imp = doc_graph.query_impact(graph, ["run_search"])
             self.assertIn("rag-manager:docs/ARCHITECTURE.md", code_imp["affected_docs"])
+            self.assertTrue(
+                any(
+                    loc["doc_id"] == "rag-manager:docs/ARCHITECTURE.md"
+                    and loc["heading"] == "# RAG Arch"
+                    and loc["line"] == 2
+                    for loc in code_imp["affected_locations"]
+                )
+            )
 
             # Doc -> Code impact
             doc_imp = doc_graph.query_impact(graph, ["rag-manager:docs/ARCHITECTURE.md"])

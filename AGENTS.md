@@ -60,7 +60,7 @@ Before editing files, triage by **Ambiguity + Reversibility**. **Universal Quest
 
 ## 6. Post-Change Verification & Delivery
 1. **Two-Speed Docs & Cross-Repo Cadence:**
-   - **Incremental (Continuous):** When user-facing behavior, APIs/CLIs, architecture, or traps change, update affected canonical `docs/`, `./AGENTS.md`, tests, `--json` flags, `/health`, and `validate-repo.py` anchors (skip doc churn on pure internal refactors/typos). Fold & delete any task `TEMP_*.md`.
+   - **Incremental (Continuous):** When user-facing behavior, APIs/CLIs, architecture, or traps change, run `doc_graph.py impact --git-diff .` (or `impact <symbol-or-doc>`) to jump directly to affected `doc :: heading (L#)` sections, then update affected canonical `docs/`, `./AGENTS.md`, tests, `--json` flags, `/health`, and `validate-repo.py` anchors (skip doc churn on pure internal refactors/typos). Fold & delete any task `TEMP_*.md`.
    - **Cross-Repo Sync:** When changing contracts affecting sibling repos (`Integrates With:` / `ecosystem-registry.json`), update the shared contract + drop an untracked root `TEMP_SYNC_<source-repo>.md` per `skills/repo-sync/SKILL.md` (never silently commit/push sibling repos).
    - **Milestones / Releases:** Run `repo-sync` + `ops-kit` to refresh `docs/RUNBOOK.md`, `scripts/doctor.py` + `doctor.bat`, and repo-local scripts/skills (`.agents/skills/<task>/SKILL.md`).
 2. **Verify, Auto-Fix, Commit & Deliver:**

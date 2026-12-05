@@ -87,14 +87,17 @@ def iter_repo_docs(repo_path: pathlib.Path) -> list[pathlib.Path]:
 
 def parse_doc_references(repo_slug: str, repo_path: pathlib.Path, doc_path: pathlib.Path) -> dict[str, Any]:
     rel_doc = doc_path.relative_to(repo_path).as_posix()
+    doc_id = f"{repo_slug}:{rel_doc}"
     text = doc_path.read_text(encoding="utf-8-sig", errors="replace")
     headings: list[str] = []
     code_anchors: list[str] = []
     contract_refs: list[str] = []
     cross_repo_refs: list[str] = []
+    locations: list[dict[str, Any]] = []
 
+    current_heading = "(top)"
     in_fence = False
-    for line in text.splitlines():
+    for line_no, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith("```"):
             in_fence = not in_fence
             continue
@@ -102,22 +105,30 @@ def parse_doc_references(repo_slug: str, repo_path: pathlib.Path, doc_path: path
             continue
         hm = HEADING_RE.match(line)
         if hm:
+            current_heading = f"{hm.group(1)} {hm.group(2).strip()}"
             headings.append(hm.group(2).strip())
         for cm in CODE_ANCHOR_RE.finditer(line):
             f_path = (cm.group(1) or cm.group(3) or "").strip().replace("\\", "/")
             sym = (cm.group(2) or cm.group(4) or "").strip()
             if not f_path or f_path.startswith(PLACEHOLDER_PREFIXES) or any(ch in f_path for ch in "<>[]*%$"):
                 continue
-            code_anchors.append(f"{repo_slug}:{f_path}::{sym}")
+            ref_key = f"{repo_slug}:{f_path}::{sym}"
+            code_anchors.append(ref_key)
+            locations.append({"doc_id": doc_id, "heading": current_heading, "line": line_no, "ref": ref_key})
         for m in CONTRACT_REF_RE.finditer(line):
-            contract_refs.append(f"@contract::{m.group(1).strip()}")
+            ref_key = f"@contract::{m.group(1).strip()}"
+            contract_refs.append(ref_key)
+            locations.append({"doc_id": doc_id, "heading": current_heading, "line": line_no, "ref": ref_key})
         for m in CROSS_REPO_REF_RE.finditer(line):
-            cross_repo_refs.append(f"{m.group(1).lower()}:{m.group(2).strip()}")
+            ref_key = f"{m.group(1).lower()}:{m.group(2).strip()}"
+            cross_repo_refs.append(ref_key)
+            locations.append({"doc_id": doc_id, "heading": current_heading, "line": line_no, "ref": ref_key})
         if "ECOSYSTEM_INTEGRATION_CONTRACT" in line or "PC Manager/contracts/" in line:
             contract_refs.append("@contract::index")
+            locations.append({"doc_id": doc_id, "heading": current_heading, "line": line_no, "ref": "@contract::index"})
 
     return {
-        "doc_id": f"{repo_slug}:{rel_doc}",
+        "doc_id": doc_id,
         "repo": repo_slug,
         "rel_path": rel_doc,
         "abs_path": str(doc_path),
@@ -125,6 +136,7 @@ def parse_doc_references(repo_slug: str, repo_path: pathlib.Path, doc_path: path
         "code_anchors": sorted(set(code_anchors)),
         "contract_refs": sorted(set(contract_refs)),
         "cross_repo_refs": sorted(set(cross_repo_refs)),
+        "locations": locations,
     }
 
 
@@ -133,6 +145,7 @@ def build_doc_graph(repos: dict[str, pathlib.Path]) -> dict[str, Any]:
     code_to_docs: dict[str, list[str]] = {}
     file_to_docs: dict[str, list[str]] = {}
     ref_to_docs: dict[str, list[str]] = {}
+    ref_locations: dict[str, list[dict[str, Any]]] = {}
 
     for slug, rpath in sorted(repos.items()):
         for doc_path in iter_repo_docs(rpath):
@@ -145,13 +158,18 @@ def build_doc_graph(repos: dict[str, pathlib.Path]) -> dict[str, Any]:
                 file_to_docs.setdefault(file_part, []).append(doc_id)
             for ref in entry["contract_refs"] + entry["cross_repo_refs"]:
                 ref_to_docs.setdefault(ref, []).append(doc_id)
+            for loc in entry["locations"]:
+                ref_locations.setdefault(loc["ref"], []).append(loc)
+                if "::" in loc["ref"] and not loc["ref"].startswith("@contract::"):
+                    fpart = loc["ref"].split("::", 1)[0]
+                    ref_locations.setdefault(fpart, []).append(loc)
 
     for mapping in (code_to_docs, file_to_docs, ref_to_docs):
         for k in mapping:
             mapping[k] = sorted(set(mapping[k]))
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repos": {k: str(v) for k, v in sorted(repos.items())},
         "stats": {
@@ -164,6 +182,7 @@ def build_doc_graph(repos: dict[str, pathlib.Path]) -> dict[str, Any]:
         "code_to_docs": code_to_docs,
         "file_to_docs": file_to_docs,
         "ref_to_docs": ref_to_docs,
+        "ref_locations": ref_locations,
     }
 
 
@@ -171,11 +190,21 @@ def query_impact(graph: dict[str, Any], queries: list[str]) -> dict[str, Any]:
     affected_docs: set[str] = set()
     affected_code: set[str] = set()
     matched_refs: set[str] = set()
+    loc_seen: set[tuple[str, str, int, str]] = set()
+    affected_locations: list[dict[str, Any]] = []
+
+    def add_locs(items: list[dict[str, Any]]) -> None:
+        for loc in items:
+            key = (loc["doc_id"], loc["heading"], int(loc["line"]), loc["ref"])
+            if key not in loc_seen:
+                loc_seen.add(key)
+                affected_locations.append(loc)
 
     docs = graph.get("docs") or {}
     code_to_docs = graph.get("code_to_docs") or {}
     file_to_docs = graph.get("file_to_docs") or {}
     ref_to_docs = graph.get("ref_to_docs") or {}
+    ref_locations = graph.get("ref_locations") or {}
 
     for raw_q in queries:
         q = raw_q.strip().replace("\\", "/")
@@ -190,34 +219,40 @@ def query_impact(graph: dict[str, Any], queries: list[str]) -> dict[str, Any]:
                 affected_code.update(meta.get("code_anchors") or [])
                 matched_refs.update(meta.get("contract_refs") or [])
                 matched_refs.update(meta.get("cross_repo_refs") or [])
-                # Reverse lookup: other docs referencing this doc
+                add_locs(meta.get("locations") or [])
                 for ref_key, ref_docs in ref_to_docs.items():
                     if q_low in ref_key.lower() or doc_id.lower() == ref_key.lower():
                         affected_docs.update(ref_docs)
                         matched_refs.add(ref_key)
+                        add_locs(ref_locations.get(ref_key) or [])
 
         # 2. Match against code_to_docs (code symbol -> docs)
         for anchor, dlist in code_to_docs.items():
             if q_low in anchor.lower():
                 affected_code.add(anchor)
                 affected_docs.update(dlist)
+                add_locs(ref_locations.get(anchor) or [])
 
         # 3. Match against file_to_docs (changed code file -> docs)
         for fkey, dlist in file_to_docs.items():
             if q_low in fkey.lower():
                 affected_docs.update(dlist)
+                add_locs(ref_locations.get(fkey) or [])
 
         # 4. Match against contract / cross-repo refs
         for rkey, dlist in ref_to_docs.items():
             if q_low in rkey.lower():
                 matched_refs.add(rkey)
                 affected_docs.update(dlist)
+                add_locs(ref_locations.get(rkey) or [])
 
+    affected_locations.sort(key=lambda x: (x["doc_id"], int(x["line"]), x["ref"]))
     return {
         "queries": queries,
         "affected_docs": sorted(affected_docs),
         "affected_code": sorted(affected_code),
         "matched_refs": sorted(matched_refs),
+        "affected_locations": affected_locations,
     }
 
 
@@ -281,10 +316,11 @@ def main() -> int:
     p_idx.add_argument("--out", default=str(DEFAULT_GRAPH_PATH))
     p_idx.add_argument("--json", action="store_true")
 
-    p_imp = sub.add_parser("impact", help="Query bidirectional doc/code impact.")
+    p_imp = sub.add_parser("impact", help="Query bidirectional doc/code impact with pinpoint heading + line locations.")
     p_imp.add_argument("queries", nargs="*", help="File path, symbol, doc_id, or @contract::Section")
     p_imp.add_argument("--git-diff", help="Inspect changed files from git diff HEAD in this repo path")
     p_imp.add_argument("--graph", default=str(DEFAULT_GRAPH_PATH))
+    p_imp.add_argument("--refresh", action="store_true", help="Rebuild doc-graph.json before querying")
     p_imp.add_argument("--json", action="store_true")
 
     p_rag = sub.add_parser("sync-rag", help="Sync indexed repo docs into RAG Manager (codebase-docs).")
@@ -309,7 +345,11 @@ def main() -> int:
 
     if args.cmd == "impact":
         gpath = pathlib.Path(args.graph)
-        graph = read_json_safe(gpath) if gpath.is_file() else build_doc_graph(discover_repos())
+        if args.refresh or not gpath.is_file():
+            graph = build_doc_graph(discover_repos())
+            write_json_atomic(gpath, graph)
+        else:
+            graph = read_json_safe(gpath)
         queries = list(args.queries)
         if args.git_diff:
             proc = subprocess.run(
@@ -324,6 +364,9 @@ def main() -> int:
             print(json.dumps(res, indent=2))
         else:
             print(f"Queries: {', '.join(res['queries'])}")
+            print(f"Pinpoint Doc Locations ({len(res['affected_locations'])}):")
+            for loc in res["affected_locations"]:
+                print(f"  - {loc['doc_id']} :: {loc['heading']} (L{loc['line']})  [{loc['ref']}]")
             print(f"Affected Docs ({len(res['affected_docs'])}):")
             for d in res["affected_docs"]:
                 print(f"  - {d}")
