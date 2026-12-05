@@ -26,6 +26,11 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
      - `ARCHITECTURE.md` -> `docs/ARCHITECTURE.md` (system overview, tech stack rationale, core subsystems/flows, optional `path/to/file.ext :: symbolName` anchors, extension recipes)
      - `DECISIONS_AND_TRAPS.md` -> `docs/DECISIONS_AND_TRAPS.md` (architectural pivots, waivers, and do-not-touch engineering traps)
      - `PROJECT_AGENTS.md` -> `./AGENTS.md` (repo-specific stack, exact `Project Name`, commands, layout, and 1-line trap warnings; never duplicate global `AGENTS.md`)
+   - **`docs/modules/` Naming Scheme (Optional, Kebab-Case Topic Names Only):**
+     - Keep core docs lean (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, milestone `RUNBOOK.md`). Only add `docs/modules/<topic>.md` (strict `kebab-case`, no `SCREAMING_SNAKE` or `VISUAL_LOG.md`) when depth warrants splitting:
+       - `docs/modules/implementation-plan.md` — active/upcoming phased roadmap, audit findings, and verification checklist (fold separate blueprints/upgrade playbooks here).
+       - `docs/modules/<subsystem-or-domain>.md` — deep subsystem/domain specs (e.g., `export-engine.md`, `ee-and-stem-engines.md`).
+       - `docs/modules/<topic>-history.md` / `<topic>-recipes.md` — durable audit/merge/decision ledgers or extension recipes.
    - **Optional Human-Only Visuals (`docs/diagrams/`):** Only copy `templates\diagrams\overview.md` -> `docs/diagrams/overview.md` if the user explicitly asks for diagrams.
 
 3. **Licensing, Third-Party Attribution & `.gitignore` Hygiene:**
