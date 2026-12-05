@@ -42,6 +42,7 @@ Before editing files, triage by **Ambiguity + Reversibility**. **Universal Quest
 - `skills/interactive-gate/SKILL.md` — Path B ambiguous/one-way-door decisions & `generative_ui`.
 - `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades (`templates/*`: docs, CI, `validate-repo.py`, `doctor.py`).
 - `skills/repo-sync/SKILL.md` — Milestone/explicit doc, anchor, `TEMP_SYNC_*.md`, and template sync.
+- `skills/docs-update/SKILL.md` — Automatic post-change doc-impact, anchor check, doc-graph index, and RAG sync (`docs_update.py`).
 - `skills/ops-kit/SKILL.md` — Milestone `RUNBOOK.md`, `doctor.py`/`doctor.bat`, and repo scripts/skills.
 - `skills/ecosystem/SKILL.md` — Local app/port/CLI/`SharedLibraries` lookup, registration, MCP sync & health (`ecosystem_tool.py`, `sync_mcps.py`, `ecosystem_doctor.py`).
 - `skills/code-audit/SKILL.md` (`AUDITS.md`) — Modular code, security, perf, data, OSS-reuse, and ROI audits.
@@ -60,7 +61,7 @@ Before editing files, triage by **Ambiguity + Reversibility**. **Universal Quest
 
 ## 6. Post-Change Verification & Delivery
 1. **Two-Speed Docs & Cross-Repo Cadence:**
-   - **Incremental (Continuous — Auto-Activated):** When user-facing behavior, APIs/CLIs, architecture, traps, `docs/`, `contracts/`, or `initiatives/` change, automatically run `doc_graph.py impact --git-diff .` to jump directly to affected `doc :: heading (L#)` sections, update affected canonical `docs/`, `./AGENTS.md`, tests, `--json` flags, `/health`, and `validate-repo.py` anchors (skip doc churn on pure internal refactors/typos), fold & delete any task `TEMP_*.md`, then automatically refresh `doc_graph.py index` (and `doc_graph.py sync-rag --wake` when docs/contracts changed so `RAG Manager` stays current and stops cleanly afterward).
+   - **Incremental (Continuous — Auto-Activated via `skills/docs-update/SKILL.md`):** When user-facing behavior, APIs/CLIs, architecture, traps, `docs/`, `contracts/`, or `initiatives/` change, automatically run `docs_update.py --repo . --phase pre` to jump directly to affected `doc :: heading (L#)` sections, update affected canonical `docs/`, `./AGENTS.md`, tests, `--json` flags, `/health`, and `validate-repo.py` anchors (skip doc churn on pure internal refactors/typos), fold & delete any task `TEMP_*.md`, then automatically run `docs_update.py --repo . --phase post --wake` to refresh `doc-graph.json` and sync changed docs to `RAG Manager`.
    - **Cross-Repo Sync:** When changing contracts affecting sibling repos (`Integrates With:` / `ecosystem-registry.json`), update the shared contract + drop an untracked root `TEMP_SYNC_<source-repo>.md` per `skills/repo-sync/SKILL.md` (never silently commit/push sibling repos).
    - **Milestones / Releases:** Run `repo-sync` + `ops-kit` to refresh `docs/RUNBOOK.md`, `scripts/doctor.py` + `doctor.bat`, and repo-local scripts/skills (`.agents/skills/<task>/SKILL.md`).
 2. **Verify, Auto-Fix, Commit & Deliver:**

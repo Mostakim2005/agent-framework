@@ -67,6 +67,7 @@
     "dev-workflow": [
       "repo-bootstrap",
       "repo-sync",
+      "docs-update",
       "ci-reports",
       "ecosystem",
       "ops-kit",
