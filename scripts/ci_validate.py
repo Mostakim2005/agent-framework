@@ -155,6 +155,10 @@ def main() -> int:
     if not skill_mds:
         errors.append("No SKILL.md files discovered under skills/ or plugins/")
 
+    pack_members: set[str] = set()
+    for items in (manifest.get("packs") or {}).values():
+        pack_members.update(items or [])
+
     for skill_md in skill_mds:
         rel = skill_md.relative_to(ROOT).as_posix()
         expected_name = skill_md.parent.name
@@ -176,6 +180,14 @@ def main() -> int:
         desc = fm.get("description") if isinstance(fm, dict) else ""
         if not isinstance(desc, str) or len(desc.strip()) < 20:
             errors.append(f"{rel} frontmatter description is missing or too short")
+        elif "do not" not in desc.lower() and "not for" not in desc.lower():
+            warnings.append(f"{rel} description has no negative trigger boundary ('Do NOT' / 'Not for')")
+
+        if rel.startswith("skills/") and pack_members and expected_name not in pack_members:
+            errors.append(f"Core skill '{expected_name}' is not assigned to any pack in sync-manifest.json")
+
+        if skill_md.stat().st_size > 6500 and not (skill_md.parent / "references").is_dir():
+            warnings.append(f"{rel} exceeds 6.5 KB ({skill_md.stat().st_size} B) without a references/ folder")
 
         if agents_text and (rel not in agents_text and expected_name not in agents_text):
             errors.append(f"Discovered skill not referenced in AGENTS.md: {rel}")

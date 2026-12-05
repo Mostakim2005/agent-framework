@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$OutDir = (Join-Path $env:USERPROFILE 'Documents\pc-vault'),
+    [string]$OutDir = (Join-Path $env:USERPROFILE 'Documents\Agentic Harness\PC Manager'),
     [switch]$SkipWinget
 )
 

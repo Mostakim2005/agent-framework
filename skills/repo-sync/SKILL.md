@@ -43,7 +43,7 @@ python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" -
    - **Guardrail:** If a template upgrade would overwrite heavy custom CI logic, delete existing files, or resolve an ambiguous architectural intent (e.g., whether a changed behavior was intentional or a bug), **pause and ask via `skills/interactive-gate/SKILL.md` (`ask_question`) before changing it**.
 4. **Cross-Repo Sync & `TEMP_SYNC_<source-repo>.md` Inbox:**
    - **Sending a Sync Note (From Source Repo):** When a breaking, API/CLI, schema, or contract change affects a sibling repo listed in `./AGENTS.md` (`Integrates With:`) or `ecosystem-registry.json`:
-     1. Update the Single Source of Truth (`ECOSYSTEM_INTEGRATION_CONTRACT.md` / `ecosystem-registry.json`) first, and update `%USERPROFILE%\Documents\pc-vault\initiatives\<slug>.md` if the change is part of a tracked multi-repo initiative.
+     1. Update the Single Source of Truth (`PC Manager/contracts/` / `ecosystem-registry.json`) first, and update `%USERPROFILE%\Documents\Agentic Harness\PC Manager\initiatives\<slug>.md` if the change is part of a tracked multi-repo initiative.
      2. Create or append to an **untracked** root `TEMP_SYNC_<source-repo>.md` in the affected peer repo using this provenance header:
         ```markdown
         # Cross-Repo Sync Notice (Temporary — Fold & Delete After Review)
@@ -62,6 +62,7 @@ python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\check_sync.py" -
    - **Cleanup Workflow:** Read each `TEMP_*.md` -> incorporate any durable facts into canonical `docs/` -> verify nothing durable was dropped or left stale -> delete the temporary file (`validate-repo.py` blocks committing `TEMP_*.md` and `HANDOVER.md`).
    - **Guardrail:** Never auto-delete pre-existing non-`TEMP_` `.md` files without asking the user first.
 
-### 3. Verify Before Finishing
+### 3. Cross-Repo Doc Impact Graph & Verify Before Finishing
+- Run `python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\doc_graph.py" index` (and `impact <file-or-symbol>` or `sync-rag`) to trace bidirectional code<->doc and `@contract :: Section` impact across all registered repos.
 - Run `python scripts/validate-repo.py` (if present) and re-run `check_sync.py` to confirm `broken_anchors`, `missing_scripts`, and `legacy_patterns` are resolved.
 - Summarize what docs, anchors, and templates were updated and why.

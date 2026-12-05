@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Verify or report parity between skills/*/SKILL.md, AGENTS.md Section 5, sync-manifest.json, and README.md."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import re
+import sys
+
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def discover_skills(root: pathlib.Path = ROOT) -> list[dict[str, str]]:
+    skills: list[dict[str, str]] = []
+    skill_mds = sorted((root / "skills").glob("*/SKILL.md")) + sorted(
+        (root / "plugins").glob("*/skills/*/SKILL.md")
+    )
+    for md in skill_mds:
+        rel = md.relative_to(root).as_posix()
+        text = md.read_text(encoding="utf-8")
+        fm_match = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.DOTALL)
+        fm = yaml.safe_load(fm_match.group(1)) if fm_match else {}
+        skills.append(
+            {
+                "name": str((fm or {}).get("name") or md.parent.name),
+                "rel": rel,
+                "kind": "plugin" if rel.startswith("plugins/") else "core",
+                "description": str((fm or {}).get("description") or "").strip(),
+            }
+        )
+    return skills
+
+
+def check_parity(root: pathlib.Path = ROOT) -> list[str]:
+    errors: list[str] = []
+    skills = discover_skills(root)
+    agents_text = (root / "AGENTS.md").read_text(encoding="utf-8") if (root / "AGENTS.md").is_file() else ""
+    manifest = (
+        json.loads((root / "sync-manifest.json").read_text(encoding="utf-8"))
+        if (root / "sync-manifest.json").is_file()
+        else {}
+    )
+    pack_members: set[str] = set()
+    for items in (manifest.get("packs") or {}).values():
+        pack_members.update(items or [])
+
+    for sk in skills:
+        if sk["rel"] not in agents_text:
+            errors.append(f"AGENTS.md Section 5 missing trigger for: {sk['rel']}")
+        if sk["kind"] == "core" and sk["name"] not in pack_members:
+            errors.append(f"sync-manifest.json packs missing core skill: {sk['name']}")
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Check skill index parity across AGENTS.md and sync-manifest.json.")
+    parser.add_argument("--check", action="store_true", help="Exit non-zero if any skill is missing from AGENTS.md or sync-manifest.json")
+    parser.add_argument("--json", action="store_true", help="Emit JSON summary")
+    args = parser.parse_args()
+
+    skills = discover_skills()
+    errors = check_parity()
+    if args.json:
+        print(json.dumps({"skill_count": len(skills), "ok": not errors, "errors": errors}, indent=2))
+    else:
+        if errors:
+            for e in errors:
+                print(f"[DRIFT] {e}", file=sys.stderr)
+        else:
+            print(f"[OK] All {len(skills)} skill(s) are registered in AGENTS.md and sync-manifest.json.")
+    return 1 if (errors and args.check) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

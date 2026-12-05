@@ -38,6 +38,7 @@ Before editing files, triage by **Ambiguity + Reversibility**. **Universal Quest
 
 ## 5. On-Demand Skill Trigger Index (`%USERPROFILE%\.agent-templates\`)
 - **Skill-First Gate:** Before any non-trivial task, scan **both** this index **and** the harness `<skills>` list (including third-party/plugin skills: `modern-web-guidance`, `impeccable`, `chrome-devtools`, `systematic-debugging`, `verification-before-completion`, `archify`, `excalidraw-diagram-skill`, `teardown`, `humanizer`, `markitdown`, `liteparse`, `sympy`, `matplotlib`, `uncertainty-and-units`). Read the matching `SKILL.md` first, reconciling with live evidence (note deviations). Auto-apply on Path A; confirm on Path B when 2+ skills compete. Auto-load `uiux-audit` craft sheets (`references/<domain>/GUIDE.md`) + `modern-web-guidance`/`impeccable` on UI edits, `chrome-devtools` for live web/Electron debugging, and Path C diagram skills when asked to visualize.
+- `skills/framework-authoring/SKILL.md` — Adding/updating skills, rules, or templates without bloating `AGENTS.md` (`sync_skill_index.py`).
 - `skills/interactive-gate/SKILL.md` — Path B ambiguous/one-way-door decisions & `generative_ui`.
 - `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades (`templates/*`: docs, CI, `validate-repo.py`, `doctor.py`).
 - `skills/repo-sync/SKILL.md` — Milestone/explicit doc, anchor, `TEMP_SYNC_*.md`, and template sync.
@@ -69,7 +70,7 @@ Before editing files, triage by **Ambiguity + Reversibility**. **Universal Quest
    - **Tags & Releases (Strictly When Asked):** Inspect `git log` / `git diff --stat` since the last tag to recommend `X`/`Y`/`Z` SemVer (stay `0.Y.Z` pre-1.0 unless `1.0` requested), **confirm version with user**, run `repo-sync` + `ops-kit` on `X`/`Y` bumps, then tag and push.
 
 ## 7. Preference Routing & Harness Sync
-- Project-specific rules -> `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`; universal rules -> Section 8 below, then consolidate/sync via `skills/pref-consolidator/SKILL.md` (`sync-all.ps1` / `run-sync.bat` / `run-extract.bat`).
+- Project-specific rules -> `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`; universal rules -> Section 8 below, then consolidate/sync via `skills/pref-consolidator/SKILL.md` (`sync-all.ps1` / `run-sync.bat` / `run-extract.bat`). When adding new skills or directives to Agents Framework, follow `skills/framework-authoring/SKILL.md` (never bloat `AGENTS.md` with multi-step recipes).
 
 ## 8. Live User Preferences (Auto-Captured)
 *(All preferences up to 2026-12-03 have been consolidated into Sections 1–7. Append newly discovered universal preferences below as `- [PREF: Slug | YYYY-MM-DD | Category] Rule.`)*

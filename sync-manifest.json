@@ -57,6 +57,7 @@
   },
   "packs": {
     "core": [
+      "framework-authoring",
       "interactive-gate",
       "handover",
       "pref-consolidator",

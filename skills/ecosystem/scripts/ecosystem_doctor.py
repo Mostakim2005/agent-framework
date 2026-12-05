@@ -280,13 +280,58 @@ def run_ecosystem_checks(reg_path: pathlib.Path, include_mcp: bool = True) -> di
     return payload
 
 
+def run_contract_smoke(reg_path: pathlib.Path) -> dict[str, Any]:
+    if not reg_path.is_file():
+        return {"status": "fail", "error": f"Registry not found: {reg_path}"}
+    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    contract_path = pathlib.Path(str(reg.get("contract") or ""))
+    contract_ok = contract_path.is_file()
+    contracts_dir = contract_path.parent if contract_ok else None
+    contract_files = sorted(p.name for p in contracts_dir.glob("*.md")) if (contracts_dir and contracts_dir.is_dir()) else []
+
+    # Check port collisions across registered services
+    port_owners: dict[int, list[str]] = {}
+    for name, meta in (reg.get("services") or {}).items():
+        if isinstance(meta, dict) and meta.get("port"):
+            port_owners.setdefault(int(meta["port"]), []).append(f"service:{name}")
+    collisions = {str(p): owners for p, owners in port_owners.items() if len(owners) > 1}
+
+    # Discover active initiatives in PC Manager/initiatives/
+    pc_mgr = (reg.get("apps") or {}).get("pcManager") or {}
+    init_dir = pathlib.Path(str(pc_mgr.get("initiativesDir") or ""))
+    active_initiatives = (
+        sorted(p.name for p in init_dir.glob("*.md") if p.name not in ("README.md", "_TEMPLATE.md"))
+        if init_dir.is_dir()
+        else []
+    )
+
+    status = "fail" if (not contract_ok or collisions) else "ok"
+    return {
+        "status": status,
+        "contract_index": str(contract_path),
+        "contract_exists": contract_ok,
+        "contract_modules": contract_files,
+        "port_collisions": collisions,
+        "active_initiatives": active_initiatives,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check all services, apps, toolchains, and MCPs in ecosystem-registry.json.")
     parser.add_argument("--registry", default=str(DEFAULT_REGISTRY), help="Path to ecosystem-registry.json")
     parser.add_argument("--no-mcp", action="store_true", help="Skip MCP server & GitNexus audit")
+    parser.add_argument("--contract", action="store_true", help="Run cross-repo contract, port-collision, and initiative smoke check")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
     parser.add_argument("--report", action="store_true", help="Write Markdown report to Downloads")
     args = parser.parse_args()
+
+    if args.contract:
+        c_res = run_contract_smoke(pathlib.Path(args.registry))
+        if args.json:
+            print(json.dumps(c_res, indent=2))
+        else:
+            print(f"Contract Smoke: {c_res['status'].upper()} | modules={len(c_res.get('contract_modules', []))} | collisions={len(c_res.get('port_collisions', {}))} | initiatives={len(c_res.get('active_initiatives', []))}")
+        return 0 if c_res["status"] == "ok" else 1
 
     result = run_ecosystem_checks(pathlib.Path(args.registry), include_mcp=not args.no_mcp)
 
