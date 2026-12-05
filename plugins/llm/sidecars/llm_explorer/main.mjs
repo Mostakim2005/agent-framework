@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { SidecarApp, Response } from 'sidecar_sdk';
 
@@ -24,6 +24,50 @@ function resolveDbManagerRoot() {
   return join(homedir(), 'Documents', 'Agentic Harness', 'Database Manager');
 }
 
+function resolvePrefsPath() {
+  return process.env.LLM_EXPLORER_PREFS_PATH || join(homedir(), '.local', 'share', 'llm-explorer-prefs.json');
+}
+
+function sanitizePrefs(raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {};
+  if (Array.isArray(src.hiddenItems)) {
+    out.hiddenItems = [...new Set(src.hiddenItems.filter((x) => typeof x === 'string').slice(0, 5000))];
+  }
+  if (src.hiddenCols === null || Array.isArray(src.hiddenCols)) {
+    out.hiddenCols = src.hiddenCols === null
+      ? null
+      : [...new Set(src.hiddenCols.filter((x) => typeof x === 'string').slice(0, 64))];
+  }
+  if (src.theme === 'light' || src.theme === 'dark' || src.theme === null) {
+    out.theme = src.theme;
+  }
+  if (src.colorBy === 'family' || src.colorBy === 'provider') {
+    out.colorBy = src.colorBy;
+  }
+  return out;
+}
+
+function loadPrefs() {
+  const p = resolvePrefsPath();
+  if (!existsSync(p)) return {};
+  try {
+    return sanitizePrefs(JSON.parse(readFileSync(p, 'utf-8')));
+  } catch {
+    return {};
+  }
+}
+
+function savePrefs(raw) {
+  const p = resolvePrefsPath();
+  const merged = { ...loadPrefs(), ...sanitizePrefs(raw) };
+  mkdirSync(dirname(p), { recursive: true });
+  const tmp = `${p}.tmp.${process.pid}`;
+  writeFileSync(tmp, JSON.stringify(merged, null, 2) + '\n', 'utf-8');
+  renameSync(tmp, p);
+  return merged;
+}
+
 function getSidecarHtml(dbRoot) {
   const shellPath = join(dbRoot, 'web', 'ai', 'viewers', 'model_explorer_shell.html');
   if (!existsSync(shellPath)) {
@@ -32,8 +76,13 @@ function getSidecarHtml(dbRoot) {
       <p>Expected: <code>${shellPath}</code></p>
     </body></html>`;
   }
+  const prefsJson = JSON.stringify(loadPrefs()).replace(/<\//g, '<\\/');
   let html = readFileSync(shellPath, 'utf-8');
-  html = html.replace('<head>', '<head>\n  <script src="/preload.js"></script>');
+  // Inject preload + persisted disk preferences before the shell's FOUC script runs.
+  html = html.replace(
+    '<head>',
+    `<head>\n  <script src="/preload.js"></script>\n  <script>window.__LLM_SHELL_PREFS__ = ${prefsJson};</script>`,
+  );
   html = html.replace('../vendor/chart.umd.min.js', '/vendor/chart.umd.min.js');
   html = html.replace('href="../index.html"', 'href="http://127.0.0.1:8770/ai/index.html" target="_blank" rel="noopener"');
   return html;
@@ -84,6 +133,13 @@ app.api('/api/ai', async () => {
   if (!resp.ok) throw new Error(`Database Manager HTTP ${resp.status}`);
   return await resp.json();
 }, 'GET');
+
+app.api('/api/prefs', async () => new Response(JSON.stringify(loadPrefs()), {
+  contentType: 'application/json; charset=utf-8',
+  headers: { 'Cache-Control': 'no-store' },
+}), 'GET');
+
+app.api('/api/prefs', async (data) => ({ ok: true, prefs: savePrefs(data) }), 'POST');
 
 app.api('/api/refresh', async () => {
   const dbRoot = resolveDbManagerRoot();
