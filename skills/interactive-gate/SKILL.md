@@ -28,17 +28,15 @@ Guides Path B planning, architectural decisions, and UI/UX choices in **simple, 
 
 ## 2. Clear Pairing (`Analysis + Table/Bullets + generative_ui <-> ask_question`)
 When presenting decisions to the user, keep analysis and clickable choices aligned with zero guesswork:
-1. **Scale Formatting to Decision Complexity:**
-   - **Multi-Decision / Complex Forks (2+ decisions or 3+ options):** Use shared `D1`/`D2` headings (`### D1: <Short Title> (Exclusive)` or `(Composable)`) and a compact Markdown comparison table (`Option | Pros | Cons | Hybrid / Notes`, omitting `Hybrid / Notes` on strictly Exclusive choices).
-   - **Simple 1-Question Forks:** Concise bulleted trade-offs paired directly with `ask_question` are sufficient—no need for heavy table ceremony.
-2. **Matching Option Labels + Inline Hints:**
-   - Use the **same Option Label** in your analysis and in `ask_question`, prefixing the top pick with `(Recommended) ` and adding a concise 1-line hint (`— what this does in practice`).
-3. **Mandatory Same-Turn `ask_question` Rule (Always `is_multi_select: true`):**
-   - Whenever `ask_question` is available in your toolset, **NEVER end any turn presenting options or questions as text-only**. Emit analysis in visible text **AND invoke `ask_question` (`is_multi_select: true`) in the same turn** (`ask_question`-only for quick Path A choices; full 6-lens + D1/D2 tables + optional `generative_ui` for Path B/C).
-   - Only load `references/nato-fallback.md` when `ask_question` is unavailable (text-only harnesses).
+1. **Scale Formatting & Drill to Concrete Choices:**
+   - **Multi-Decision / Complex Forks (2+ decisions or 3+ options):** Use shared `D1`/`D2` headings (`### D1: <Short Title> (Exclusive)` or `(Composable)`) and a compact table (`Option | Pros | Cons | Hybrid / Notes`, omitting `Hybrid / Notes` on Exclusive). Probe concrete file/schema/boundary choices upfront rather than hiding them behind broad umbrella labels.
+   - **Simple 1-Question Forks:** Concise bulleted trade-offs paired directly with `ask_question`.
+   - **Matching Labels:** Use identical Option Labels in prose, `generative_ui`, and `ask_question` (prefix top pick with `(Recommended) ` + 1-line `— what this does` hint).
+*   Load `references/generative-ui.md` (plus `generative_ui`) when a Path B decision involves **UI/UX/layout** OR **multi-repo/architecture matrices** (comparing 3+ repos, schemas, or module layouts). Render a compact interactive preview **above** `ask_question` using identical `D1`/`D2` IDs and Option Labels.
+*   **Same-Turn `ask_question` Hard Gate (`is_multi_select: true`):** **Emit the `ask_question` tool call BEFORE or IN PARALLEL WITH your final prose.** If your reply contains `### D1:` / `(Exclusive)` / `(Composable)` / `(Recommended)` or asks the user to choose/confirm, ending the turn without calling `ask_question` is a protocol failure. (Use `references/nato-fallback.md` only when `ask_question` is absent.)
 
 ## 3. Iterative `/grill-me` Loop & `generative_ui` Integration
-- **Visual / UI Decisions (`generative_ui` & `archify`):** Load `references/generative-ui.md` (and Antigravity's built-in `generative_ui` skill if needed) whenever a decision involves UI layout, theme, hierarchy, or interactive flow. Label visual option cards with the exact same `D1` / `Option Label` names used in the table and `ask_question` below it. For system architecture, workflow, sequence, dataflow, lifecycle, ERD, or one-page explainer visuals, invoke `archify` (checking for any existing `docs/diagrams/*-architecture.json` baseline first and saving rendered `.html` to `%USERPROFILE%\Downloads\`).
+- **Visual / Matrix Decisions (`generative_ui` & `archify`):** Load `references/generative-ui.md` (plus `generative_ui`) for UI/layout/theme OR multi-repo/architecture matrices. For system diagrams or one-page explainers, invoke `archify` (check `docs/diagrams/*-architecture.json` first; save `.html` to `%USERPROFILE%\Downloads\`).
 - **Dynamic Follow-Up Rounds (Round 2, 3, ...):** After `ask_question` returns the user's picks (including custom `"Other"` text):
   1. Check if those choices **unlocked new downstream decisions, conflicts, or visual/UX trade-offs**.
   2. If yes, open the next round with a 1-line state tracker (`Locked: D1=..., D2=... | Newly Unlocked: D3, ...`), run a fresh **6-lens pushback + `D3/D4` Markdown tables** (plus an updated `generative_ui` preview if UI changed), and immediately call `ask_question` again.
