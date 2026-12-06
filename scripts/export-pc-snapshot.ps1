@@ -3,7 +3,7 @@
   Exports a secret-free New-PC Restore Snapshot (manifests, custom plugins, folder AGENTS.md, winget apps).
 
 .DESCRIPTION
-  Captures non-secret local workflow state into an external backup folder (never inside .agent-templates)
+  Captures non-secret local workflow state into an external backup folder (never inside .agent-framework)
   so a fresh Windows install can restore apps, custom Antigravity plugins, SharedLibraries manifest,
   ecosystem-registry.json, and folder-level AGENTS.md files. Explicitly skips ecosystem-secrets.json,
   mcp_config.json, .env files, private keys, and Top-Secret Local-Only repos.
@@ -125,7 +125,7 @@ $notes = @(
     '',
     '## Quick Restore Steps',
     '1. Install base tools: `winget import -i manifests\winget-apps.json --accept-package-agreements --accept-source-agreements`',
-    '2. Clone Agents Framework to `%USERPROFILE%\.agent-templates` and run `.\run-sync.bat`.',
+    '2. Clone Agents Framework (`Mostakim2005/agent-framework`) to `%USERPROFILE%\.agent-framework` and run `.\run-sync.bat`.',
     '3. Restore `manifests\ecosystem-registry.json` -> `%USERPROFILE%\.local\share\ecosystem-registry.json`.',
     '4. Restore `custom-plugins\*` -> `%USERPROFILE%\.gemini\config\plugins\`.',
     '5. Restore `ecosystem-secrets.json` separately from your encrypted Kopia/CloudManager vault, then run `sync_mcps.py --wire-ecosystem`.'

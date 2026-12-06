@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic repository sync, doc-staleness, interconnectedness, and .agent-templates parity checker.
+"""Deterministic repository sync, doc-staleness, interconnectedness, and Agents Framework parity checker.
 
 Zero third-party dependencies (Python 3 standard library only).
 """
@@ -15,8 +15,14 @@ import subprocess
 import sys
 import urllib.request
 
+_ECO_SCRIPTS = pathlib.Path(__file__).resolve().parents[2] / "ecosystem" / "scripts"
+if str(_ECO_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_ECO_SCRIPTS))
 
-RAW_GITHUB_BASE = "https://raw.githubusercontent.com/Mostakim2005/agent-templates/main"
+from ecosystem_common import resolve_framework_home  # noqa: E402
+
+
+RAW_GITHUB_BASE = "https://raw.githubusercontent.com/Mostakim2005/agent-framework/main"
 PLACEHOLDER_PREFIXES = ("src/path/", "path/to/", "tests/feature.test.", "fileA", "fileB")
 LEGACY_DSL_RE = re.compile(
     r"^### \[(FEATURE|WISHLIST|SUBSYSTEM|FLOW|DECISION|TRAP): [^\]]+\]\s*\|\s*Aliases:"
@@ -48,14 +54,16 @@ def resolve_templates_source(explicit_dir: str | None, fetch_github: bool) -> di
     candidates = []
     if explicit_dir:
         candidates.append(pathlib.Path(explicit_dir))
-    home_templates = pathlib.Path.home() / ".agent-templates" / "templates"
-    candidates.append(home_templates)
+    fw_templates = resolve_framework_home() / "templates"
+    candidates.append(fw_templates)
+    candidates.append(pathlib.Path.home() / ".agent-framework" / "templates")
+    candidates.append(pathlib.Path.home() / ".agent-templates" / "templates")
     for c in candidates:
         if c.is_dir() and (c / "validate-repo.py").is_file():
             return {"mode": "local", "path": str(c), "dir": c}
     if fetch_github:
         return {"mode": "github", "path": RAW_GITHUB_BASE, "dir": None}
-    return {"mode": "none", "path": str(home_templates), "dir": None}
+    return {"mode": "none", "path": str(fw_templates), "dir": None}
 
 
 def read_template_bytes(src: dict, rel_name: str) -> bytes | None:
@@ -289,7 +297,7 @@ def check_template_parity(root: pathlib.Path, tpl_src: dict) -> dict:
     _, remote_out = run_git(root, ["remote", "-v"])
     has_remote = bool(remote_out.strip())
 
-    # Compare exact helper scripts against canonical .agent-templates
+    # Compare exact helper scripts against canonical Agents Framework templates
     for helper in ("validate-repo.py", "report-ci-failure.py"):
         local_file = root / "scripts" / helper
         tpl_bytes = read_template_bytes(tpl_src, helper)
@@ -372,7 +380,7 @@ def render_markdown(report: dict) -> str:
 
     lines.extend([
         "",
-        "## 3. `.agent-templates` Standard Parity",
+        "## 3. Agents Framework Standard Parity",
         f"- **Template Source:** `{tpl['templates_source']}` (`{tpl['templates_location']}`)",
         f"- **Missing Helpers:** `{', '.join(tpl['missing_helpers']) or 'none'}`",
         f"- **Outdated Helpers:** `{len(tpl['outdated_helpers'])}`",
@@ -386,11 +394,11 @@ def render_markdown(report: dict) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check repo doc staleness, interconnectedness, and .agent-templates parity.")
+    parser = argparse.ArgumentParser(description="Check repo doc staleness, interconnectedness, and Agents Framework parity.")
     parser.add_argument("--repo", default=".", help="Target repository path (default: current directory)")
     parser.add_argument("--threshold", type=int, default=5, help="Non-doc commit threshold before flagging doc sync (default: 5)")
-    parser.add_argument("--templates-dir", help="Explicit path to .agent-templates/templates")
-    parser.add_argument("--fetch-github", action="store_true", help="Fallback to raw GitHub templates if local .agent-templates is absent")
+    parser.add_argument("--templates-dir", help="Explicit path to .agent-framework/templates")
+    parser.add_argument("--fetch-github", action="store_true", help="Fallback to raw GitHub templates if local .agent-framework is absent")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     parser.add_argument("--strict", action="store_true", help="Exit 1 if any drift, broken link, or template gap is detected")
     args = parser.parse_args()

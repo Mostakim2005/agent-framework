@@ -4,7 +4,6 @@
     "logical_name": "Agents Framework",
     "env_home_var": "AGENT_FRAMEWORK_HOME",
     "preferred_dir": ".agent-framework",
-    "legacy_dir": ".agent-templates",
     "agents_md_warn_kb": 14,
     "agents_md_max_kb": 18
   },

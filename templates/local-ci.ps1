@@ -68,14 +68,27 @@ function Invoke-GitCapture {
     }
 }
 
+function Resolve-FrameworkHome {
+    if ($env:AGENT_FRAMEWORK_HOME -and (Test-Path -LiteralPath $env:AGENT_FRAMEWORK_HOME -PathType Container)) {
+        return $env:AGENT_FRAMEWORK_HOME
+    }
+    foreach ($cand in @((Join-Path $env:USERPROFILE '.agent-framework'), (Join-Path $env:USERPROFILE '.agent-templates'))) {
+        if (Test-Path -LiteralPath $cand -PathType Container) {
+            return $cand
+        }
+    }
+    return (Join-Path $env:USERPROFILE '.agent-framework')
+}
+
 function Test-RepoStructureAndDocParity {
     param([string]$RootPath)
 
+    $fwHome = Resolve-FrameworkHome
     $validator = Join-Path $RootPath 'scripts\validate-repo.py'
     if (-not (Test-Path -LiteralPath $validator -PathType Leaf)) {
         return [pscustomobject]@{
             Passed = $false
-            Output = '[ERROR] Missing scripts/validate-repo.py (copy from %USERPROFILE%\.agent-templates\templates\validate-repo.py).'
+            Output = "[ERROR] Missing scripts/validate-repo.py (copy from $fwHome\templates\validate-repo.py)."
         }
     }
 
@@ -96,9 +109,35 @@ function Test-RepoStructureAndDocParity {
     } finally {
         $ErrorActionPreference = $prevEAP
     }
+    $lines = @()
+    $lines += ($out -join "`n").Trim()
+
+    # Non-blocking doc-impact advisory when local Agents Framework is available
+    $docsUpdate = Join-Path $fwHome 'skills\docs-update\scripts\docs_update.py'
+    if ($code -eq 0 -and (Test-Path -LiteralPath $docsUpdate -PathType Leaf)) {
+        try {
+            $ErrorActionPreference = 'Continue'
+            $impRaw = & $pythonCmd.Source $docsUpdate --repo $RootPath --phase pre --no-gitnexus --json 2>$null
+            if ($LASTEXITCODE -eq 0 -and $impRaw) {
+                $impObj = ($impRaw -join "`n") | ConvertFrom-Json
+                $locs = @($impObj.pre.impact.affected_locations)
+                if ($locs.Count -gt 0) {
+                    $lines += "[DOC-IMPACT] $($locs.Count) doc location(s) affected by uncommitted changes:"
+                    foreach ($loc in ($locs | Select-Object -First 8)) {
+                        $lines += "  - $($loc.doc_id) :: $($loc.heading) (L$($loc.line))"
+                    }
+                }
+            }
+        } catch {
+            # Non-blocking advisory only
+        } finally {
+            $ErrorActionPreference = $prevEAP
+        }
+    }
+
     return [pscustomobject]@{
         Passed = ($code -eq 0)
-        Output = ($out -join "`n").Trim()
+        Output = ($lines -join "`n").Trim()
     }
 }
 
@@ -217,6 +256,8 @@ if ($inGit -eq 'true') {
     }
     if ($headTags.Count -gt 0 -and $nonDocCount -gt 0) {
         Write-Host "[WARN] Release tag(s) ($($headTags -join ', ')) have $nonDocCount commit(s) since last docs/ update. Consider running repo-sync + ops-kit." -ForegroundColor Yellow
+    } elseif ($nonDocCount -ge 5) {
+        Write-Host "[WARN] $nonDocCount non-doc commit(s) piled up since last docs/ update. Consider running docs-update / repo-sync." -ForegroundColor Yellow
     }
 }
 

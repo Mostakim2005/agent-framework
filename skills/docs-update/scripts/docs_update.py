@@ -21,8 +21,12 @@ import doc_graph  # noqa: E402
 from ecosystem_common import write_json_atomic  # noqa: E402
 
 
+_IGNORED_PREFIXES = (".claude/", ".infigraph/", ".serena/", ".gitnexus/", ".ci-logs/", ".ci-report/")
+_IGNORED_FILES = frozenset({"CLAUDE.md"})
+
+
 def collect_changed_files(repo: pathlib.Path, base_ref: str | None = None) -> list[str]:
-    """Return changed/untracked relative paths in git repo."""
+    """Return changed/untracked relative paths in git repo (excluding harness noise)."""
     changed: list[str] = []
     if base_ref:
         diff_args = ["git", "-C", str(repo), "diff", "--name-only", f"{base_ref}..HEAD"]
@@ -45,11 +49,13 @@ def collect_changed_files(repo: pathlib.Path, base_ref: str | None = None) -> li
         if raw:
             changed.append(raw)
 
-    # Deduplicate preserving order
+    # Deduplicate preserving order, filtering harness/cache noise
     seen: set[str] = set()
     unique: list[str] = []
     for item in changed:
         norm = item.replace("\\", "/")
+        if norm in _IGNORED_FILES or norm.startswith(_IGNORED_PREFIXES):
+            continue
         if norm not in seen:
             seen.add(norm)
             unique.append(norm)
@@ -95,6 +101,8 @@ def run_pre_phase(
     base_ref: str | None,
     graph_path: pathlib.Path,
     refresh: bool,
+    max_hops: int = 3,
+    use_gitnexus: bool = True,
 ) -> dict[str, Any]:
     changed = collect_changed_files(repo, base_ref=base_ref)
     all_queries = list(queries) + changed
@@ -103,12 +111,22 @@ def run_pre_phase(
         write_json_atomic(graph_path, graph)
     else:
         graph = doc_graph.read_json_safe(graph_path, {})
-    impact = doc_graph.query_impact(graph, all_queries) if all_queries else {
-        "queries": [],
-        "affected_docs": [],
-        "affected_locations": [],
-        "affected_code": [],
-    }
+    impact = (
+        doc_graph.query_impact(
+            graph,
+            all_queries,
+            max_hops=max_hops,
+            repo_path=repo,
+            use_gitnexus=use_gitnexus,
+        )
+        if all_queries
+        else {
+            "queries": [],
+            "affected_docs": [],
+            "affected_locations": [],
+            "affected_code": [],
+        }
+    )
     ephemeral = find_ephemeral_docs(repo)
     return {
         "changed_files": changed,
@@ -163,7 +181,10 @@ def main() -> int:
     parser.add_argument("--graph", default=str(doc_graph.DEFAULT_GRAPH_PATH))
     parser.add_argument("--state", default=str(doc_graph.DEFAULT_RAG_STATE_PATH))
     parser.add_argument("--refresh", action="store_true", help="Rebuild doc-graph.json before pre impact")
+    parser.add_argument("--max-hops", type=int, default=3, help="Max transitive hops in doc-graph (default: 3)")
+    parser.add_argument("--no-gitnexus", action="store_true", help="Disable .gitnexus caller expansion")
     parser.add_argument("--wake", action="store_true", help="Temporarily wake RAG Manager / Ollama for sync")
+    parser.add_argument("--auto-wake", action="store_true", help="Read wake_on_commit toggle from doc-graph-config.json")
     parser.add_argument("--skip-rag", action="store_true", help="Skip RAG Manager sync in post phase")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--json", action="store_true", help="Emit JSON summary")
@@ -176,9 +197,20 @@ def main() -> int:
 
     ok = True
     if args.phase in ("pre", "all"):
-        result["pre"] = run_pre_phase(repo, args.query, args.base, graph_path, args.refresh)
+        result["pre"] = run_pre_phase(
+            repo,
+            args.query,
+            args.base,
+            graph_path,
+            args.refresh,
+            max_hops=max(0, args.max_hops),
+            use_gitnexus=(not args.no_gitnexus),
+        )
     if args.phase in ("post", "all"):
-        post = run_post_phase(repo, graph_path, state_path, args.wake, args.dry_run, args.skip_rag)
+        effective_wake = args.wake or (
+            args.auto_wake and bool(doc_graph.load_config().get("wake_on_commit", True))
+        )
+        post = run_post_phase(repo, graph_path, state_path, effective_wake, args.dry_run, args.skip_rag)
         result["post"] = post
         if not post["validation"]["ok"]:
             ok = False

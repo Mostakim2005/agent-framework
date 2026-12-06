@@ -58,6 +58,86 @@ class DocGraphTests(unittest.TestCase):
                 ["deep-tutor:docs/ARCHITECTURE.md", "rag-manager:docs/ARCHITECTURE.md"],
             )
 
+    def test_multi_hop_and_structural_edges(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            repo_a = base / "alpha-app"
+            repo_b = base / "beta-app"
+            repo_c = base / "gamma-app"
+            for r in (repo_a, repo_b, repo_c):
+                (r / "docs").mkdir(parents=True)
+            (repo_a / "src").mkdir()
+            (repo_a / "src" / "core.py").write_text("def handle():\n    pass\n", encoding="utf-8")
+            (repo_a / "docs" / "ARCHITECTURE.md").write_text(
+                "# Alpha Arch\nUses `src/core.py :: handle`. See [overview](PRODUCT.md).\n",
+                encoding="utf-8",
+            )
+            (repo_a / "docs" / "PRODUCT.md").write_text(
+                "# Alpha Product\nFollows `@contract :: SharedAuth`.\n",
+                encoding="utf-8",
+            )
+            (repo_b / "AGENTS.md").write_text(
+                "# Beta\n* **Integrates With:** `Alpha App`, `Gamma App`\n",
+                encoding="utf-8",
+            )
+            (repo_b / "docs" / "ARCHITECTURE.md").write_text(
+                "# Beta Arch\nImplements `@contract :: SharedAuth`.\n",
+                encoding="utf-8",
+            )
+            (repo_c / "AGENTS.md").write_text("# Gamma\n", encoding="utf-8")
+
+            graph = doc_graph.build_doc_graph(
+                {"alpha-app": repo_a, "beta-app": repo_b, "gamma-app": repo_c}
+            )
+            # handle -> alpha ARCHITECTURE (hop 0) -> alpha PRODUCT (hop 1) -> beta ARCHITECTURE (hop 2)
+            imp = doc_graph.query_impact(graph, ["handle"], max_hops=3)
+            self.assertEqual(imp["hop_map"].get("alpha-app:docs/ARCHITECTURE.md"), 0)
+            self.assertEqual(imp["hop_map"].get("alpha-app:docs/PRODUCT.md"), 1)
+            self.assertEqual(imp["hop_map"].get("beta-app:docs/ARCHITECTURE.md"), 2)
+
+            # Querying boundary doc beta-app:AGENTS.md propagates across Integrates With to gamma-app:AGENTS.md
+            ag_imp = doc_graph.query_impact(graph, ["beta-app:AGENTS.md"], max_hops=1)
+            self.assertIn("gamma-app:AGENTS.md", ag_imp["affected_docs"])
+
+    def test_discover_repos_includes_pentagram_bridge_and_harness(self) -> None:
+        import json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            bridge = base / "Anki Pentagram Bridge"
+            harness = base / "Agentic Harness"
+            app1 = harness / "My Cool App"
+            sub_container = harness / "Obsidian Plugins" / "My Plugin"
+            for d in (bridge, app1, sub_container):
+                (d / ".git").mkdir(parents=True)
+            reg_path = base / "registry.json"
+            reg_path.write_text(
+                json.dumps(
+                    {
+                        "apps": {"anki": {"pentagramBridgeRepo": str(bridge)}},
+                        "paths": {"agenticHarness": str(harness)},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            cfg_path = base / "cfg.json"
+            doc_graph.save_config({"include_agentic_harness": True}, cfg_path)
+            repos = doc_graph.discover_repos(registry_path=reg_path, config_path=cfg_path)
+            self.assertIn("anki-pentagram-bridge", repos)
+            self.assertIn("my-cool-app", repos)
+            self.assertIn("my-plugin", repos)
+
+    def test_rag_toggle_config_and_env_override(self) -> None:
+        import os
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = pathlib.Path(tmp) / "doc-graph-config.json"
+            doc_graph.save_config({"wake_on_commit": False, "auto_rag_on_commit": True}, cfg_path)
+            self.assertFalse(doc_graph.load_config(cfg_path)["wake_on_commit"])
+            with mock.patch.dict(os.environ, {"DOC_GRAPH_WAKE_RAG": "1"}):
+                self.assertTrue(doc_graph.load_config(cfg_path)["wake_on_commit"])
+
     def test_sync_rag_incremental_skips_unchanged_docs(self) -> None:
         from unittest import mock
 

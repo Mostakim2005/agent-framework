@@ -1,4 +1,4 @@
-# Agents Framework (6-Part System · `Mostakim2005/agent-templates`)
+# Agents Framework (6-Part System · `Mostakim2005/agent-framework`)
 
 Single source of truth for universal AI coding agent rules, reusable cross-harness skills, repo starter templates, and automated verification scripts across 6 AI coding harnesses (**Antigravity, Codex, OpenCode, DeepSeek Harness, CommandCode, Freebuff**).
 
@@ -43,9 +43,9 @@ flowchart LR
 | **Harness Sync, Manifest & CI** | `sync-manifest.json`, `sync-all.ps1`, `run-sync.bat`, `run-extract.bat`, `scripts/ci_validate.py`, `tests/`, `skills/pref-consolidator/SKILL.md` | Manifest-driven sync with opt-in skill packs (`-Packs`), `-DryRun`, atomic writes, and SHA-256 incremental copying across 6 harnesses & 4 skill roots, `plugins/*` sync into Antigravity, `-Extract` for Section 8 review, dynamic CI validation, and centralized stdlib `tests/`. |
 | **PC Maintenance, Device Ops, Notes & Handoff** | `skills/free-up-storage/`, `skills/power-profiles/`, `skills/targeted-av-scan/`, `skills/android-wireless/`, `skills/markdown-organizer/`, `skills/live-progress/`, `skills/gemini-web/`, `plugins/llm/`, `scripts/export-pc-snapshot.ps1` | Safe Windows storage cleanup, CPU frequency/boost profiles (`power_profiles.py`), targeted Defender scanning (`targeted_av_scan.py`), wireless ADB bridge (`adb_wireless.py`), lossless Markdown/Obsidian deduplication (`md_audit.py` / `md_audit/`), two-level ASCII progress (`progress_tracker.py`), two-way Gemini Web Repomix/patch handoff (`gemini-web`), LLM effort comparator (`plugins/llm/`), and secret-free New-PC restore snapshots into private `Mostakim2005/pc-manager`. |
 
-## Visualizing `.agent-templates` (Repo-Local Directive)
-*(Applies strictly to this repository.)* Whenever the user asks to visualize, update, or create an architecture diagram for `.agent-templates` after changes, always present both options via `ask_question`:
-1. **(Recommended) Update & re-render from the current 6-Part Archify baseline** (`docs/diagrams/agent-templates-architecture.json`) — keeps Part 1–6 naming consistent and saves the rendered standalone HTML to `%USERPROFILE%\Downloads\` (never commit `.html` files into the repo).
+## Visualizing Agents Framework (Repo-Local Directive)
+*(Applies strictly to this repository.)* Whenever the user asks to visualize, update, or create an architecture diagram for `.agent-framework` after changes, always present both options via `ask_question`:
+1. **(Recommended) Update & re-render from the current 6-Part Archify baseline** (`docs/diagrams/agent-framework-architecture.json`) — keeps Part 1–6 naming consistent and saves the rendered standalone HTML to `%USERPROFILE%\Downloads\` (never commit `.html` files into the repo).
 2. **Generate a fresh architecture diagram from scratch** — redesigns the layout/sections from live repo files.
 
 ## Quick Commands (Windows)

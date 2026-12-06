@@ -26,7 +26,7 @@
 * **Security & Secret Scan:** `npm audit --audit-level=high`
 * **Build & Smoke Test:** `npm run build`
 * **Structure & Hygiene:** `python scripts/validate-repo.py`
-* **Doc Impact Check:** `python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
+* **Doc Impact Check:** `python "%USERPROFILE%\.agent-framework\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .`
 
 ## 4. Repository Layout
 * `src/` — [1-line map of key source modules]

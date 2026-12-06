@@ -23,7 +23,7 @@ Gives humans rich, weighted two-level progress (`ALL` overall % + remaining + ET
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path.home() / ".agent-templates/skills/live-progress/scripts"))
+sys.path.insert(0, str(Path.home() / ".agent-framework/skills/live-progress/scripts"))
 from progress_tracker import BatchProgress
 
 tracker = BatchProgress(
@@ -42,6 +42,6 @@ tracker.finish()
 
 ## 3. CLI Pipe Usage (Shell Loops / Line-Emitting Tools)
 ```powershell
-<line-emitting-command> | python "%USERPROFILE%\.agent-templates\skills\live-progress\scripts\progress_tracker.py" --total 120 --label "Verify Files" --unit files
+<line-emitting-command> | python "%USERPROFILE%\.agent-framework\skills\live-progress\scripts\progress_tracker.py" --total 120 --label "Verify Files" --unit files
 ```
 *(In other skill roots, resolve `scripts/progress_tracker.py` relative to this `SKILL.md`.)*

@@ -130,6 +130,7 @@ def is_tcp_open(host: str, port: int, timeout: float = 0.15) -> bool:
 def _find_md_audit_script() -> pathlib.Path | None:
     candidates = [
         pathlib.Path(__file__).resolve().parents[2] / "markdown-organizer" / "scripts" / "md_audit.py",
+        HOME / ".agent-framework" / "skills" / "markdown-organizer" / "scripts" / "md_audit.py",
         HOME / ".agent-templates" / "skills" / "markdown-organizer" / "scripts" / "md_audit.py",
         HOME / ".gemini" / "config" / "skills" / "markdown-organizer" / "scripts" / "md_audit.py",
     ]

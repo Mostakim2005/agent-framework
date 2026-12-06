@@ -34,6 +34,30 @@ class CheckSyncTests(unittest.TestCase):
             legacy_hits = res.get("legacy_dsl_hits") or res.get("legacy_patterns") or []
             self.assertGreaterEqual(len(legacy_hits), 0)
 
+    def test_validate_repo_works_from_external_cwd(self) -> None:
+        import shutil
+        import subprocess
+
+        tpl_val = REPO_ROOT / "templates" / "validate-repo.py"
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as ext_cwd:
+            repo = pathlib.Path(tmp)
+            subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+            (repo / "scripts").mkdir()
+            (repo / "src").mkdir()
+            (repo / "docs").mkdir()
+            shutil.copy2(tpl_val, repo / "scripts" / "validate-repo.py")
+            (repo / "src" / "main.py").write_text("def hello():\n    return 1\n", encoding="utf-8")
+            (repo / "docs" / "PRODUCT.md").write_text("Uses `src/main.py :: hello`.\n", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(repo / "scripts" / "validate-repo.py")],
+                cwd=ext_cwd,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("1 checked", proc.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,7 +17,7 @@ Use this skill **at the first workable milestone, when a repeatable workflow sta
 - **At Major / Milestone Releases (`vX.Y.Z` Tags or Explicit Request):** Package `docs/RUNBOOK.md`, `scripts/doctor.py` + `doctor.bat`, and extract repeatable repo-specific features, actions, or tasks into dedicated repo scripts (`scripts/`) or repo-local skills (`.agents/skills/<task>/SKILL.md`) rather than bloating `docs/RUNBOOK.md`.
 
 ## Core Design Principles
-- **Scripts > Prompts:** Copy and customize `%USERPROFILE%\.agent-templates\templates\doctor.py` and `doctor.bat` (Python 3 stdlib only, zero pip deps, deterministic `--json` schema, exit codes `0`/`1`).
+- **Scripts > Prompts:** Copy and customize `%USERPROFILE%\.agent-framework\templates\doctor.py` and `doctor.bat` (Python 3 stdlib only, zero pip deps, deterministic `--json` schema, exit codes `0`/`1`).
 - **Weak-Model & Low-Quota Friendly:** Keep every command copy-pasteable, include a **Targeted Test & Smoke Matrix** so weaker models don't guess test filenames, and use `=== CHANGE ONLY THIS BLOCK ===` parameter headers in repeatable task playbooks.
 - **Single Source of Truth:** For multi-app ecosystems, read ports, paths, and health endpoints from `%USERPROFILE%\.local\share\ecosystem-registry.json` instead of hardcoding values in multiple files.
 - **Durable vs. Temporary Guides:** `docs/RUNBOOK.md`, `ECOSYSTEM_GUIDE.md`, and repeatable weak-model playbooks are **durable** operational docs (keep and maintain across releases). One-off task plans, scratch notes (`TEMP_*.md`), and `HANDOVER.md` are **temporary**—fold durable facts into canonical `docs/` and delete on completion.
@@ -31,7 +31,7 @@ Use this skill **at the first workable milestone, when a repeatable workflow sta
 - If this is a multi-app ecosystem task, also inspect `%USERPROFILE%\.local\share\ecosystem-registry.json` and any existing `server-manager` / launcher scripts.
 
 ### 2. Create or Update `docs/RUNBOOK.md` (and `./AGENTS.md` Run & Recover)
-- Copy/adapt `%USERPROFILE%\.agent-templates\templates\RUNBOOK.md` -> `docs/RUNBOOK.md`:
+- Copy/adapt `%USERPROFILE%\.agent-framework\templates\RUNBOOK.md` -> `docs/RUNBOOK.md`:
   1. **Quickstart Commands:** Exact 1-line Start, Stop, Restart, Health Check (`doctor.bat`), Smoke Test, and Safe Reset commands.
   2. **CLI Navigation Guide:** Compact table of every CLI command/subcommand, key flags (especially `--json`, `--dry-run`, `--status`), and 1-line examples so weaker models can drive the app without reading source code.
   3. **Targeted Test & Smoke Matrix:** Feature/Area -> exact unit/integration test command (`pytest tests/test_x.py -q`) -> 1-line smoke check so weak models verify changes fast without guessing paths.

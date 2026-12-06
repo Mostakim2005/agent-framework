@@ -22,7 +22,7 @@
    - **Guardrail:** Never auto-delete pre-existing non-`TEMP_` `.md` files without asking the user first.
 
 ### 3. Post-Change Doc-Impact Loop & Verification
-1. **Find Pinpoint Impact:** After non-trivial code edits, run `python "%USERPROFILE%\.agent-templates\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .` (or `impact <repo:doc_path>` / `impact "@contract::Section"` after doc or contract edits).
+1. **Find Pinpoint Impact:** After non-trivial code edits, run `python "%USERPROFILE%\.agent-framework\skills\repo-sync\scripts\doc_graph.py" impact --git-diff .` (or `impact <repo:doc_path>` / `impact "@contract::Section"` after doc or contract edits).
 2. **Pinpoint Update:** Jump directly to the reported `doc_id :: heading (L#)` lines to update only the affected sections and `file :: symbol` anchors without reading whole docs.
 3. **Verify & Refresh Graph (Automatic):** Run `python scripts/validate-repo.py` (if present), re-run `check_sync.py`, and automatically refresh `doc_graph.py index` + `doc_graph.py sync-rag --wake` whenever docs, contracts, or initiatives changed (stops temporary services afterward).
 4. Summarize what docs, anchors, and templates were updated and why.

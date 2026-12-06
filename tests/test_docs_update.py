@@ -31,10 +31,18 @@ class DocsUpdateTests(unittest.TestCase):
                 "## Core\nUses `src/app.py :: run`.\n", encoding="utf-8"
             )
             subprocess.run(["git", "add", "."], cwd=root, check=True)
-            subprocess.run(["git", "commit", "-m", "init"], cwd=root, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-c", "core.hooksPath=", "commit", "-m", "init"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+            )
 
             (root / "src" / "app.py").write_text("def run():\n    return 2\n", encoding="utf-8")
             (root / "TEMP_NOTES_test.md").write_text("scratch\n", encoding="utf-8")
+            (root / "CLAUDE.md").write_text("noise\n", encoding="utf-8")
+            (root / ".claude").mkdir()
+            (root / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
 
             graph = doc_graph.build_doc_graph({"demo": root})
             graph_file = root / "doc-graph.json"
@@ -42,6 +50,8 @@ class DocsUpdateTests(unittest.TestCase):
 
             res = docs_update.run_pre_phase(root, [], None, graph_file, refresh=False)
             self.assertIn("src/app.py", res["changed_files"])
+            self.assertNotIn("CLAUDE.md", res["changed_files"])
+            self.assertNotIn(".claude/", res["changed_files"])
             self.assertEqual(res["ephemeral_files"], ["TEMP_NOTES_test.md"])
             self.assertIn("demo:docs/ARCHITECTURE.md", res["impact"]["affected_docs"])
 

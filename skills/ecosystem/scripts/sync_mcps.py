@@ -2,7 +2,7 @@
 """Cross-harness MCP config syncer, dead-entry cleaner, and local ecosystem MCP wirer.
 
 Zero third-party dependencies (Python 3 standard library only).
-Never writes secrets into .agent-templates; reads local Bearer tokens at runtime
+Never writes secrets into .agent-framework; reads local Bearer tokens at runtime
 from %USERPROFILE%\\.local\\share\\ecosystem-secrets.json.
 """
 

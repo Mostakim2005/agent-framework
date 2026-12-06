@@ -274,7 +274,7 @@ function Sync-ManagedTree {
     }
 
     $manifestObj = [ordered]@{
-        managedBy = 'agent-templates'
+        managedBy = 'agent-framework'
     }
     $manifestObj[$ManifestKey] = $currentNames
     $manifestJson = ($manifestObj | ConvertTo-Json -Depth 4) + "`n"
@@ -608,14 +608,22 @@ if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
         $targetHarness = $sRootEntry.Key
         $destRoot = $sRootEntry.Value
         $targetSkills = if ($targetHarness -eq 'Antigravity') { $baseSkillDirs } else { @($baseSkillDirs + $pluginSkillDirs) }
-        $copiedTotal += Sync-ManagedTree -Label $targetHarness -SourceDirs $targetSkills -DestRoot $destRoot -ManifestName '.agent-templates-managed.json' -ManifestKey 'skills'
+        $copiedTotal += Sync-ManagedTree -Label $targetHarness -SourceDirs $targetSkills -DestRoot $destRoot -ManifestName '.agent-framework-managed.json' -ManifestKey 'skills'
+        $legacySkillManifest = Join-Path $destRoot '.agent-templates-managed.json'
+        if ((Test-Path -LiteralPath $legacySkillManifest) -and -not $DryRun) {
+            Remove-Item -LiteralPath $legacySkillManifest -Force -ErrorAction SilentlyContinue
+        }
     }
     Write-Host "  = Verified $syncedSkillCount core skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s) ($copiedTotal file(s) updated)." -ForegroundColor Gray
 }
 
 # Step 2c: Sync Antigravity plugins from plugins/* into ~/.gemini/config/plugins/ with orphan pruning
-if ($pluginDirs.Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $antigravityPluginsRoot '.agent-templates-plugins-managed.json'))) {
-    $pCopied = Sync-ManagedTree -Label 'Antigravity' -SourceDirs $pluginDirs -DestRoot $antigravityPluginsRoot -ManifestName '.agent-templates-plugins-managed.json' -ManifestKey 'plugins'
+if ($pluginDirs.Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $antigravityPluginsRoot '.agent-framework-plugins-managed.json'))) {
+    $pCopied = Sync-ManagedTree -Label 'Antigravity' -SourceDirs $pluginDirs -DestRoot $antigravityPluginsRoot -ManifestName '.agent-framework-plugins-managed.json' -ManifestKey 'plugins'
+    $legacyPluginManifest = Join-Path $antigravityPluginsRoot '.agent-templates-plugins-managed.json'
+    if ((Test-Path -LiteralPath $legacyPluginManifest) -and -not $DryRun) {
+        Remove-Item -LiteralPath $legacyPluginManifest -Force -ErrorAction SilentlyContinue
+    }
     Write-Host "  = Verified $($pluginDirs.Count) plugin(s) synced to Antigravity ($antigravityPluginsRoot; $pCopied file(s) updated)." -ForegroundColor Gray
 }
 

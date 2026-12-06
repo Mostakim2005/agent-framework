@@ -1,6 +1,6 @@
 # Agents Framework Operations Runbook (`docs/RUNBOOK.md`)
 
-Operational guide for humans and non-frontier models (AA Index 30–35) to verify, sync, and maintain Agents Framework (`Mostakim2005/agent-templates`) as one coherent system.
+Operational guide for humans and non-frontier models (AA Index 30–35) to verify, sync, and maintain Agents Framework (`Mostakim2005/agent-framework`) as one coherent system.
 
 ## 1. Quickstart Commands
 - **Full 6-Stage Health Check (Read-Only):** `.\doctor.bat` (or `.\doctor.bat --json`, or `.\doctor.bat --wake-rag` to temporarily wake `RAG Manager` and ingest changed docs)
@@ -8,6 +8,8 @@ Operational guide for humans and non-frontier models (AA Index 30–35) to verif
 - **Sync All 6 Harnesses + Doc Graph + Push:** `.\run-sync.bat`
 - **Extract Section 8 Live Preferences:** `.\run-extract.bat`
 - **Find Pinpoint Doc Impact After Edits:** `python skills/repo-sync/scripts/doc_graph.py impact --git-diff .`
+- **Toggle Auto-Wake RAG on Git Commits:** `doc-rag-toggle on|off|status` (or `python skills/repo-sync/scripts/doc_graph.py rag-toggle on|off|status`)
+- **Install/Check Global Git Hooks (`pre-commit`, `post-commit`, `post-merge`):** `python skills/repo-sync/scripts/doc_graph.py hooks install|status`
 - **Verify Cross-Repo Contracts & Ports:** `python skills/ecosystem/scripts/ecosystem_doctor.py --contract --json`
 
 ## 2. How the Whole System Fits Together

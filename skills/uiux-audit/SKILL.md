@@ -11,7 +11,7 @@ description: >-
 
 # Unified UI/UX Parity & Interface Craft Audit Skill (`uiux-audit`)
 
-Combines the structural **U1–U10 Surface Parity & 3-Gate Feasibility Framework** (`%USERPROFILE%\.agent-templates\UIUX.md`) with on-demand **Deep Interface Craft Playbooks** (`references/<domain>/`) derived from the `interfaces` skill suite.
+Combines the structural **U1–U10 Surface Parity & 3-Gate Feasibility Framework** (`%USERPROFILE%\.agent-framework\UIUX.md`) with on-demand **Deep Interface Craft Playbooks** (`references/<domain>/`) derived from the `interfaces` skill suite.
 
 ## 1. Surface Parity Module Index (`UIUX.md` — Slice Only What You Need)
 
@@ -75,8 +75,8 @@ Any confirmed occurrence of the following is `HIGH` severity on sight, regardles
 
 1. **Resolve Scope & Load Only Requested Sections (Save Context):**
    - State the resolved scope (screen, flow, diff, or full app), covering empty, loading, error, and narrow-width states where they exist. If target screens, Audit vs. Craft mode, or UX trade-offs are ambiguous, confirm via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`).
-   - Compute live line offsets dynamically in `%USERPROFILE%\.agent-templates\UIUX.md`:
-     `Select-String -Pattern '^##|^### Module U' "$env:USERPROFILE\.agent-templates\UIUX.md"` (or `grep -n "^##\|^### Module U"`).
+   - Compute live line offsets dynamically in `%USERPROFILE%\.agent-framework\UIUX.md`:
+     `Select-String -Pattern '^##|^### Module U' "$env:USERPROFILE\.agent-framework\UIUX.md"` (or `grep -n "^##\|^### Module U"`).
    - Read `## Part 1` plus **only** the requested `Module U*` / `Part 3` slices, and load matching `references/<domain>/` guides on demand.
 2. **Recon Stack, Platform & Recorded Waivers:**
    - Identify the native UI host (desktop/tray, web, mobile, extension), framework, styling system, and existing design tokens. Write every fix in the project's own idiom.

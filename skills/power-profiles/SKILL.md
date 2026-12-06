@@ -48,7 +48,7 @@ power-profile set-cap 3900 --target cool --json
 power-profile set-boost disabled --target cool --json
 ```
 
-*(Direct Python path: `python "%USERPROFILE%\.agent-templates\skills\power-profiles\scripts\power_profiles.py" ...`)*
+*(Direct Python path: `python "%USERPROFILE%\.agent-framework\skills\power-profiles\scripts\power_profiles.py" ...`)*
 
 ## 3. Rules & Edge Cases for Agents
 1. **Always inspect first:** Run `power-profile status --json` before modifying plans so you know the user's current active GUID and cap. If the target preset or frequency cap trade-off is unspecified, ask via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`).

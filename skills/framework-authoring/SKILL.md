@@ -2,7 +2,7 @@
 name: framework-authoring
 description: >-
   Use when adding or updating skills, universal rules, helper scripts, or templates inside Agents
-  Framework (.agent-templates) without bloating global AGENTS.md. Enforces progressive disclosure
+  Framework (.agent-framework) without bloating global AGENTS.md. Enforces progressive disclosure
   (SKILL.md <= 6 KB + references/), pack registration, and sync_skill_index.py verification. Do
   NOT use for project-specific repo docs (put those in ./AGENTS.md or docs/).
 ---

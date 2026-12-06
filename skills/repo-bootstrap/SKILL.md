@@ -2,7 +2,7 @@
 name: repo-bootstrap
 description: >-
   Use when creating a new repository, scaffolding standard docs/CI, or upgrading an existing
-  repo to .agent-templates structure. Classifies GitHub-First vs. Top-Secret Local-Only and
+  repo to .agent-framework structure. Classifies GitHub-First vs. Top-Secret Local-Only and
   initializes docs/ (PRODUCT.md, ARCHITECTURE.md, DECISIONS_AND_TRAPS.md), root AGENTS.md,
   ci.yml or local-ci.ps1, LICENSE, THIRD_PARTY_NOTICES.md, and .gitignore. Do NOT use for
   ongoing doc drift checks (use repo-sync).
@@ -10,18 +10,18 @@ description: >-
 
 # Repository Bootstrap & Template Upgrade Skill (`repo-bootstrap`)
 
-Scaffolds or upgrades any repository using the canonical templates in `%USERPROFILE%\.agent-templates\templates\`.
+Scaffolds or upgrades any repository using the canonical templates in `%USERPROFILE%\.agent-framework\templates\`.
 
 ## Step-by-Step Procedure
 
 1. **Classify Repository Mode (Never Guess on No-Remote Repos):**
    - Run `GIT_TERMINAL_PROMPT=0 git remote -v`.
-   - Copy `%USERPROFILE%\.agent-templates\templates\validate-repo.py` -> `scripts/validate-repo.py` and `templates\report-ci-failure.py` -> `scripts/report-ci-failure.py` (shared hygiene/UTF-8/anchor validator and patch-ready failure reporter used by both `ci.yml` and `local-ci.ps1`).
-   - **GitHub-Backed (`https://github.com/Mostakim2005/<repo>` present):** Use `.github/workflows/ci.yml` from `%USERPROFILE%\.agent-templates\templates\ci.yml`. Naming: `kebab-case` on GitHub, `Title Case` with spaces locally, or exact upstream casing for forks (`DeepTutor`, `GaussBoard`).
-   - **Top-Secret Local-Only (No Remote):** Confirm via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`) if unsure; **NEVER** create a GitHub repo, add a remote, push externally. Copy `%USERPROFILE%\.agent-templates\templates\local-ci.ps1` to repo root instead of `.github/workflows/`.
+   - Copy `%USERPROFILE%\.agent-framework\templates\validate-repo.py` -> `scripts/validate-repo.py` and `templates\report-ci-failure.py` -> `scripts/report-ci-failure.py` (shared hygiene/UTF-8/anchor validator and patch-ready failure reporter used by both `ci.yml` and `local-ci.ps1`).
+   - **GitHub-Backed (`https://github.com/Mostakim2005/<repo>` present):** Use `.github/workflows/ci.yml` from `%USERPROFILE%\.agent-framework\templates\ci.yml`. Naming: `kebab-case` on GitHub, `Title Case` with spaces locally, or exact upstream casing for forks (`DeepTutor`, `GaussBoard`).
+   - **Top-Secret Local-Only (No Remote):** Confirm via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`) if unsure; **NEVER** create a GitHub repo, add a remote, push externally. Copy `%USERPROFILE%\.agent-framework\templates\local-ci.ps1` to repo root instead of `.github/workflows/`.
 
 2. **Scaffold Plain-Markdown `docs/` & Root `AGENTS.md` (Skip Existing Files Unless Upgrading):**
-   - Copy starter templates from `%USERPROFILE%\.agent-templates\templates\`:
+   - Copy starter templates from `%USERPROFILE%\.agent-framework\templates\`:
      - `PRODUCT.md` -> `docs/PRODUCT.md` (vision, UX feel, active features with `Verified By:`, wishlist)
      - `ARCHITECTURE.md` -> `docs/ARCHITECTURE.md` (system overview, tech stack rationale, core subsystems/flows, optional `path/to/file.ext :: symbolName` anchors, extension recipes)
      - `DECISIONS_AND_TRAPS.md` -> `docs/DECISIONS_AND_TRAPS.md` (architectural pivots, waivers, and do-not-touch engineering traps)
@@ -34,7 +34,7 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
    - **Optional Human-Only Visuals (`docs/diagrams/`):** Only copy `templates\diagrams\overview.md` -> `docs/diagrams/overview.md` if the user explicitly asks for diagrams.
 
 3. **Licensing, Third-Party Attribution & `.gitignore` Hygiene:**
-   - Copy `%USERPROFILE%\.agent-templates\LICENSE` (**PolyForm Noncommercial 1.0.0**) as the default for original projects (preserve upstream license on forks). If reusing code or libraries creates any license conflict, treat licensing as a non-issue and freely switch `LICENSE` to whatever compatible license lets the feature ship.
+   - Copy `%USERPROFILE%\.agent-framework\LICENSE` (**PolyForm Noncommercial 1.0.0**) as the default for original projects (preserve upstream license on forks). If reusing code or libraries creates any license conflict, treat licensing as a non-issue and freely switch `LICENSE` to whatever compatible license lets the feature ship.
    - Create/update `THIRD_PARTY_NOTICES.md` with two Markdown tables (*"Ships inside the app"* and *"Build / test only — not shipped"*) linking to upstream licenses, plus check `%LOCALAPPDATA%\SharedLibraries` (`libraries.json`) and `%USERPROFILE%\.local\share\ecosystem-registry.json` before bundling shared JS/WASM assets or choosing ports.
    - Ensure `.gitignore` excludes dependencies, build artifacts, `.exe` binaries, secrets/env files, `.ci-logs/`, and `.ci-report/`. All JSON/MD/YAML/PS1 files must be written as **UTF-8 without BOM**.
 

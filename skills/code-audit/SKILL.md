@@ -10,7 +10,7 @@ description: >-
 
 # Modular Codebase Audit Skill (`code-audit`)
 
-Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AUDITS.md` (`~/.agent-templates/AUDITS.md`). Focused strictly on code, logic, security, performance, data, architecture, automation, and ecosystem — zero overlap with `uiux-audit`.
+Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-framework\AUDITS.md` (`~/.agent-framework/AUDITS.md`). Focused strictly on code, logic, security, performance, data, architecture, automation, and ecosystem — zero overlap with `uiux-audit`.
 
 ## Module Index (Slice Only What You Need)
 
@@ -34,8 +34,8 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-templates\AU
 ## Execution Procedure
 
 1. **Load Only Requested Modules (Save Context):**
-   - Locate live line offsets dynamically in `%USERPROFILE%\.agent-templates\AUDITS.md`:
-     `grep -n "^## " "%USERPROFILE%\.agent-templates\AUDITS.md"` (or PowerShell `Select-String -Pattern '^## ' "$env:USERPROFILE\.agent-templates\AUDITS.md"`).
+   - Locate live line offsets dynamically in `%USERPROFILE%\.agent-framework\AUDITS.md`:
+     `grep -n "^## " "%USERPROFILE%\.agent-framework\AUDITS.md"` (or PowerShell `Select-String -Pattern '^## ' "$env:USERPROFILE\.agent-framework\AUDITS.md"`).
    - Always read `## Global Operating Rules` plus **only** the target `## Module N` line slices (`StartLine`–`EndLine`) requested by the user (or batch Phases A `1–5`, B `6–9`, C `10–13`, `14` for full large-repo audits).
 2. **Pre-Audit Waiver & Trap Scan:**
    - Read `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` directly in the target repo first so intentional waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected OSS swaps) and traps are respected rather than re-flagged.

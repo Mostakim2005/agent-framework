@@ -32,7 +32,7 @@ av-scan scan --quick-scan --include-archives --json
 av-scan scan --paths "D:\Downloads\Apps" "C:\ProgramData" --include-archives
 ```
 
-*(Direct Python path: `python "%USERPROFILE%\.agent-templates\skills\targeted-av-scan\scripts\targeted_av_scan.py" ...`)*
+*(Direct Python path: `python "%USERPROFILE%\.agent-framework\skills\targeted-av-scan\scripts\targeted_av_scan.py" ...`)*
 
 See [references/runbook.md](references/runbook.md) for the full operations runbook, Defender event-log diagnostics, remediation checklist, and weak-model sweep playbook.
 

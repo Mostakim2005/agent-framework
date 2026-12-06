@@ -11,7 +11,7 @@ Apply these structural rules when writing `<target.md>`:
 Run `md_audit.py verify` comparing the `.bak` snapshot against `<target.md>`:
 
 ```powershell
-python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" verify "<bak_path>" "<target.md>" --vault "<vault_dir>" --mode auto --cleanup-bak --json
+python "%USERPROFILE%\.agent-framework\skills\markdown-organizer\scripts\md_audit.py" verify "<bak_path>" "<target.md>" --vault "<vault_dir>" --mode auto --cleanup-bak --json
 ```
 
 - **Entity Strictness (`--mode`):**

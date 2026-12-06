@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "Agents Framework (6-Part System) - End-to-End Architecture",
-    "output": "agent-templates-architecture.html",
+    "output": "agent-framework-architecture.html",
     "quality_profile": "showcase",
     "locale": "en"
   },
@@ -52,9 +52,9 @@
       "dot": "cyan",
       "title": "Part 1: Master Repo & Harness Sync",
       "items": [
-        "Single source of truth in ~/.agent-templates",
+        "Single source of truth in ~/.agent-framework",
         "Symlink/HardLink AGENTS.md across 7 harnesses",
-        "Real-folder copy of 13 skills + .agent-templates-managed.json pruning across 5 roots"
+        "Real-folder copy of 13 skills + .agent-framework-managed.json pruning across 5 roots"
       ]
     },
     {

@@ -19,12 +19,12 @@ Automates the continuous **Two-Speed Docs** loop (`AGENTS.md` Section 6.1) in on
 
 ## Execution Workflow
 
-*(Resolve `scripts/docs_update.py` relative to this `SKILL.md` if `%USERPROFILE%\.agent-templates` is absent.)*
+*(Resolve `scripts/docs_update.py` relative to this `SKILL.md` if `%USERPROFILE%\.agent-framework` is absent.)*
 
 ### 1. Pre-Commit / Post-Edit Impact Check (`--phase pre`)
 Run immediately after code, CLI, or contract edits (pass `--base <sha>` if inspecting an already-committed range):
 ```powershell
-python "%USERPROFILE%\.agent-templates\skills\docs-update\scripts\docs_update.py" --repo . --phase pre --json
+python "%USERPROFILE%\.agent-framework\skills\docs-update\scripts\docs_update.py" --repo . --phase pre --json
 ```
 - Jump directly to each reported `doc_id :: heading (L#)` in `affected_locations` and update stale `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS_AND_TRAPS.md`, `contracts/`, or `./AGENTS.md` (skip doc churn for pure internal refactors/typos).
 - If `ephemeral_files` lists any `TEMP_*.md` or `HANDOVER.md`, fold durable facts into canonical `docs/`, verify lossless, and delete them before staging.
@@ -33,8 +33,12 @@ python "%USERPROFILE%\.agent-templates\skills\docs-update\scripts\docs_update.py
 ### 2. Validate, Rebuild Doc Graph & Sync to `RAG Manager` (`--phase post --wake`)
 Run after doc/contract edits (or right before/after commit+push):
 ```powershell
-python "%USERPROFILE%\.agent-templates\skills\docs-update\scripts\docs_update.py" --repo . --phase post --wake --json
+python "%USERPROFILE%\.agent-framework\skills\docs-update\scripts\docs_update.py" --repo . --phase post --wake --json
 ```
 - Runs the repo's `scripts/validate-repo.py` (UTF-8 no-BOM, JSON validity, disposable-file block, and `file :: symbol` anchor verification) if present.
-- Rebuilds `%LOCALAPPDATA%\ServerManager\doc-graph.json` across all registered ecosystem repos.
-- Incrementally syncs changed `docs/`, `contracts/`, `initiatives/`, and `AGENTS.md` into `RAG Manager` (`--wake` starts offline `RAG Manager`/`Ollama` temporarily and stops them cleanly afterward).
+- Rebuilds `%LOCALAPPDATA%\ServerManager\doc-graph.json` across all registered ecosystem and Agentic Harness repos.
+- Incrementally syncs changed `docs/`, `contracts/`, `initiatives/`, and `AGENTS.md` into `RAG Manager` (`--wake` starts offline `RAG Manager`/`Ollama` temporarily and stops them cleanly afterward; `--auto-wake` respects `doc-graph-config.json`).
+
+### 3. Automatic Git Hooks & RAG Wake Toggle
+- Global git hooks (`pre-commit` validation + detached `post-commit`/`post-merge` `doc_graph.py hook-sync`) live in `~/.git-hooks` (`doc_graph.py hooks install|status`).
+- Toggle commit-time RAG Manager auto-wake anytime with `doc-rag-toggle on|off|status` (or `doc_graph.py rag-toggle on|off|status`).

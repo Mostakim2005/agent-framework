@@ -1,7 +1,7 @@
 # ops-kit — Reference Details
 
 ### 3. Generate Deterministic Diagnostic & Smoke-Test Scripts (`scripts/doctor.py` + `doctor.bat`)
-Copy `%USERPROFILE%\.agent-templates\templates\doctor.py` -> `scripts/doctor.py` and `%USERPROFILE%\.agent-templates\templates\doctor.bat` -> `doctor.bat`, then customize the `CONFIG` block for the app:
+Copy `%USERPROFILE%\.agent-framework\templates\doctor.py` -> `scripts/doctor.py` and `%USERPROFILE%\.agent-framework\templates\doctor.bat` -> `doctor.bat`, then customize the `CONFIG` block for the app:
 - **Checks to include (tailor to the app):**
   - Required runtimes/binaries on `PATH` and versions
   - Required config files / env vars / UTF-8 JSON validity

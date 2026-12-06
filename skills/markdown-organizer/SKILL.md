@@ -28,14 +28,14 @@ Turns sprawling, multi-paste, or multi-version Markdown notes and Obsidian vault
 
 ## Execution Workflow
 
-*(Resolve `scripts/md_audit.py` relative to this `SKILL.md` if `%USERPROFILE%\.agent-templates` is absent.)*
+*(Resolve `scripts/md_audit.py` relative to this `SKILL.md` if `%USERPROFILE%\.agent-framework` is absent.)*
 
 ### Optional Step 0: Vault-Wide Triage (`vault-scan`) & Ensuring Obsidian Is Open
 When working on an Obsidian vault—especially if you plan to **rename or move notes**—ensure Obsidian is open first so Obsidian's native *"Automatically update internal links"* updates all `[[wikilinks]]` and embeds across the vault:
 
 ```powershell
-python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" ensure-obsidian --vault-name "<VaultName>" --json
-python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" vault-scan "<vault_dir>" --ensure-obsidian --top 25
+python "%USERPROFILE%\.agent-framework\skills\markdown-organizer\scripts\md_audit.py" ensure-obsidian --vault-name "<VaultName>" --json
+python "%USERPROFILE%\.agent-framework\skills\markdown-organizer\scripts\md_audit.py" vault-scan "<vault_dir>" --ensure-obsidian --top 25
 ```
 
 - `ensure-obsidian` checks `http://127.0.0.1:27125/health` (Obsidian Agent Manager) and `Obsidian.exe`; if closed, it launches Obsidian (looking up `ecosystem-registry.json` / `%LOCALAPPDATA%\Programs\Obsidian\Obsidian.exe` or `obsidian://open?vault=...`) as an independent desktop app and waits for the bridge.
@@ -46,7 +46,7 @@ python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audi
 Run `md_audit.py scan` on the target note. Pass `--vault "<vault_dir>"` for Obsidian notes so incoming `#Heading` and `^block-id` anchors are listed, and optionally `--backup-dir "<temp_bak_dir>"` to keep `.bak` files outside the active Obsidian Sync folder:
 
 ```powershell
-python "%USERPROFILE%\.agent-templates\skills\markdown-organizer\scripts\md_audit.py" scan "<target.md>" --vault "<vault_dir>" --auto-backup --backup-dir "%TEMP%\md-organizer-bak" --json
+python "%USERPROFILE%\.agent-framework\skills\markdown-organizer\scripts\md_audit.py" scan "<target.md>" --vault "<vault_dir>" --auto-backup --backup-dir "%TEMP%\md-organizer-bak" --json
 ```
 
 - `--auto-backup` creates a `.bak` copy automatically when the file exceeds `300` lines or `15 KB` (use `--backup` to force on smaller files; omit `--backup-dir` for a sidecar `<target.md>.bak`).

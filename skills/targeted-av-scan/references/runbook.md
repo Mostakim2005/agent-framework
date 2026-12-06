@@ -22,8 +22,8 @@ Operations and incident-response guide so humans and low-quota / weaker models c
 
 | Feature / Area | Targeted Unit Test | 1-Line Smoke Check |
 | :--- | :--- | :--- |
-| File filtering, dedupe, classification, audit | `python "%USERPROFILE%\.agent-templates\tests\test_targeted_av_scan.py" -v` | `av-scan scan --dry-run --json` |
-| Live Windows task & Run-key audit | `python "%USERPROFILE%\.agent-templates\tests\test_targeted_av_scan.py" -v` | `av-scan audit --json` |
+| File filtering, dedupe, classification, audit | `python "%USERPROFILE%\.agent-framework\tests\test_targeted_av_scan.py" -v` | `av-scan scan --dry-run --json` |
+| Live Windows task & Run-key audit | `python "%USERPROFILE%\.agent-framework\tests\test_targeted_av_scan.py" -v` | `av-scan audit --json` |
 
 ## 4. Diagnostics, Logs & Persistence Hotspots
 * **Defender Detection Log (Event Viewer / PowerShell):**
@@ -41,7 +41,7 @@ Operations and incident-response guide so humans and low-quota / weaker models c
   * Hidden cache drop folders: `%LOCALAPPDATA%\Microsoft\Windows\WebCache\`, `%LOCALAPPDATA%\Microsoft\Windows\INetCache\`
 * **CLI Wrapper & Script Locations:**
   * Global shim: `%USERPROFILE%\.local\bin\av-scan.cmd`
-  * Script: `%USERPROFILE%\.agent-templates\skills\targeted-av-scan\scripts\targeted_av_scan.py`
+  * Script: `%USERPROFILE%\.agent-framework\skills\targeted-av-scan\scripts\targeted_av_scan.py`
 
 ## 5. Common Failures, Exit Codes & Exact Fixes
 
