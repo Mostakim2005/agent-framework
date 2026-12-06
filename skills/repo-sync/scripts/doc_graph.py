@@ -15,6 +15,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -660,6 +661,111 @@ def _probe_http_ok(url: str, timeout: float = 2.0) -> bool:
         return False
 
 
+def _spawn_hidden(cmd: list[str], cwd: pathlib.Path | None = None) -> subprocess.Popen[bytes] | None:
+    kwargs: dict[str, Any] = {
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+    }
+    if cwd is not None and cwd.is_dir():
+        kwargs["cwd"] = str(cwd)
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200
+        )
+    else:
+        kwargs["start_new_session"] = True
+    try:
+        return subprocess.Popen(cmd, **kwargs)
+    except OSError:
+        return None
+
+
+def _stop_temp_process(proc: subprocess.Popen[bytes] | None) -> None:
+    if proc is None:
+        return
+    try:
+        if proc.poll() is None:
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    capture_output=True,
+                    check=False,
+                )
+            else:
+                proc.terminate()
+                proc.wait(timeout=5)
+    except Exception:
+        pass
+
+
+def _wake_rag_manager(base_url: str, reg: dict[str, Any]) -> tuple[bool, bool, subprocess.Popen[bytes] | None]:
+    sm_proc = subprocess.run(
+        ["server-manager", "start", "reg-ragmanager"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if sm_proc.returncode == 0:
+        deadline = time.monotonic() + 20.0
+        while time.monotonic() < deadline:
+            if _probe_http_ok(f"{base_url}/health", timeout=2.0):
+                return True, True, None
+            time.sleep(0.5)
+        return False, True, None
+
+    # Fallback: launch rag-manager serve directly as a short-lived local process
+    rag_repo_raw = ((reg.get("apps") or {}).get("ragManager") or {}).get("repo")
+    rag_repo = pathlib.Path(str(rag_repo_raw)) if rag_repo_raw else None
+    venv_exe = (rag_repo / ".venv" / "Scripts" / "rag-manager.exe") if rag_repo else None
+    rag_bin = str(venv_exe) if (venv_exe and venv_exe.is_file()) else shutil.which("rag-manager")
+    if not rag_bin:
+        return False, False, None
+    temp_proc = _spawn_hidden([rag_bin, "serve"], cwd=rag_repo)
+    if temp_proc is None:
+        return False, False, None
+    deadline = time.monotonic() + 20.0
+    while time.monotonic() < deadline:
+        if _probe_http_ok(f"{base_url}/health", timeout=2.0):
+            return True, False, temp_proc
+        if temp_proc.poll() is not None:
+            break
+        time.sleep(0.5)
+    _stop_temp_process(temp_proc)
+    return False, False, None
+
+
+def _wake_ollama(ollama_url: str) -> tuple[bool, subprocess.Popen[bytes] | None]:
+    sm_proc = subprocess.run(
+        ["server-manager", "start", "reg-ollama"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if sm_proc.returncode == 0:
+        deadline = time.monotonic() + 15.0
+        while time.monotonic() < deadline:
+            if _probe_http_ok(f"{ollama_url}/api/tags", timeout=1.5):
+                return True, None
+            time.sleep(0.5)
+        return True, None
+
+    ollama_bin = shutil.which("ollama")
+    if not ollama_bin:
+        return False, None
+    temp_proc = _spawn_hidden([ollama_bin, "serve"])
+    if temp_proc is None:
+        return False, None
+    deadline = time.monotonic() + 15.0
+    while time.monotonic() < deadline:
+        if _probe_http_ok(f"{ollama_url}/api/tags", timeout=1.5):
+            return False, temp_proc
+        if temp_proc.poll() is not None:
+            break
+        time.sleep(0.5)
+    return False, temp_proc
+
+
 def sync_docs_to_rag(
     graph: dict[str, Any],
     dry_run: bool = False,
@@ -713,38 +819,28 @@ def sync_docs_to_rag(
             "failed": 0,
         }
 
-    started_rag = False
-    started_ollama = False
+    started_rag_sm = False
+    started_ollama_sm = False
+    temp_rag_proc: subprocess.Popen[bytes] | None = None
+    temp_ollama_proc: subprocess.Popen[bytes] | None = None
     rag_up = _probe_http_ok(f"{base_url}/health", timeout=2.0)
     if not rag_up and wake:
-        subprocess.run(["server-manager", "start", "reg-ragmanager"], capture_output=True, text=True, check=False)
-        started_rag = True
-        deadline = time.monotonic() + 20.0
-        while time.monotonic() < deadline:
-            if _probe_http_ok(f"{base_url}/health", timeout=2.0):
-                rag_up = True
-                break
-            time.sleep(0.5)
+        rag_up, started_rag_sm, temp_rag_proc = _wake_rag_manager(base_url, reg)
 
     if not rag_up:
-        if started_rag:
+        if started_rag_sm:
             subprocess.run(["server-manager", "stop", "reg-ragmanager"], capture_output=True, text=True, check=False)
+        _stop_temp_process(temp_rag_proc)
         return {
             "status": "rag_offline",
-            "hint": "server-manager start reg-ragmanager (or pass --wake)",
+            "hint": "server-manager start reg-ragmanager (or rag-manager serve)",
             "doc_count": len(docs),
             "changed": len(pending),
             "skipped_unchanged": skipped_unchanged,
         }
 
     if wake and not _probe_http_ok(f"{ollama_url}/api/tags", timeout=1.5):
-        subprocess.run(["server-manager", "start", "reg-ollama"], capture_output=True, text=True, check=False)
-        started_ollama = True
-        deadline = time.monotonic() + 15.0
-        while time.monotonic() < deadline:
-            if _probe_http_ok(f"{ollama_url}/api/tags", timeout=1.5):
-                break
-            time.sleep(0.5)
+        started_ollama_sm, temp_ollama_proc = _wake_ollama(ollama_url)
 
     ingested = 0
     failed = 0
@@ -773,10 +869,12 @@ def sync_docs_to_rag(
             except Exception:
                 failed += 1
     finally:
-        if started_rag:
+        if started_rag_sm:
             subprocess.run(["server-manager", "stop", "reg-ragmanager"], capture_output=True, text=True, check=False)
-        if started_ollama:
+        _stop_temp_process(temp_rag_proc)
+        if started_ollama_sm:
             subprocess.run(["server-manager", "stop", "reg-ollama"], capture_output=True, text=True, check=False)
+        _stop_temp_process(temp_ollama_proc)
 
     if ingested > 0:
         write_json_atomic(
@@ -794,7 +892,7 @@ def sync_docs_to_rag(
         "skipped_unchanged": skipped_unchanged,
         "ingested": ingested,
         "failed": failed,
-        "woke_temporarily": started_rag,
+        "woke_temporarily": bool(started_rag_sm or temp_rag_proc is not None),
     }
 
 
