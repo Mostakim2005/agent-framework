@@ -129,7 +129,7 @@ function Test-RepoStructureAndDocParity {
                 }
             }
         } catch {
-            # Non-blocking advisory only
+            Write-Verbose "Doc-impact advisory skipped: $_"
         } finally {
             $ErrorActionPreference = $prevEAP
         }
