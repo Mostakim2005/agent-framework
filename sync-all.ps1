@@ -453,7 +453,8 @@ $rescuedPrefs = New-Object System.Collections.Generic.List[string]
 foreach ($entry in $harnesses.GetEnumerator()) {
     $hName = $entry.Key
     $hPath = $entry.Value
-    if ((Test-Path -LiteralPath $hPath) -and -not (Test-PointsToMaster $hPath $masterPath)) {
+    $linkKind = Get-MasterLinkKind -Path $hPath -MasterFullPath $masterPath
+    if ($linkKind -in @('DetachedCopy', 'OtherSymlink', 'OtherHardLink')) {
         $hPrefs = Get-Section8Pref $hPath
         foreach ($pref in $hPrefs) {
             if (($masterPrefs -notcontains $pref) -and (-not $rescuedPrefs.Contains($pref))) {
