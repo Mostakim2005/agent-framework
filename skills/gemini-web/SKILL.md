@@ -2,8 +2,8 @@
 name: gemini-web
 description: >-
   Use for two-way Gemini Web / frontier-model handoffs: (1) scout a vertical-slice cluster or
-  pack a local repo, remote GitHub repo, or archive (.zip/.tar.gz) into an AI-ready Repomix XML
-  snapshot with line numbers and a Planner or Patch-Generation prompt, or (2) safely extract,
+  pack a local repo, remote GitHub repo, or archive (.zip/.tar.gz) into an AI-ready Repomix
+  Markdown (.txt) snapshot with line numbers and a Planner or Patch-Generation prompt, or (2) safely extract,
   validate, apply, and verify numbered Git patch archives (gemini-patches.zip) with dirty-tree
   checkpoints, Tier A/B/C fallback application, manual .rej resolution, and build/test checks.
   Do NOT use for calling the Gemini API directly (use gemini-api-dev/gemini-api-cli) or routine local git commits.
@@ -20,14 +20,14 @@ Two-way bridge between local agentic execution and frontier web models (e.g. Gem
 Verify `npx` (`Get-Command npx -ErrorAction Stop`). If missing, stop and ask the user to install Node.js.
 
 > **350 KB Per-File Hard Cap:** Every uploaded file must be **`<= 350 KB` (`358,400` bytes)**—Gemini Web truncates attachments around ~392 KB, dropping files at the bottom. Never use `--split-output 1mb` or `2mb`; if over `350 KB`, delete and re-run with `--split-output 350kb`.
-> **Format Default & Fallback:** Default to `--style xml --parsable-style` for strict `<file path="...">` boundaries. Only if Gemini Web rejects `.xml` uploads, fall back to `--style markdown --parsable-style -o "<name>.txt"` (still `<= 350 KB`).
+> **Format Default (Markdown as `.txt`):** Default to `--style markdown --parsable-style` saved as `.txt` (`<Repo>-cluster.txt` / `<Repo>-codebase.txt`)—avoids `.xml` upload rejections and XML entity escaping (`&lt;`/`&gt;`) while keeping code verbatim inside dynamic backtick fences.
 
 ### Shared Clean Flags
 Use `--truncate-base64`, `--output-show-line-numbers`, and ignore lockfiles, binaries, minified bundles, and source maps. Write outputs to `%USERPROFILE%\Downloads\` unless repo-root output is requested:
 ```powershell
 $repomixCommon = @(
-  "--style", "xml", "--parsable-style", "--output-show-line-numbers", "--truncate-base64",
-  "--ignore", "*.lock,package-lock.json,pnpm-lock.yaml,yarn.lock,bun.lockb,Cargo.lock,poetry.lock,Pipfile.lock,composer.lock,Gemfile.lock,*.min.js,*.min.mjs,*.min.css,*.map,**/dist/**,**/build/**,*.png,*.jpg,*.jpeg,*.gif,*.webp,*.ico,*.svg,*.pdf,*.zip,*.tar,*.gz,*.7z,*.exe,*.dll,*.so,*.dylib,*.wasm,*.bin,codebase.xml"
+  "--style", "markdown", "--parsable-style", "--output-show-line-numbers", "--truncate-base64",
+  "--ignore", "*.lock,package-lock.json,pnpm-lock.yaml,yarn.lock,bun.lockb,Cargo.lock,poetry.lock,Pipfile.lock,composer.lock,Gemfile.lock,*.min.js,*.min.mjs,*.min.css,*.map,**/dist/**,**/build/**,*.png,*.jpg,*.jpeg,*.gif,*.webp,*.ico,*.svg,*.pdf,*.zip,*.tar,*.gz,*.7z,*.exe,*.dll,*.so,*.dylib,*.wasm,*.bin,codebase.txt,*-cluster.txt,*-codebase.txt"
 )
 ```
 
@@ -35,18 +35,18 @@ $repomixCommon = @(
 Scout 5–15 tightly coupled files instead of splitting an entire repo: (1) entry point (UI/command/route/handler), (2) 1–2 hops of core logic/services, (3) shared types/schemas/manifests (`package.json`, `pyproject.toml`, `go.mod`), and (4) relevant tests + `./AGENTS.md`. Pick the packing method that fits the task (clarify via `skills/interactive-gate/SKILL.md` if scope is ambiguous):
 - **Agent Scout (`--stdin`, best precision):** Trace imports or GitNexus `query`/`context`/`impact`, write exact paths to `$env:TEMP\cluster-files.txt`, and include the full repo tree:
   ```powershell
-  Get-Content "$env:TEMP\cluster-files.txt" | npx --yes repomix@latest --stdin --include-full-directory-structure @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-cluster.xml"
+  Get-Content "$env:TEMP\cluster-files.txt" | npx --yes repomix@latest --stdin --include-full-directory-structure @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-cluster.txt"
   ```
 - **Direct Globs (`--include`):** Use `--include` (never `-i`, which is `--ignore`):
   ```powershell
-  npx --yes repomix@latest --include "AGENTS.md,package.json,src/types/**,src/auth/**,tests/auth/**" --include-full-directory-structure @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-cluster.xml"
+  npx --yes repomix@latest --include "AGENTS.md,package.json,src/types/**,src/auth/**,tests/auth/**" --include-full-directory-structure @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-cluster.txt"
   ```
 - **Skeleton + Cluster (`--config`, very large repos):** Tree-sitter `--compress` repo + uncompressed cluster whitelist via `$env:TEMP\repomix-cluster.json` — see [prompts-and-configs.md](references/prompts-and-configs.md).
 - **WIP Debug / Audit Loop:** Append `--include-diffs` to include uncommitted working-tree and staged changes.
 
 ### 1B. Full Local Repo, Remote Repo, or Archive
-- **Local Repo:** `npx --yes repomix@latest @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-codebase.xml"`
-- **Remote GitHub Repo:** `npx --yes repomix@latest --remote <owner/repo-or-https-url> @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-codebase.xml"` (add `--remote-branch <ref>` if needed).
+- **Local Repo:** `npx --yes repomix@latest @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-codebase.txt"`
+- **Remote GitHub Repo:** `npx --yes repomix@latest --remote <owner/repo-or-https-url> @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-codebase.txt"` (add `--remote-branch <ref>` if needed).
 - **Archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`):** Extract under `$env:TEMP`, run Repomix there, output to `Downloads\`, then delete the temp dir.
 - **Large Repo Triage:** Audit token culprits with `--token-count-tree 500 --top-files-len 20`, trim via `--ignore` or scope via `--include "src/**"`, and use `--compress` or `--remove-comments --remove-empty-lines` only when exact line diffs are not needed.
 

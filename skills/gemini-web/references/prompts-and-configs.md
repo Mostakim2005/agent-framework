@@ -9,14 +9,14 @@ Use one of the two prompt templates below when handing off a Repomix snapshot to
 Use when the active cluster is uncompressed (`--output-show-line-numbers`) and Gemini Web should produce directly applicable Git unified diffs.
 
 ```markdown
-You are acting as a senior architect reviewing the attached Repomix XML codebase snapshot.
+You are acting as a senior architect reviewing the attached Repomix Markdown codebase snapshot.
 
 ### Pre-Flight Integrity Check
-1. Before generating patches, list the **first** and **last** file paths in `<directory_structure>` to confirm zero attachment truncation.
+1. Before generating patches, list the **first** and **last** file paths in `# Directory Structure` to confirm zero attachment truncation.
 2. If any files are Tree-sitter compressed (`--compress`), treat them strictly as **read-only orientation**—never emit diff hunks against compressed files.
 
 ### Strict Patch Generation Rules
-1. **Strip Line-Number Prefixes:** Use XML line numbers ONLY to calculate accurate hunk headers—NEVER include line-number prefixes inside the diff body.
+1. **Strip Line-Number Prefixes:** Use snapshot line numbers ONLY to calculate accurate hunk headers—NEVER include line-number prefixes inside the diff body.
 2. **Valid Git Unified Diff Format:** Standard `git diff` headers (`--- a/...`, `+++ b/...`; `/dev/null` for new/deleted files).
 3. **Accurate Hunks & Context:** Exact `@@ -oldStart,oldCount +newStart,newCount @@` headers with >=3 context lines, matching indentation, LF (`\n`), trailing newline.
 4. **Atomic, Ordered Patches:** Split unrelated changes into numbered `.patch` files (`01-core.patch`, `02-ui.patch`) in strict dependency order.
@@ -36,7 +36,7 @@ Use when architecture/contracts are unsettled, changes span 5+ coupled files, co
 You are acting strictly as the **Planner** reviewing the attached Repomix snapshot. Do NOT output code dumps or zip patches; output a crisp Markdown execution spec for a local coding agent to execute deterministically.
 
 ### Pre-Flight Integrity Check
-Before planning, list the **first** and **last** file paths in `<directory_structure>` to confirm zero attachment truncation.
+Before planning, list the **first** and **last** file paths in `# Directory Structure` to confirm zero attachment truncation.
 
 ### Required Execution Spec Sections
 1. **Scope & Non-Goals:** Exact list of files the executor *may* edit vs. files that are **off-limits**.
@@ -61,7 +61,7 @@ For repositories too large for full export even with `--include`, combine **Tree
 ```json
 {
   "output": {
-    "style": "xml",
+    "style": "markdown",
     "parsableStyle": true,
     "showLineNumbers": true,
     "truncateBase64": true,
@@ -94,6 +94,6 @@ For repositories too large for full export even with `--include`, combine **Tree
 *How `output.patterns` works:* Repomix evaluates patterns top-to-bottom (**first matching glob wins**). Entries with no `compress` flag force **full uncompressed content** (overriding global `"compress": true`); `directoryStructureOnly: true` keeps paths in the tree while omitting file contents.
 
 ```powershell
-npx --yes repomix@latest --config "$env:TEMP\repomix-cluster.json" -o "$env:USERPROFILE\Downloads\Repo-cluster.xml" --ignore "*.lock,package-lock.json,pnpm-lock.yaml,yarn.lock,bun.lockb,Cargo.lock,poetry.lock,Pipfile.lock,composer.lock,Gemfile.lock,*.min.js,*.min.mjs,*.min.css,*.map,*.png,*.jpg,*.jpeg,*.gif,*.webp,*.ico,*.svg,*.pdf,*.zip,*.tar,*.gz,*.7z,*.exe,*.dll,*.so,*.dylib,*.wasm,*.bin"
+npx --yes repomix@latest --config "$env:TEMP\repomix-cluster.json" -o "$env:USERPROFILE\Downloads\Repo-cluster.txt" --ignore "*.lock,package-lock.json,pnpm-lock.yaml,yarn.lock,bun.lockb,Cargo.lock,poetry.lock,Pipfile.lock,composer.lock,Gemfile.lock,*.min.js,*.min.mjs,*.min.css,*.map,*.png,*.jpg,*.jpeg,*.gif,*.webp,*.ico,*.svg,*.pdf,*.zip,*.tar,*.gz,*.7z,*.exe,*.dll,*.so,*.dylib,*.wasm,*.bin,*-cluster.txt,*-codebase.txt"
 ```
 If the output exceeds `350 KB` (`358,400` bytes), delete it and re-run with `--split-output 350kb`.

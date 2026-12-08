@@ -84,7 +84,7 @@
 - `skills/free-up-storage/SKILL.md` — Safe Windows disk/cache audit and cleanup.
 - `skills/power-profiles/SKILL.md` — Windows CPU frequency/boost profiles (`cool`, `balanced-cap`, `perf-4200`, `stock`).
 - `skills/targeted-av-scan/SKILL.md` — Targeted Windows Defender scanner & persistence auditor (`av-scan`).
-- `skills/gemini-web/SKILL.md` — Repomix XML export (`codebase.xml`) & safe Git patch apply (`gemini-patches.zip`).
+- `skills/gemini-web/SKILL.md` — Repomix Markdown (`.txt`) cluster/repo export & safe Git patch apply (`gemini-patches.zip`).
 - `skills/android-wireless/SKILL.md` — Wireless ADB connect, `adb reverse`, and phone UI inspection (`adb_wireless.py`).
 - `skills/last30days/SKILL.md` — Last-30-days multi-source research (Reddit, X, YouTube, HN, Polymarket, GitHub, web).
 - `plugins/llm/skills/llm/SKILL.md` — LLM & effort-level comparator via Database Manager (`llm_tool.py`).
