@@ -14,6 +14,28 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def load_plugin_gateways(root: pathlib.Path = ROOT) -> dict[str, dict[str, str]]:
+    gateways: dict[str, dict[str, str]] = {}
+    plugins_dir = root / "plugins"
+    if not plugins_dir.is_dir():
+        return gateways
+    for plugin_json in sorted(plugins_dir.glob("*/plugin.json")):
+        try:
+            data = json.loads(plugin_json.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        gw = str((data or {}).get("gatewaySkill") or "").strip()
+        if gw:
+            plugin_name = plugin_json.parent.name
+            gw_md = plugin_json.parent / "skills" / gw / "SKILL.md"
+            gateways[plugin_name] = {
+                "gateway": gw,
+                "gateway_rel": f"plugins/{plugin_name}/skills/{gw}/SKILL.md",
+                "gateway_text": gw_md.read_text(encoding="utf-8") if gw_md.is_file() else "",
+            }
+    return gateways
+
+
 def discover_skills(root: pathlib.Path = ROOT) -> list[dict[str, str]]:
     skills: list[dict[str, str]] = []
     skill_mds = sorted((root / "skills").glob("*/SKILL.md")) + sorted(
@@ -24,11 +46,13 @@ def discover_skills(root: pathlib.Path = ROOT) -> list[dict[str, str]]:
         text = md.read_text(encoding="utf-8")
         fm_match = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.DOTALL)
         fm = yaml.safe_load(fm_match.group(1)) if fm_match else {}
+        parts = rel.split("/")
         skills.append(
             {
                 "name": str((fm or {}).get("name") or md.parent.name),
                 "rel": rel,
                 "kind": "plugin" if rel.startswith("plugins/") else "core",
+                "plugin": parts[1] if rel.startswith("plugins/") and len(parts) >= 4 else "",
                 "description": str((fm or {}).get("description") or "").strip(),
             }
         )
@@ -38,6 +62,7 @@ def discover_skills(root: pathlib.Path = ROOT) -> list[dict[str, str]]:
 def check_parity(root: pathlib.Path = ROOT) -> list[str]:
     errors: list[str] = []
     skills = discover_skills(root)
+    gateways = load_plugin_gateways(root)
     agents_text = (root / "AGENTS.md").read_text(encoding="utf-8") if (root / "AGENTS.md").is_file() else ""
     manifest = (
         json.loads((root / "sync-manifest.json").read_text(encoding="utf-8"))
@@ -48,9 +73,19 @@ def check_parity(root: pathlib.Path = ROOT) -> list[str]:
     for items in (manifest.get("packs") or {}).values():
         pack_members.update(items or [])
 
+    for plugin_name, gw_info in gateways.items():
+        if not gw_info["gateway_text"]:
+            errors.append(f"Plugin '{plugin_name}' gatewaySkill missing: {gw_info['gateway_rel']}")
+
     for sk in skills:
-        if sk["rel"] not in agents_text:
-            errors.append(f"AGENTS.md Section 5 missing trigger for: {sk['rel']}")
+        gw_info = gateways.get(sk["plugin"]) if sk["kind"] == "plugin" else None
+        if gw_info and sk["name"] != gw_info["gateway"]:
+            if gw_info["gateway_text"] and sk["name"] not in gw_info["gateway_text"]:
+                errors.append(
+                    f"Plugin '{sk['plugin']}' gateway ({gw_info['gateway_rel']}) missing route for: {sk['name']}"
+                )
+        elif sk["rel"] not in agents_text:
+            errors.append(f"AGENTS.md Skill Index missing trigger for: {sk['rel']}")
         if sk["kind"] == "core" and sk["name"] not in pack_members:
             errors.append(f"sync-manifest.json packs missing core skill: {sk['name']}")
     return errors

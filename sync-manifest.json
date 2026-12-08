@@ -70,7 +70,9 @@
       "ci-reports",
       "ecosystem",
       "ops-kit",
-      "markdown-organizer"
+      "markdown-organizer",
+      "issue-spec-doc",
+      "stem-lab-builder"
     ],
     "audit": [
       "code-audit",
@@ -81,12 +83,16 @@
       "free-up-storage",
       "power-profiles",
       "targeted-av-scan"
+    ],
+    "research": [
+      "last30days"
     ]
   },
   "plugins": {
     "pack": "plugins",
     "items": [
-      "llm"
+      "llm",
+      "blender-skills"
     ]
   }
 }

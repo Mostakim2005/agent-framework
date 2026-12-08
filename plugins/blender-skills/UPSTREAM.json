@@ -1,0 +1,9 @@
+{
+  "upstream_repo": "https://github.com/el4cteo/blender-skills",
+  "upstream_path": "skills",
+  "license": "MIT",
+  "version": "1.4.2",
+  "commit_sha": "9e2c3aa216bafc7561287b1dcd3a40a09e69f508",
+  "skills_count": 28,
+  "requires": "Blender 5.2 LTS or newer (verified on 5.3); optional blender-mcp server"
+}

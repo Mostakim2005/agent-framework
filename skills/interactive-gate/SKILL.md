@@ -12,6 +12,8 @@ description: >-
 
 Guides Path B planning, architectural decisions, and UI/UX choices in **simple, plain English** so misdirection, bloat, and false trade-offs are caught **before** writing code.
 
+**Mandatory Decision Gate (Non-Negotiable):** Whenever **any decision** exists (2+ directions, ambiguity, scope choice, schema/API/storage fork, or confirmation gate), you **MUST** use `ask_question` (`is_multi_select: true`), `/grill-me` multi-round grilling, `generative_ui` visual previews, or the configured combination (`generative_ui` + `ask_question` + `/grill-me`). **NEVER** end a decision turn with text-only options or drafted `D1`/`D2` tables — verify that an `ask_question` tool call is actually emitted in the same turn before finishing.
+
 ## 1. Pre-Build Thinking Frameworks & Constructive Pushback (Run Every Round)
 - **Look Before You Ask:** Read referenced files, `docs/`, and connected code *before* your first Path B question—never ask the user what the repo or their context already answers.
 - **Skill Proposal Check:** When 2+ skills overlap or a specialized skill applies to a Path B task, propose the candidate skill(s) for user confirmation alongside the decision round.

@@ -1,63 +1,59 @@
 ---
 name: gemini-web
 description: >-
-  Use for two-way Gemini Web / frontier-model handoffs: (1) pack a Git repo, directory, remote
-  GitHub repo, or archive (.zip/.tar.gz) into an AI-ready Repomix XML snapshot (codebase.xml)
-  with line numbers and a strict Git patch-generation prompt, or (2) safely extract, validate,
-  apply, and verify numbered Git patch archives (gemini-patches.zip) with dirty-tree checkpoints,
-  Tier A/B/C fallback application, manual .rej resolution, and build/test verification. Do NOT use for calling the Gemini API directly (use gemini-api-dev/gemini-api-cli) or routine local git commits.
+  Use for two-way Gemini Web / frontier-model handoffs: (1) scout a vertical-slice cluster or
+  pack a local repo, remote GitHub repo, or archive (.zip/.tar.gz) into an AI-ready Repomix XML
+  snapshot with line numbers and a Planner or Patch-Generation prompt, or (2) safely extract,
+  validate, apply, and verify numbered Git patch archives (gemini-patches.zip) with dirty-tree
+  checkpoints, Tier A/B/C fallback application, manual .rej resolution, and build/test checks.
+  Do NOT use for calling the Gemini API directly (use gemini-api-dev/gemini-api-cli) or routine local git commits.
 ---
 
 # Gemini Web Frontier Handoff (`gemini-web`)
 
-Two-way workflow bridging local agentic execution with frontier web models (such as Gemini Web): export clean, line-numbered codebases via Repomix XML, then safely apply and verify returned numbered Git patch archives (`gemini-patches.zip`).
+Two-way bridge between local agentic execution and frontier web models (e.g. Gemini Web): pack line-numbered vertical-slice clusters or full snapshots via Repomix, then either execute a Planner spec or safely apply returned numbered Git patch archives (`gemini-patches.zip`).
 
 ---
 
-## Mode 1: Pack & Export (`codebase.xml` via Repomix)
+## Mode 1: Pack & Export (via Repomix)
 
-Bundle a local Git repository, remote GitHub repo, or Git archive into a clean, upload-ready XML file (`codebase.xml`) without lockfiles, binaries, build outputs, or ignored clutter.
+Verify `npx` (`Get-Command npx -ErrorAction Stop`). If missing, stop and ask the user to install Node.js.
 
-### Prerequisites Check
-Verify `npx` is available (`Get-Command npx -ErrorAction Stop`). If missing, stop and ask the user to install Node.js.
+> **350 KB Per-File Hard Cap:** Every uploaded file must be **`<= 350 KB` (`358,400` bytes)**—Gemini Web truncates attachments around ~392 KB, dropping files at the bottom. Never use `--split-output 1mb` or `2mb`; if over `350 KB`, delete and re-run with `--split-output 350kb`.
+> **Format Default & Fallback:** Default to `--style xml --parsable-style` for strict `<file path="...">` boundaries. Only if Gemini Web rejects `.xml` uploads, fall back to `--style markdown --parsable-style -o "<name>.txt"` (still `<= 350 KB`).
 
-### 1. Local Git Repository / Project Directory
+### Shared Clean Flags
+Use `--truncate-base64`, `--output-show-line-numbers`, and ignore lockfiles, binaries, minified bundles, and source maps. Write outputs to `%USERPROFILE%\Downloads\` unless repo-root output is requested:
 ```powershell
-npx --yes repomix@latest --style xml --parsable-style --output-show-line-numbers -o codebase.xml --ignore "*.lock,package-lock.json,pnpm-lock.yaml,yarn.lock,bun.lockb,Cargo.lock,poetry.lock,Pipfile.lock,composer.lock,Gemfile.lock,*.png,*.jpg,*.jpeg,*.gif,*.webp,*.ico,*.svg,*.pdf,*.zip,*.tar,*.gz,*.7z,*.exe,*.dll,*.so,*.dylib,*.wasm,*.bin,codebase.xml"
+$repomixCommon = @(
+  "--style", "xml", "--parsable-style", "--output-show-line-numbers", "--truncate-base64",
+  "--ignore", "*.lock,package-lock.json,pnpm-lock.yaml,yarn.lock,bun.lockb,Cargo.lock,poetry.lock,Pipfile.lock,composer.lock,Gemfile.lock,*.min.js,*.min.mjs,*.min.css,*.map,**/dist/**,**/build/**,*.png,*.jpg,*.jpeg,*.gif,*.webp,*.ico,*.svg,*.pdf,*.zip,*.tar,*.gz,*.7z,*.exe,*.dll,*.so,*.dylib,*.wasm,*.bin,codebase.xml"
+)
 ```
-- `--output-show-line-numbers` prefixes lines (e.g., `42: const x = 1;`) so frontier models compute exact unified-diff hunk headers.
-- **Repo hygiene:** Write to `%USERPROFILE%\Downloads\<Repo-Title-Case>-codebase.xml` if the repo should stay clean for `git status`.
 
-### 2. Remote Git Repository
-```powershell
-npx --yes repomix@latest --remote <owner/repo-or-https-url> --style xml --parsable-style --output-show-line-numbers -o "<output-path>\codebase.xml"
-```
-Add `--remote-branch <branch-tag-or-sha>` when targeting a specific branch, tag, or commit.
+### 1A. Vertical-Slice Cluster (Recommended for Medium/Large Repos)
+Scout 5–15 tightly coupled files instead of splitting an entire repo: (1) entry point (UI/command/route/handler), (2) 1–2 hops of core logic/services, (3) shared types/schemas/manifests (`package.json`, `pyproject.toml`, `go.mod`), and (4) relevant tests + `./AGENTS.md`. Clarify scope via `skills/interactive-gate/SKILL.md` + `ask_question` if ambiguous:
+- **Agent Scout (`--stdin`, best precision):** Trace imports or GitNexus `query`/`context`/`impact`, write exact paths to `$env:TEMP\cluster-files.txt`, and include the full repo tree:
+  ```powershell
+  Get-Content "$env:TEMP\cluster-files.txt" | npx --yes repomix@latest --stdin --include-full-directory-structure @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-cluster.xml"
+  ```
+- **Direct Globs (`--include`):** Use `--include` (never `-i`, which is `--ignore`):
+  ```powershell
+  npx --yes repomix@latest --include "AGENTS.md,package.json,src/types/**,src/auth/**,tests/auth/**" --include-full-directory-structure @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-cluster.xml"
+  ```
+- **Skeleton + Cluster (`--config`, very large repos):** Tree-sitter `--compress` repo + uncompressed cluster whitelist via `$env:TEMP\repomix-cluster.json` — see [prompts-and-configs.md](references/prompts-and-configs.md).
+- **WIP Debug / Audit Loop:** Append `--include-diffs` to include uncommitted working-tree and staged changes.
 
-### 3. Git Archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`)
-Extract to a temp directory under `$env:TEMP`, run Repomix against it, output to `%USERPROFILE%\Downloads\<ArchiveName>-codebase.xml`, then delete the temp directory.
+### 1B. Full Local Repo, Remote Repo, or Archive
+- **Local Repo:** `npx --yes repomix@latest @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-codebase.xml"`
+- **Remote GitHub Repo:** `npx --yes repomix@latest --remote <owner/repo-or-https-url> @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-codebase.xml"` (add `--remote-branch <ref>` if needed).
+- **Archive (`.zip`, `.tar`, `.tar.gz`, `.tgz`):** Extract under `$env:TEMP`, run Repomix there, output to `Downloads\`, then delete the temp dir.
+- **Large Repo Triage:** Audit token culprits with `--token-count-tree 500 --top-files-len 20`, trim via `--ignore` or scope via `--include "src/**"`, and use `--compress` or `--remove-comments --remove-empty-lines` only when exact line diffs are not needed.
 
-### 4. Handling Large Repositories
-- Inspect token culprits: `--token-count-tree 500 --top-files-len 20`, then exclude non-essential folders with `-i "docs/**,tests/**,fixtures/**"`.
-- Compress structure via Tree-sitter: `--compress` (or trim comments/blanks with `--remove-comments --remove-empty-lines`).
-- Split for multi-file upload: `--split-output 2mb`.
-
-### 5. Verification & Frontier Patch-Generation Prompt
-Confirm the `.xml` file exists and is non-empty, report path/file count/token count, and include this copy-ready prompt:
-
-```markdown
-You are acting as a senior architect reviewing the attached Repomix XML codebase snapshot.
-
-### Strict Patch Generation Rules
-1. **Strip Line-Number Prefixes:** Use XML line numbers ONLY to calculate accurate hunk headers—NEVER include line-number prefixes inside the diff body.
-2. **Valid Git Unified Diff Format:** Standard `git diff` headers (`--- a/...`, `+++ b/...`; `/dev/null` for new/deleted files).
-3. **Accurate Hunks & Context:** Exact `@@ -oldStart,oldCount +newStart,newCount @@` headers with >=3 context lines, matching indentation, LF (`\n`), trailing newline.
-4. **Atomic, Ordered Patches:** Split unrelated changes into numbered `.patch` files (`01-core.patch`, `02-ui.patch`) in strict dependency order.
-5. **Deliverable Format:** Package all `.patch` files plus `HANDOFF.md` (apply order, touched files, verification commands) into `gemini-patches.zip`. No truncated code or placeholders.
-
-### Task
-[Describe the bug fix, refactor, or feature here]
-```
+### 1C. Verify & Hand Off Prompt
+Confirm output file(s) exist, are non-empty, and every part is `<= 350 KB`. Report paths, sizes, file count, token count, and copy the matching prompt from [prompts-and-configs.md](references/prompts-and-configs.md):
+- **Prompt A (`gemini-patches.zip`):** Direct `.patch` files for localized, uncompressed changes.
+- **Prompt B (Planner Spec):** 5-section Markdown spec for multi-file contracts, compressed Skeleton+Cluster snapshots, or weak-model execution.
 
 ---
 
@@ -67,22 +63,21 @@ You are acting as a senior architect reviewing the attached Repomix XML codebase
 Run `git status` first. If uncommitted changes exist, **stop, warn the user, and offer `git stash push -u -m "pre-patch-backup"` vs. a temporary branch (`git checkout -b patch/gemini-apply`) via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`)**.
 
 ### Step 2 — Extract & Read `HANDOFF.md`
-Extract outside tracked files (`.git/tmp-patches`):
 ```powershell
 $patchDir = ".git/tmp-patches"
 if (Test-Path $patchDir) { Remove-Item -LiteralPath $patchDir -Recurse -Force }
 New-Item -ItemType Directory -Path $patchDir -Force | Out-Null
 Expand-Archive -LiteralPath "<path-to-gemini-patches.zip>" -DestinationPath $patchDir -Force
 ```
-Read `HANDOFF.md` first for patch apply order, expected touched files, and verification commands.
+Read `HANDOFF.md` first for patch apply order, touched files, and verification commands.
 
 ### Step 3 — Apply Sequentially with Escalating Fallbacks
-Process numbered `.patch` files in strict order using 3 tiers:
+Process numbered `.patch` files in strict order:
 1. **Tier A (Strict):** `git apply --check "$patchDir/<FILE>.patch"` -> `git apply "$patchDir/<FILE>.patch"`
 2. **Tier B (Relaxed):** `git apply --recount --ignore-whitespace --inaccurate-eof --check "$patchDir/<FILE>.patch"` -> apply with same flags.
-3. **Tier C (Partial & Manual):** `git apply --recount --ignore-whitespace --reject "$patchDir/<FILE>.patch"` -> read every `*.rej`, manually apply rejected hunks, and delete all `*.rej` before the next patch.
+3. **Tier C (Partial & Manual):** `git apply --recount --ignore-whitespace --reject "$patchDir/<FILE>.patch"` -> inspect every `*.rej`, apply rejected hunks manually, and delete all `*.rej` before the next patch.
 
 ### Step 4 — Sanity Audit, Verify & Cleanup
-1. Check `git status` and `git diff --stat`: confirm zero `*.rej`, zero stray `.patch`/`HANDOFF.md` in tracked files, and zero accidental line-number prefixes (`+42: ...`).
+1. Run `git status` and `git diff --stat`: confirm zero `*.rej`, zero stray `.patch`/`HANDOFF.md` in tracked files, and zero accidental line-number prefixes (`+42: ...`).
 2. Run verification commands from `HANDOFF.md` (build/lint/typecheck/tests).
-3. Remove `.git/tmp-patches`, report applied patches (with tier A/B/C), any manual `.rej` fixes, and verification results. **Never auto-commit or push** unless the user asks.
+3. Delete `.git/tmp-patches`, report applied patches (tier A/B/C), manual `.rej` fixes, and verification results. **Never auto-commit or push** unless asked.

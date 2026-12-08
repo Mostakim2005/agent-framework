@@ -751,6 +751,15 @@ def _wake_ollama(ollama_url: str) -> tuple[bool, subprocess.Popen[bytes] | None]
         return True, None
 
     ollama_bin = shutil.which("ollama")
+    if not ollama_bin and os.name == "nt":
+        local_ollama = (
+            pathlib.Path(os.environ.get("LOCALAPPDATA", str(HOME / "AppData" / "Local")))
+            / "Programs"
+            / "Ollama"
+            / "ollama.exe"
+        )
+        if local_ollama.is_file():
+            ollama_bin = str(local_ollama)
     if not ollama_bin:
         return False, None
     temp_proc = _spawn_hidden([ollama_bin, "serve"])
@@ -791,7 +800,7 @@ def sync_docs_to_rag(
         p = pathlib.Path(meta["abs_path"])
         if not p.is_file():
             continue
-        content = p.read_text(encoding="utf-8-sig", errors="replace")[:32000]
+        content = p.read_text(encoding="utf-8-sig", errors="replace")
         digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
         if not force and prev_hashes.get(meta["doc_id"]) == digest:
             skipped_unchanged += 1
@@ -844,6 +853,7 @@ def sync_docs_to_rag(
 
     ingested = 0
     failed = 0
+    failed_docs: list[str] = []
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -858,16 +868,28 @@ def sync_docs_to_rag(
                     "xref_id": f"doc:{meta['doc_id']}",
                 }
             ).encode("utf-8")
-            req = urllib.request.Request(f"{base_url}/v1/ingest/event", data=payload, headers=headers, method="POST")
-            try:
-                with urllib.request.urlopen(req, timeout=45.0) as resp:
-                    if 200 <= resp.status < 300:
-                        ingested += 1
-                        new_hashes[meta["doc_id"]] = digest
-                    else:
-                        failed += 1
-            except Exception:
+            ok_item = False
+            for attempt in range(2):
+                req = urllib.request.Request(
+                    f"{base_url}/v1/ingest/event",
+                    data=payload,
+                    headers=headers,
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=90.0) as resp:
+                        if 200 <= resp.status < 300:
+                            ok_item = True
+                            break
+                except Exception:
+                    if attempt == 0:
+                        time.sleep(0.5)
+            if ok_item:
+                ingested += 1
+                new_hashes[meta["doc_id"]] = digest
+            else:
                 failed += 1
+                failed_docs.append(str(meta["doc_id"]))
     finally:
         if started_rag_sm:
             subprocess.run(["server-manager", "stop", "reg-ragmanager"], capture_output=True, text=True, check=False)
@@ -892,8 +914,71 @@ def sync_docs_to_rag(
         "skipped_unchanged": skipped_unchanged,
         "ingested": ingested,
         "failed": failed,
+        "failed_docs": failed_docs,
         "woke_temporarily": bool(started_rag_sm or temp_rag_proc is not None),
     }
+
+
+def query_rag_semantic_docs(
+    queries: list[str],
+    *,
+    top_k: int = 6,
+    timeout_s: float = 2.5,
+) -> dict[str, Any]:
+    """Query running RAG Manager (:27130) for doc:* artifacts matching changed files/symbols."""
+    cleaned = [q.strip() for q in queries if isinstance(q, str) and q.strip()]
+    if not cleaned:
+        return {"status": "skipped", "hits": []}
+    reg = read_json_safe(REGISTRY_PATH, {})
+    sec = read_json_safe(SECRETS_PATH, {})
+    rag_svc = (reg.get("services") or {}).get("ragManager") or {}
+    base_url = str(rag_svc.get("url") or "http://127.0.0.1:27130").rstrip("/")
+    if not _probe_http_ok(f"{base_url}/health", timeout=0.8):
+        return {"status": "rag_offline", "hits": []}
+
+    token = str((sec.get("tokens") or {}).get("ragManager") or "")
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    query_text = " ".join(cleaned[:6])
+    payload = json.dumps(
+        {
+            "query": query_text,
+            "top_k": max(1, min(top_k * 2, 15)),
+            "cluster": "general",
+            "mode": "hybrid",
+            "fts_only": True,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(f"{base_url}/v1/search", data=payload, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    except Exception as exc:
+        return {"status": "error", "error": str(exc), "hits": []}
+
+    seen: set[str] = set()
+    hints: list[dict[str, Any]] = []
+    for hit in data.get("hits") or []:
+        xref_id = str(hit.get("xref_id") or "")
+        if not xref_id.startswith("doc:"):
+            continue
+        doc_id = xref_id[4:]
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+        hints.append(
+            {
+                "doc_id": doc_id,
+                "domain": hit.get("domain"),
+                "score": hit.get("score"),
+                "snippet": str(hit.get("text_content") or hit.get("content") or "")[:180],
+            }
+        )
+        if len(hints) >= top_k:
+            break
+    return {"status": "ok", "query": query_text, "hits": hints}
 
 
 def _append_hook_log(line: str, log_path: pathlib.Path = DEFAULT_HOOK_LOG_PATH) -> None:

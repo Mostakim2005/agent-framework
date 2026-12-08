@@ -128,10 +128,12 @@ def run_pre_phase(
         }
     )
     ephemeral = find_ephemeral_docs(repo)
+    semantic_docs = doc_graph.query_rag_semantic_docs(all_queries)
     return {
         "changed_files": changed,
         "ephemeral_files": ephemeral,
         "impact": impact,
+        "semantic_doc_hints": semantic_docs,
     }
 
 
@@ -184,6 +186,11 @@ def main() -> int:
     parser.add_argument("--max-hops", type=int, default=3, help="Max transitive hops in doc-graph (default: 3)")
     parser.add_argument("--no-gitnexus", action="store_true", help="Disable .gitnexus caller expansion")
     parser.add_argument("--wake", action="store_true", help="Temporarily wake RAG Manager / Ollama for sync")
+    parser.add_argument(
+        "--no-wake",
+        action="store_true",
+        help="Disable automatic RAG Manager wake during post phase",
+    )
     parser.add_argument("--auto-wake", action="store_true", help="Read wake_on_commit toggle from doc-graph-config.json")
     parser.add_argument("--skip-rag", action="store_true", help="Skip RAG Manager sync in post phase")
     parser.add_argument("--dry-run", action="store_true")
@@ -207,9 +214,12 @@ def main() -> int:
             use_gitnexus=(not args.no_gitnexus),
         )
     if args.phase in ("post", "all"):
-        effective_wake = args.wake or (
-            args.auto_wake and bool(doc_graph.load_config().get("wake_on_commit", True))
-        )
+        if args.no_wake:
+            effective_wake = False
+        elif args.wake:
+            effective_wake = True
+        else:
+            effective_wake = bool(doc_graph.load_config().get("wake_on_commit", True))
         post = run_post_phase(repo, graph_path, state_path, effective_wake, args.dry_run, args.skip_rag)
         result["post"] = post
         if not post["validation"]["ok"]:

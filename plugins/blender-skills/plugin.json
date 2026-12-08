@@ -1,0 +1,13 @@
+{
+  "name": "blender-skills",
+  "displayName": "Blender Skills",
+  "description": "28 tested Blender 5.2+/5.3 agent skills covering modeling, UVs, PBR materials, baking, rigging, animation, Geometry Nodes, simulation, rendering, export pipelines, and QA.",
+  "version": "1.4.2",
+  "logo": "assets/logo.svg",
+  "gatewaySkill": "blender-core",
+  "suggestedPrompts": [
+    "Create a game-ready hard-surface prop in Blender 5.3 with baked normals, LODs, and Unreal export",
+    "Rig a character with Rigify, stress-test weights, and bake a walk cycle for Unity",
+    "Run Blender Asset QA on my .blend scene and render turntable review shots"
+  ]
+}

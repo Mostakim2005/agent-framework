@@ -23,7 +23,7 @@ Keeps global `AGENTS.md` lean (`<14 KB`) while ensuring every new capability is 
    - **Positive trigger:** *"Use when..."* (concrete task keywords).
    - **Negative trigger:** *"Do NOT use for..."* (prevents trigger collisions with sibling skills).
 3. Register the skill in `sync-manifest.json` under one pack (`core`, `dev-workflow`, `audit`, or `system-ops`).
-4. Add a compact 1-line trigger in `AGENTS.md` Section 5 and update `README.md`.
+4. Add a compact 1-line trigger in `AGENTS.md` (`Skill Index`) and update `README.md`.
 
 ## 3. Verification Commands (Required Before Committing)
 ```powershell

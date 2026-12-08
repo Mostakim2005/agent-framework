@@ -288,7 +288,7 @@ function Get-Section8Pref([string]$Path) {
     $inSection8 = $false
     $prefs = @()
     foreach ($line in $lines) {
-        if ($line -match '^##\s+8\.') {
+        if ($line -match '^##\s+(?:8\.|Live User Preferences)') {
             $inSection8 = $true
             continue
         }
@@ -608,7 +608,9 @@ if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
     foreach ($sRootEntry in $skillRoots.GetEnumerator()) {
         $targetHarness = $sRootEntry.Key
         $destRoot = $sRootEntry.Value
-        $targetSkills = if ($targetHarness -eq 'Antigravity') { $baseSkillDirs } else { @($baseSkillDirs + $pluginSkillDirs) }
+        # Antigravity loads plugins via plugins_root and also scans AgentsStd (~/.agents/skills);
+        # excluding plugin skills from AgentsStd prevents duplicate entries in Antigravity.
+        $targetSkills = if ($targetHarness -in @('Antigravity', 'AgentsStd')) { $baseSkillDirs } else { @($baseSkillDirs + $pluginSkillDirs) }
         $copiedTotal += Sync-ManagedTree -Label $targetHarness -SourceDirs $targetSkills -DestRoot $destRoot -ManifestName '.agent-framework-managed.json' -ManifestKey 'skills'
         $legacySkillManifest = Join-Path $destRoot '.agent-templates-managed.json'
         if ((Test-Path -LiteralPath $legacySkillManifest) -and -not $DryRun) {

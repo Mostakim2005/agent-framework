@@ -159,6 +159,22 @@ def main() -> int:
     for items in (manifest.get("packs") or {}).values():
         pack_members.update(items or [])
 
+    plugin_gateways: dict[str, tuple[str, str, str]] = {}
+    for plugin_json in sorted((ROOT / "plugins").glob("*/plugin.json")):
+        try:
+            pdata = json.loads(plugin_json.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        gw = str((pdata or {}).get("gatewaySkill") or "").strip()
+        if gw:
+            pname = plugin_json.parent.name
+            gw_rel = f"plugins/{pname}/skills/{gw}/SKILL.md"
+            gw_path = ROOT / gw_rel
+            gw_text = gw_path.read_text(encoding="utf-8") if gw_path.is_file() else ""
+            if not gw_path.is_file():
+                errors.append(f"Plugin '{pname}' gatewaySkill missing: {gw_rel}")
+            plugin_gateways[pname] = (gw, gw_rel, gw_text)
+
     for skill_md in skill_mds:
         rel = skill_md.relative_to(ROOT).as_posix()
         expected_name = skill_md.parent.name
@@ -189,7 +205,12 @@ def main() -> int:
         if skill_md.stat().st_size > 6500 and not (skill_md.parent / "references").is_dir():
             warnings.append(f"{rel} exceeds 6.5 KB ({skill_md.stat().st_size} B) without a references/ folder")
 
-        if agents_text and (rel not in agents_text and expected_name not in agents_text):
+        parts = rel.split("/")
+        gw_entry = plugin_gateways.get(parts[1]) if rel.startswith("plugins/") and len(parts) >= 4 else None
+        if gw_entry and expected_name != gw_entry[0]:
+            if gw_entry[2] and expected_name not in gw_entry[2]:
+                errors.append(f"Plugin '{parts[1]}' gateway ({gw_entry[1]}) missing route for: {expected_name}")
+        elif agents_text and (rel not in agents_text and expected_name not in agents_text):
             errors.append(f"Discovered skill not referenced in AGENTS.md: {rel}")
 
     for w in warnings:

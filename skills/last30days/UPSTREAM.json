@@ -1,0 +1,21 @@
+{
+  "upstream_repo": "https://github.com/mvanhorn/last30days-skill",
+  "upstream_path": "skills/last30days",
+  "license": "MIT",
+  "version": "4.9.0",
+  "commit_sha": "f9dadcaf1797cf5ed38f2c1eb50841f37c2d46c7",
+  "excluded_paths": [
+    "assets/",
+    "agents/",
+    "scripts/build-skill.sh",
+    "scripts/compare.sh",
+    "scripts/evaluate_search_quality.py",
+    "scripts/reddit_canary.py",
+    "scripts/setup-keychain.sh",
+    "scripts/setup-pass.sh",
+    "scripts/test_device_auth.py",
+    "scripts/test-v1-vs-v2.sh",
+    "scripts/verify_v3.py",
+    "scripts/x_lane_parity.py"
+  ]
+}
