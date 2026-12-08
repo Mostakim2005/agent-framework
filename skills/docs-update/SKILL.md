@@ -28,7 +28,7 @@ python "%USERPROFILE%\.agent-framework\skills\docs-update\scripts\docs_update.py
 ```
 - Jump directly to each reported `doc_id :: heading (L#)` in `affected_locations` and update stale `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS_AND_TRAPS.md`, `contracts/`, or `./AGENTS.md` (skip doc churn for pure internal refactors/typos).
 - If `ephemeral_files` lists any `TEMP_*.md` or `HANDOVER.md`, fold durable facts into canonical `docs/`, verify lossless, and delete them before staging.
-- If a contract edit affects sibling repos or doc intent is ambiguous, confirm via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`).
+- If a contract edit affects sibling repos or doc intent is ambiguous, confirm via `skills/interactive-gate/SKILL.md`.
 
 ### 2. Validate, Rebuild Doc Graph & Sync to `RAG Manager` (`--phase post --wake`)
 Run after doc/contract edits (or right before/after commit+push):

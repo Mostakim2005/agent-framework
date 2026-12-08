@@ -74,7 +74,7 @@ Any confirmed occurrence of the following is `HIGH` severity on sight, regardles
 ## 4. Execution Procedure
 
 1. **Resolve Scope & Load Only Requested Sections (Save Context):**
-   - State the resolved scope (screen, flow, diff, or full app), covering empty, loading, error, and narrow-width states where they exist. If target screens, Audit vs. Craft mode, or UX trade-offs are ambiguous, confirm via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`).
+   - State the resolved scope (screen, flow, diff, or full app), covering empty, loading, error, and narrow-width states where they exist. If target screens, Audit vs. Craft mode, or UX trade-offs are ambiguous, confirm via `skills/interactive-gate/SKILL.md`.
    - Compute live line offsets dynamically in `%USERPROFILE%\.agent-framework\UIUX.md`:
      `Select-String -Pattern '^##|^### Module U' "$env:USERPROFILE\.agent-framework\UIUX.md"` (or `grep -n "^##\|^### Module U"`).
    - Read `## Part 1` plus **only** the requested `Module U*` / `Part 3` slices, and load matching `references/<domain>/` guides on demand.

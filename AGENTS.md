@@ -15,18 +15,19 @@
    - Activate **Serena MCP** (`initial_instructions` -> `activate_project` -> `serena_repl` with `s.info(...)`) for symbol-level navigation and refactors.
    - **Never** index `.agent-framework` itself in GitNexus or Serena.
 4. **Wake Offline Local Services On Demand:** Never fail because a local service (`ragManager`, `obsidianAgentManager`, `cloudManager`, `deepTutor`, `paradeeTts`, `ollama`, `serverManager`) is offline — wake it (`server-manager start <service-id>` or `ecosystem_common.py ensure-obsidian --json`) and poll `/health` until ready. Stop temporary services cleanly when done. If an MCP client cached a dead connection, continue via CLI or authenticated loopback HTTP (`ecosystem-secrets.json`) and tell the user to restart the MCP.
+5. **Active Harness Overlay:** Detect your active harness (`AGENT_HARNESS`, global rules path, or host tool surface) and read `%USERPROFILE%\.agent-framework\harnesses\<id>.md` on demand before invoking host-specific interactive gates, visual previews, sidecars, plugins, MCPs, or background shells.
 
 ## Step 2 — Match & Load Skills
-1. Scan **both** the `Skill Index` below **and** the harness `<skills>` list (including `modern-web-guidance`, `impeccable`, `chrome-devtools`, `systematic-debugging`, `verification-before-completion`, `archify`, `excalidraw-diagram-skill`, `teardown`, `humanizer`, `markitdown`, `liteparse`, `sympy`, `matplotlib`, `uncertainty-and-units`).
+1. Scan **both** the `Skill Index` below **and** any host-discovered skills list (including `modern-web-guidance`, `impeccable`, `chrome-devtools`, `systematic-debugging`, `verification-before-completion`, `excalidraw-diagram-skill`, `teardown`, `humanizer`, `markitdown`, `liteparse`, `sympy`, `matplotlib`, `uncertainty-and-units`).
 2. Read the matching `SKILL.md` **before** acting, reconciling with live evidence.
 3. Auto-load `uiux-audit` craft sheets (`references/<domain>/GUIDE.md`) + `modern-web-guidance`/`impeccable` on UI edits, and `chrome-devtools` for live web/Electron debugging.
 4. End every turn that activated skills with `Skills used: <names>`.
 
 ## Step 3 — Triage & Branch (Before Editing)
-- **Universal Question Rule (All Tasks & Skills):** Whenever there is **any** decision, ambiguity, multi-option trade-off, confirmation gate, or question across any task or active skill, route through `skills/interactive-gate/SKILL.md` and use `ask_question` (`is_multi_select: true`), `/grill-me` multi-round grilling, `generative_ui`, or the user-configured combination. **HARD GATE:** Never end a decision turn with text-only options or drafted `D1`/`D2` tables — you MUST invoke `ask_question` (or `generative_ui` + `ask_question`) as an actual tool call in the same turn (NATO fallback only if `ask_question` is unavailable).
+- **Universal Question Rule (All Tasks & Skills):** Whenever there is **any** decision, ambiguity, multi-option trade-off, confirmation gate, or question across any task or active skill, route through `skills/interactive-gate/SKILL.md` using the active harness's capabilities (`harnesses/<id>.md`): invoke the host's structured picker (with multi-select enabled when `multi_select_question` is `true`), interactive grilling, and/or visual preview when supported, or the Single-Pass Merged NATO Agenda (`skills/interactive-gate/references/nato-fallback.md`) in text-only hosts. **HARD GATE:** Never end a decision turn with text-only options or drafted `D1`/`D2` tables when the host provides a structured picker (`structured_question: true`) — emit the picker tool call in the same turn.
 - **Branch A — Clear Execution:** Clear bugs, tweaks, routine ops, or well-specified changes -> state a 1–3 line plan and proceed to Step 4.
-- **Branch B — Ambiguous or One-Way Door:** Underspecified goals, 2+ architectural/UX directions, or irreversible choices (schema, storage format, public API, repo split, destructive migration) -> **STOP**, load `skills/interactive-gate/SKILL.md`, and align with the user first via `ask_question` (+ `/grill-me` / `generative_ui` where applicable).
-- **Branch C — Visual Previews & Diagrams (Strictly When Asked):** Load `skills/interactive-gate/references/generative-ui.md` for UI previews; route diagrams to `archify` (save `.html` strictly to `%USERPROFILE%\Downloads\`), `excalidraw-diagram-skill`, `d2`, `likec4`, or `teardown`.
+- **Branch B — Ambiguous or One-Way Door:** Underspecified goals, 2+ architectural/UX directions, or irreversible choices (schema, storage format, public API, repo split, destructive migration) -> **STOP**, load `skills/interactive-gate/SKILL.md`, and align with the user first via the active harness's decision gate.
+- **Branch C — Visual Previews & Diagrams (Strictly When Asked):** Load `skills/interactive-gate/references/generative-ui.md` when `inline_html_ui: true` (otherwise save standalone HTML previews to `%USERPROFILE%\Downloads\`); route architecture/technical diagrams to host diagram tools (see `harnesses/<id>.md`), `excalidraw-diagram-skill`, `d2`, `likec4`, or `teardown`.
 
 ## Step 4 — Check Constraints & Ecosystem
 1. **Repo Classification:**
@@ -36,7 +37,7 @@
 3. **APIs, Traps & Server Lifecycle:**
    - Use `Context7` (`resolve-library-id` -> `query-docs`) for unfamiliar or version-sensitive third-party APIs/SDKs.
    - Read `docs/DECISIONS_AND_TRAPS.md` before refactors.
-   - **Never** use an agent daemon (`IsDaemon=true`) for persistent servers — manage them via `server-manager` or external scripts.
+   - **Never** use an agent-managed background/daemon shell (see `harnesses/<id>.md` for host flags) for persistent servers — manage them via `server-manager` or external scripts.
 
 ## Step 5 — Execute (Smallest Complete Diff)
 1. Skip unrequested extras -> reuse codebase/stdlib -> minimum code. Fix root causes once; never cut trust-boundary validation, data-loss safety, security, or accessibility.
@@ -65,7 +66,7 @@
 
 ## Skill Index
 - `skills/framework-authoring/SKILL.md` — Adding/updating skills, rules, or templates without bloating `AGENTS.md` (`sync_skill_index.py`).
-- `skills/interactive-gate/SKILL.md` — Branch B ambiguous/one-way-door decisions & `generative_ui`.
+- `skills/interactive-gate/SKILL.md` — Capability-routed decision gates, Branch B alignment & visual previews.
 - `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades (`templates/*`: docs, CI, `validate-repo.py`, `doctor.py`).
 - `skills/repo-sync/SKILL.md` — Milestone/explicit doc, anchor, `TEMP_SYNC_*.md`, and template sync.
 - `skills/docs-update/SKILL.md` — Automatic post-change doc-impact, anchor check, doc-graph index, and RAG sync (`docs_update.py`).

@@ -32,7 +32,7 @@ $repomixCommon = @(
 ```
 
 ### 1A. Vertical-Slice Cluster (Recommended for Medium/Large Repos)
-Scout 5–15 tightly coupled files instead of splitting an entire repo: (1) entry point (UI/command/route/handler), (2) 1–2 hops of core logic/services, (3) shared types/schemas/manifests (`package.json`, `pyproject.toml`, `go.mod`), and (4) relevant tests + `./AGENTS.md`. Clarify scope via `skills/interactive-gate/SKILL.md` + `ask_question` if ambiguous:
+Scout 5–15 tightly coupled files instead of splitting an entire repo: (1) entry point (UI/command/route/handler), (2) 1–2 hops of core logic/services, (3) shared types/schemas/manifests (`package.json`, `pyproject.toml`, `go.mod`), and (4) relevant tests + `./AGENTS.md`. Pick the packing method that fits the task (clarify via `skills/interactive-gate/SKILL.md` if scope is ambiguous):
 - **Agent Scout (`--stdin`, best precision):** Trace imports or GitNexus `query`/`context`/`impact`, write exact paths to `$env:TEMP\cluster-files.txt`, and include the full repo tree:
   ```powershell
   Get-Content "$env:TEMP\cluster-files.txt" | npx --yes repomix@latest --stdin --include-full-directory-structure @repomixCommon -o "$env:USERPROFILE\Downloads\Repo-cluster.xml"
@@ -60,7 +60,7 @@ Confirm output file(s) exist, are non-empty, and every part is `<= 350 KB`. Repo
 ## Mode 2: Safe Git Patch Applier (`gemini-patches.zip`)
 
 ### Step 1 — Safety Checkpoint
-Run `git status` first. If uncommitted changes exist, **stop, warn the user, and offer `git stash push -u -m "pre-patch-backup"` vs. a temporary branch (`git checkout -b patch/gemini-apply`) via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`)**.
+Run `git status` first. If uncommitted changes exist, **stop, warn the user, and offer `git stash push -u -m "pre-patch-backup"` vs. a temporary branch (`git checkout -b patch/gemini-apply`) via `skills/interactive-gate/SKILL.md`**.
 
 ### Step 2 — Extract & Read `HANDOFF.md`
 ```powershell

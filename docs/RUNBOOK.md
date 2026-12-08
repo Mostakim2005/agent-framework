@@ -17,7 +17,7 @@ Operational guide for humans and non-frontier models (AA Index 30–35) to verif
 | Subsystem | Canonical Script / File | Role |
 | :--- | :--- | :--- |
 | **Global Rules** | `AGENTS.md` (`<14 KB`) | Always-on invariants, triage gate, and 1-line skill triggers |
-| **Harness Sync** | `sync-manifest.json` + `sync-all.ps1` | Links `AGENTS.md` + incrementally copies skills/plugins across 6 harnesses & 4 skill roots, then refreshes `doc-graph.json` + incremental RAG sync |
+| **Harness Sync** | `sync-manifest.json` (v2) + `harnesses/*.md` + `sync-all.ps1` | Links `AGENTS.md` (or compiles per-harness overlays via `-CompileOverlays`) + incrementally copies skills/plugins across 6 harnesses & 4 skill roots, then refreshes `doc-graph.json` + incremental RAG sync |
 | **Doc Impact Graph** | `skills/repo-sync/scripts/doc_graph.py` | Bidirectional `code <-> doc` & `@contract::` graph with exact `heading (L#)` locations + SHA-256 incremental `sync-rag` into `RAG Manager` (`codebase-docs`) |
 | **Shared Contracts** | `PC Manager/contracts/` + `ecosystem_doctor.py --contract` | Modular single source of truth for ports, security, Pentagram interop, and active initiatives |
 | **Anti-Bloat Governance** | `skills/framework-authoring/SKILL.md` + `scripts/sync_skill_index.py` + `scripts/ci_validate.py` | Enforces `AGENTS.md` size budget, `SKILL.md <= 6.5 KB` + `references/`, negative triggers, and pack membership |
@@ -28,7 +28,7 @@ Operational guide for humans and non-frontier models (AA Index 30–35) to verif
 | :--- | :--- | :--- |
 | Framework hygiene & skill index | `python -m unittest tests/test_sync_skill_index.py -v` | `python scripts/ci_validate.py` |
 | Cross-repo doc graph & RAG sync | `python -m unittest tests/test_doc_graph.py -v` | `python skills/repo-sync/scripts/doc_graph.py index --json` |
-| MCP sync & lazy proxy | `python -m unittest tests/test_sync_mcps.py tests/test_ecosystem_mcp_proxy.py -v` | `python skills/ecosystem/scripts/ecosystem_doctor.py --contract --json` |
+| MCP sync, harness adapters & lazy proxy | `python -m unittest tests/test_sync_mcps.py tests/test_harness_adapters.py tests/test_ecosystem_mcp_proxy.py -v` | `python skills/ecosystem/scripts/ecosystem_doctor.py --contract --json` |
 | Markdown organizer package | `python -m unittest tests/test_md_audit.py -v` | `python skills/markdown-organizer/scripts/md_audit.py --help` |
 | Power profiles & targeted AV scan | `python -m unittest tests/test_power_profiles.py tests/test_targeted_av_scan.py -v` | `python skills/targeted-av-scan/scripts/targeted_av_scan.py scan --dry-run --json` |
 | Full suite | `python -m unittest discover -s tests -p "test_*.py" -v` | `.\doctor.bat --json` |

@@ -21,7 +21,7 @@ Manages cross-harness preference rescue, deduplication, consolidation into maste
 
 2. **Route by Semantic Scope:**
    - **Project-Specific Rules** (coupled to one repo's stack, ports, layout, or domain traps) -> belong in that repo's root `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`, never in master `AGENTS.md`.
-   - **Universal Cross-Project Preferences** -> fold concisely into the matching step (`Steps 1–7`) of `%USERPROFILE%\.agent-framework\AGENTS.md` (if any preference is ambiguous or conflicts with existing rules, confirm via `skills/interactive-gate/SKILL.md` using `ask_question` with `is_multi_select: true`):
+   - **Universal Cross-Project Preferences** -> fold concisely into the matching step (`Steps 1–7`) of `%USERPROFILE%\.agent-framework\AGENTS.md` (if any preference is ambiguous or conflicts with existing rules, confirm via `skills/interactive-gate/SKILL.md`):
      - Merge into existing bullets instead of appending duplicate prose so per-turn token weight stays lean.
      - Preserve all existing non-conflicting rules verbatim in meaning.
 

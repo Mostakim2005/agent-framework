@@ -6,7 +6,7 @@ description: >-
   apps, prune .gemini history, or analyze WizTree lists. Filters durable gains from regenerating
   caches, protects LSPs/Ollama/CLI-Proxy/.dsh/.android, checks junctions/hardlinks and
   ecosystem-registry.json, auto-generates Admin PowerShell blocks, and routes confirmation
-  through interactive-gate + ask_question. Do NOT use for deleting tracked git files or Obsidian
+  through interactive-gate. Do NOT use for deleting tracked git files or Obsidian
   vault deduplication (use markdown-organizer).
 ---
 
@@ -46,9 +46,9 @@ Streamlined, verification-first Windows storage audit and cleanup workflow. Reus
 2. Check `ecosystem-registry.json`, `Get-Process`, `pip cache info`, and `LinkType` on any candidate folder.
 3. Verify any `Downloads` or `WizTree` candidates on disk (`Test-Path`, live size, `LinkType`, `LastWriteTime`) before classifying them.
 
-### Phase 2: Mandatory Interactive Confirmation Gate (`interactive-gate` + `ask_question`)
+### Phase 2: Mandatory Interactive Confirmation Gate (`interactive-gate`)
 1. Present one compact agenda table grouped by NATO codewords (`ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `ECHO`, `FOXTROT`) covering safe caches, `.gemini` copies/pruning, conditional dev caches, `Downloads` duplicates, app overlaps/exclusions, and any Admin-only (`FOXTROT`) items.
-2. **Same-Turn `ask_question` Requirement (`is_multi_select: true`):** Route through `skills/interactive-gate/SKILL.md` and **ALWAYS call `ask_question` (`is_multi_select: true`) in the same turn** with 1-to-1 selectable options matching each agenda group (e.g. `ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `FOXTROT — Print Admin PowerShell Block`, `Run WizTree MFT Export`). Never end Phase 2 with text-only options.
+2. **Same-Turn Decision Gate Requirement:** Route through `skills/interactive-gate/SKILL.md` and emit the active harness's decision gate in the same turn with 1-to-1 selectable options matching each agenda group (e.g. `ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `FOXTROT — Print Admin PowerShell Block`, `Run WizTree MFT Export`). Never end Phase 2 with text-only options when the host provides a structured picker (`structured_question: true`).
 
 ### Phase 3: Safe Execution (User-Space First + Auto Admin Block)
 1. Measure `C:` free bytes before execution.

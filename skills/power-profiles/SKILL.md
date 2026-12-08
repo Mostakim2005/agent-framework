@@ -51,7 +51,7 @@ power-profile set-boost disabled --target cool --json
 *(Direct Python path: `python "%USERPROFILE%\.agent-framework\skills\power-profiles\scripts\power_profiles.py" ...`)*
 
 ## 3. Rules & Edge Cases for Agents
-1. **Always inspect first:** Run `power-profile status --json` before modifying plans so you know the user's current active GUID and cap. If the target preset or frequency cap trade-off is unspecified, ask via `skills/interactive-gate/SKILL.md` (`ask_question` with `is_multi_select: true`).
+1. **Always inspect first:** Run `power-profile status --json` before modifying plans so you know the user's current active GUID and cap. If the target preset or frequency cap trade-off is unspecified, ask via `skills/interactive-gate/SKILL.md`.
 2. **Respect safe MHz bounds:** `set-cap` rejects values between `1` and `1999` MHz unless `--force` is passed (to avoid stalling the system at minimum idle clocks). Use `0` for unlimited.
 3. **Never delete built-in schemes:** `Balanced`, `High performance`, and `Power saver` are managed by Windows; `ensure` only creates/updates `CPU Performance (4.2 GHz)` by cloning `Balanced`.
 4. **Immediate activation:** `set-cap` and `set-boost` automatically re-apply `powercfg /setactive` if the target scheme is currently active so changes take effect without a reboot.

@@ -12,8 +12,9 @@ class FreeUpStorageAndInteractiveGateTests(unittest.TestCase):
     def test_agents_md_enforces_universal_question_rule_for_all_skills(self) -> None:
         agents = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("Universal Question Rule (All Tasks & Skills)", agents)
-        self.assertIn("ask_question", agents)
-        self.assertIn("is_multi_select: true", agents)
+        self.assertIn("skills/interactive-gate/SKILL.md", agents)
+        self.assertIn("structured_question", agents)
+        self.assertIn("harnesses/<id>.md", agents)
 
     def test_free_up_storage_protects_lsps_models_and_key_dirs(self) -> None:
         skill = (REPO_ROOT / "skills" / "free-up-storage" / "SKILL.md").read_text(encoding="utf-8")
@@ -28,12 +29,12 @@ class FreeUpStorageAndInteractiveGateTests(unittest.TestCase):
             ".cli-hub",
             ".cli-proxy-api",
             ".stacher",
-            "ask_question",
             "interactive-gate",
             "WizTree",
         ):
             self.assertIn(token, skill, f"SKILL.md missing {token}")
             self.assertIn(token, taxonomy, f"cleanup-taxonomy.md missing {token}")
+        self.assertIn("structured_question", skill)
 
     def test_scan_storage_ps1_is_ascii_no_bom_and_has_admin_block(self) -> None:
         ps1 = REPO_ROOT / "skills" / "free-up-storage" / "scripts" / "scan-storage.ps1"
@@ -63,8 +64,8 @@ class FreeUpStorageAndInteractiveGateTests(unittest.TestCase):
             "uiux-audit",
         ):
             txt = (REPO_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-            self.assertIn("ask_question", txt, f"{name}/SKILL.md missing ask_question reference")
             self.assertIn("interactive-gate", txt, f"{name}/SKILL.md missing interactive-gate reference")
+            self.assertNotIn("ask_question", txt, f"{name}/SKILL.md should route via interactive-gate instead of hardcoding ask_question")
 
 
 if __name__ == "__main__":

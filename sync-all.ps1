@@ -9,6 +9,7 @@
   Antigravity plugins with orphan pruning.
 
   Pass -Extract to generate SECTION8_REVIEW.md without modifying links or pushing to GitHub.
+  Pass -CompileOverlays to inline each harness's harnesses/<id>.md overlay into its target AGENTS.md.
   Pass -DryRun to preview planned changes without writing files or pushing.
   Pass -HomeOverride <dir> to smoke-test against an isolated temp home directory.
 #>
@@ -22,6 +23,7 @@ param(
     [switch]$Extract,
     [switch]$NoGitPush,
     [switch]$CopyOnly,
+    [switch]$CompileOverlays,
     [switch]$SyncMcps,
     [switch]$DryRun
 )
@@ -67,25 +69,70 @@ function Join-HomeRel([string]$BaseHome, [string]$RelPath) {
 }
 
 $harnesses = [ordered]@{}
+$harnessConfigs = [ordered]@{}
 $skillRoots = [ordered]@{}
-$antigravityPluginsRoot = Join-HomeRel $targetHome '.gemini/config/plugins'
+$pluginTargets = [ordered]@{}
 
 foreach ($prop in $manifest.harnesses.PSObject.Properties) {
     $hName = $prop.Name
     $hCfg = $prop.Value
-    if ($hCfg.PSObject.Properties.Name -contains 'agents_target' -and $hCfg.agents_target) {
-        $harnesses[$hName] = Join-HomeRel $targetHome $hCfg.agents_target
+    $hProps = $hCfg.PSObject.Properties.Name
+    $hId = if (($hProps -contains 'id') -and $hCfg.id) { [string]$hCfg.id } else { $hName.ToLower() }
+    $agentsMode = if (($hProps -contains 'agents_sync_mode') -and $hCfg.agents_sync_mode) { [string]$hCfg.agents_sync_mode } else { 'link' }
+    $pluginMode = if (($hProps -contains 'plugin_sync_mode') -and $hCfg.plugin_sync_mode) {
+        [string]$hCfg.plugin_sync_mode
+    } elseif (($hProps -contains 'plugins_root') -and $hCfg.plugins_root) {
+        'native'
+    } elseif (($hProps -contains 'skills_root') -and $hCfg.skills_root) {
+        'skills_only'
+    } else {
+        'none'
     }
-    if ($hCfg.PSObject.Properties.Name -contains 'skills_root' -and $hCfg.skills_root) {
-        $skillRoots[$hName] = Join-HomeRel $targetHome $hCfg.skills_root
+    $quirksRel = if (($hProps -contains 'quirks_file') -and $hCfg.quirks_file) { [string]$hCfg.quirks_file } else { $null }
+    $agentsAbs = if (($hProps -contains 'agents_target') -and $hCfg.agents_target) { Join-HomeRel $targetHome $hCfg.agents_target } else { $null }
+    $skillsAbs = if (($hProps -contains 'skills_root') -and $hCfg.skills_root) { Join-HomeRel $targetHome $hCfg.skills_root } else { $null }
+    $pluginsAbs = if (($hProps -contains 'plugins_root') -and $hCfg.plugins_root) { Join-HomeRel $targetHome $hCfg.plugins_root } else { $null }
+    $legacyCleanup = if (($hProps -contains 'legacy_skills_json_cleanup') -and $hCfg.legacy_skills_json_cleanup) { $hCfg.legacy_skills_json_cleanup } else { $null }
+
+    if ($agentsAbs) {
+        $harnesses[$hName] = $agentsAbs
     }
-    if ($hName -eq 'Antigravity' -and ($hCfg.PSObject.Properties.Name -contains 'plugins_root') -and $hCfg.plugins_root) {
-        $antigravityPluginsRoot = Join-HomeRel $targetHome $hCfg.plugins_root
+    $harnessConfigs[$hName] = [pscustomobject]@{
+        Name = $hName
+        Id = $hId
+        AgentsTarget = $agentsAbs
+        AgentsSyncMode = $agentsMode
+        SkillsRoot = $skillsAbs
+        PluginsRoot = $pluginsAbs
+        PluginSyncMode = $pluginMode
+        QuirksFile = $quirksRel
+        LegacySkillsJsonCleanup = $legacyCleanup
+    }
+    if ($skillsAbs) {
+        $skillRoots[$hName] = [pscustomobject]@{
+            Path = $skillsAbs
+            IncludePluginSkills = ($pluginMode -eq 'skills_only')
+        }
+    }
+    if ($pluginsAbs -and ($pluginMode -eq 'native')) {
+        $pluginTargets[$hName] = $pluginsAbs
     }
 }
 if ($manifest.PSObject.Properties.Name -contains 'extra_skill_roots' -and $manifest.extra_skill_roots) {
     foreach ($prop in $manifest.extra_skill_roots.PSObject.Properties) {
-        $skillRoots[$prop.Name] = Join-HomeRel $targetHome $prop.Value
+        $val = $prop.Value
+        if ($val -is [string]) {
+            $skillRoots[$prop.Name] = [pscustomobject]@{
+                Path = Join-HomeRel $targetHome $val
+                IncludePluginSkills = ($prop.Name -ne 'AgentsStd')
+            }
+        } elseif ($val -and ($val.PSObject.Properties.Name -contains 'path') -and $val.path) {
+            $incPlugins = if ($val.PSObject.Properties.Name -contains 'include_plugin_skills') { [bool]$val.include_plugin_skills } else { $false }
+            $skillRoots[$prop.Name] = [pscustomobject]@{
+                Path = Join-HomeRel $targetHome ([string]$val.path)
+                IncludePluginSkills = $incPlugins
+            }
+        }
     }
 }
 
@@ -120,6 +167,17 @@ function Get-TextHash([string]$Path) {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
 }
 
+function Get-StringHash([string]$Text) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = $utf8NoBom.GetBytes($Text)
+        $hashBytes = $sha.ComputeHash($bytes)
+        return ([System.BitConverter]::ToString($hashBytes) -replace '-', '')
+    } finally {
+        $sha.Dispose()
+    }
+}
+
 function Get-MasterLinkKind([string]$Path, [string]$MasterFullPath) {
     if (-not (Test-Path -LiteralPath $Path)) { return 'Missing' }
     $item = Get-Item -LiteralPath $Path -Force
@@ -149,7 +207,28 @@ function Get-MasterLinkKind([string]$Path, [string]$MasterFullPath) {
         }
         return 'OtherHardLink'
     }
+    try {
+        $rawText = [System.IO.File]::ReadAllText($Path, [System.Text.Encoding]::UTF8)
+        if ($rawText -match '<!-- BEGIN HARNESS OVERLAY:') {
+            return 'CompiledOverlay'
+        }
+    } catch {
+        $null = $_
+    }
     return 'DetachedCopy'
+}
+
+function Get-CompiledAgentsContent([string]$MasterText, [string]$HarnessId, [string]$QuirksAbsPath) {
+    $quirksBody = ([System.IO.File]::ReadAllText($QuirksAbsPath, [System.Text.Encoding]::UTF8)).Trim()
+    $overlayBlock = "<!-- BEGIN HARNESS OVERLAY: $HarnessId -->`n$quirksBody`n<!-- END HARNESS OVERLAY -->"
+    $markerRegex = [regex]'(?m)^##\s+Live User Preferences\b'
+    $m = $markerRegex.Match($MasterText)
+    if ($m.Success) {
+        $before = $MasterText.Substring(0, $m.Index).TrimEnd()
+        $after = $MasterText.Substring($m.Index).TrimStart()
+        return "$before`n`n$overlayBlock`n`n$after"
+    }
+    return ($MasterText.TrimEnd() + "`n`n$overlayBlock`n")
 }
 
 function Test-PointsToMaster([string]$Path, [string]$MasterFullPath) {
@@ -318,13 +397,14 @@ function Invoke-ExtractSection8([string]$MasterFullPath, [string]$OutPath) {
             'Master'
         } else {
             switch (Get-MasterLinkKind -Path $path -MasterFullPath $MasterFullPath) {
-                'SymbolicLink'  { 'Symlinked to Master' }
-                'HardLink'      { 'HardLinked to Master' }
-                'BrokenSymlink' { 'Broken Symlink' }
-                'OtherSymlink'  { 'Symlink (Other Target)' }
-                'OtherHardLink' { 'HardLink (Other Target)' }
-                'Missing'       { 'Missing' }
-                default         { 'Detached Copy' }
+                'SymbolicLink'    { 'Symlinked to Master' }
+                'HardLink'        { 'HardLinked to Master' }
+                'CompiledOverlay' { 'Compiled Overlay' }
+                'BrokenSymlink'   { 'Broken Symlink' }
+                'OtherSymlink'    { 'Symlink (Other Target)' }
+                'OtherHardLink'   { 'HardLink (Other Target)' }
+                'Missing'         { 'Missing' }
+                default           { 'Detached Copy' }
             }
         }
         $prefs = Get-Section8Pref $path
@@ -454,7 +534,7 @@ foreach ($entry in $harnesses.GetEnumerator()) {
     $hName = $entry.Key
     $hPath = $entry.Value
     $linkKind = Get-MasterLinkKind -Path $hPath -MasterFullPath $masterPath
-    if ($linkKind -in @('DetachedCopy', 'OtherSymlink', 'OtherHardLink')) {
+    if ($linkKind -in @('DetachedCopy', 'CompiledOverlay', 'OtherSymlink', 'OtherHardLink')) {
         $hPrefs = Get-Section8Pref $hPath
         foreach ($pref in $hPrefs) {
             if (($masterPrefs -notcontains $pref) -and (-not $rescuedPrefs.Contains($pref))) {
@@ -476,16 +556,44 @@ $masterContent = [System.IO.File]::ReadAllText($masterPath, [System.Text.Encodin
 $masterHash = Get-TextHash $masterPath
 $copyFallbackHit = $false
 
-# Step 2: Ensure every harness AGENTS.md is linked to Master (SymbolicLink -> HardLink -> copy fallback)
-foreach ($entry in $harnesses.GetEnumerator()) {
+# Step 2: Ensure every harness AGENTS.md is linked (or compiled with its overlay)
+foreach ($entry in $harnessConfigs.GetEnumerator()) {
     $hName = $entry.Key
-    $hPath = $entry.Value
+    $hCfg = $entry.Value
+    $hPath = $hCfg.AgentsTarget
+    if (-not $hPath) { continue }
     $hDir = Split-Path -Parent $hPath
     if (-not (Test-Path -LiteralPath $hDir) -and -not $DryRun) {
         New-Item -ItemType Directory -Path $hDir -Force | Out-Null
     }
 
     $linkKind = Get-MasterLinkKind -Path $hPath -MasterFullPath $masterPath
+    $useCompile = [bool]($CompileOverlays -or ($hCfg.AgentsSyncMode -eq 'compile'))
+    if ($useCompile -and $hCfg.QuirksFile) {
+        $quirksAbs = Join-Path $TemplatesDir ($hCfg.QuirksFile -replace '/', '\')
+        if (Test-Path -LiteralPath $quirksAbs) {
+            $compiledContent = Get-CompiledAgentsContent -MasterText $masterContent -HarnessId $hCfg.Id -QuirksAbsPath $quirksAbs
+            $compiledHash = Get-StringHash $compiledContent
+            $currentHash = Get-TextHash $hPath
+            if ($linkKind -in @('SymbolicLink', 'HardLink', 'OtherSymlink', 'OtherHardLink', 'BrokenSymlink')) {
+                if ($DryRun) {
+                    Write-Host "  [DRY-RUN] Would unlink $linkKind and write compiled overlay for $hName ($hPath)" -ForegroundColor Cyan
+                } else {
+                    # Remove existing link BEFORE File.Copy so Master AGENTS.md is never overwritten through a link.
+                    Remove-Item -LiteralPath $hPath -Force
+                    Write-Utf8NoBomAtomic -Path $hPath -Content $compiledContent
+                    Write-Host "  -> Replaced $linkKind with compiled overlay for $hName ($hPath)" -ForegroundColor Green
+                }
+            } elseif ($currentHash -ne $compiledHash) {
+                Write-Utf8NoBomAtomic -Path $hPath -Content $compiledContent
+                Write-Host "  -> Compiled overlay for $hName ($hPath)" -ForegroundColor Yellow
+            } else {
+                Write-Host "  = $hName compiled overlay is in sync." -ForegroundColor Gray
+            }
+            continue
+        }
+    }
+
     if (-not $CopyOnly -and ($linkKind -eq 'SymbolicLink' -or $linkKind -eq 'HardLink')) {
         Write-Host "  = $hName AGENTS.md is linked ($linkKind) to Master." -ForegroundColor Gray
         continue
@@ -514,6 +622,9 @@ foreach ($entry in $harnesses.GetEnumerator()) {
         $copyFallbackHit = $true
     }
 
+    if ($linkKind -in @('SymbolicLink', 'HardLink', 'OtherSymlink', 'OtherHardLink', 'BrokenSymlink') -and -not $DryRun) {
+        Remove-Item -LiteralPath $hPath -Force
+    }
     $currentHash = Get-TextHash $hPath
     if ($currentHash -ne $masterHash) {
         Write-Utf8NoBomAtomic -Path $hPath -Content $masterContent
@@ -527,11 +638,11 @@ if ($copyFallbackHit) {
     Write-Host '[TIP] SymbolicLink and HardLink both failed (cross-volume or permissions). Used safe file copy instead.' -ForegroundColor Yellow
 }
 
-function Invoke-LegacyAntigravitySkillsJsonCleanup {
-    $skillsJsonPath = Join-HomeRel $targetHome '.gemini/config/skills.json'
-    if (-not (Test-Path -LiteralPath $skillsJsonPath)) { return }
+function Invoke-LegacySkillsJsonCleanup([string]$SkillsJsonPath, [string[]]$RemoveEntries) {
+    if (-not $SkillsJsonPath -or -not (Test-Path -LiteralPath $SkillsJsonPath)) { return }
+    if (-not $RemoveEntries -or $RemoveEntries.Count -eq 0) { return }
 
-    $rawJson = [System.IO.File]::ReadAllText($skillsJsonPath, [System.Text.Encoding]::UTF8).Trim()
+    $rawJson = [System.IO.File]::ReadAllText($SkillsJsonPath, [System.Text.Encoding]::UTF8).Trim()
     if (-not $rawJson) { return }
 
     try {
@@ -546,7 +657,7 @@ function Invoke-LegacyAntigravitySkillsJsonCleanup {
     $keptEntries = @()
     $removed = $false
     foreach ($e in @($configObj.entries)) {
-        if ($e.path -and ($e.path -eq '~/.agent-templates/skills')) {
+        if ($e.path -and ($RemoveEntries -contains [string]$e.path)) {
             $removed = $true
         } else {
             $keptEntries += $e
@@ -560,8 +671,8 @@ function Invoke-LegacyAntigravitySkillsJsonCleanup {
         }
         $outObj['entries'] = @($keptEntries)
         $jsonText = ($outObj | ConvertTo-Json -Depth 6) + "`n"
-        Write-Utf8NoBomAtomic -Path $skillsJsonPath -Content $jsonText
-        Write-Host "  -> Removed legacy ~/.agent-templates/skills entry from Antigravity skills.json ($skillsJsonPath)" -ForegroundColor Gray
+        Write-Utf8NoBomAtomic -Path $SkillsJsonPath -Content $jsonText
+        Write-Host "  -> Removed legacy skill entry from $SkillsJsonPath" -ForegroundColor Gray
     }
 }
 
@@ -603,14 +714,20 @@ if ($includePlugins -and (Test-Path -LiteralPath $pluginsSourceRoot -PathType Co
 
 $syncedSkillCount = $baseSkillDirs.Count
 if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
-    Invoke-LegacyAntigravitySkillsJsonCleanup
+    foreach ($hEntry in $harnessConfigs.GetEnumerator()) {
+        $lc = $hEntry.Value.LegacySkillsJsonCleanup
+        if ($lc -and ($lc.PSObject.Properties.Name -contains 'path') -and $lc.path) {
+            $lcPath = Join-HomeRel $targetHome ([string]$lc.path)
+            $lcEntries = @($lc.remove_entries | ForEach-Object { [string]$_ })
+            Invoke-LegacySkillsJsonCleanup -SkillsJsonPath $lcPath -RemoveEntries $lcEntries
+        }
+    }
     $copiedTotal = 0
     foreach ($sRootEntry in $skillRoots.GetEnumerator()) {
         $targetHarness = $sRootEntry.Key
-        $destRoot = $sRootEntry.Value
-        # Antigravity loads plugins via plugins_root and also scans AgentsStd (~/.agents/skills);
-        # excluding plugin skills from AgentsStd prevents duplicate entries in Antigravity.
-        $targetSkills = if ($targetHarness -in @('Antigravity', 'AgentsStd')) { $baseSkillDirs } else { @($baseSkillDirs + $pluginSkillDirs) }
+        $sRootMeta = $sRootEntry.Value
+        $destRoot = $sRootMeta.Path
+        $targetSkills = if ($sRootMeta.IncludePluginSkills) { @($baseSkillDirs + $pluginSkillDirs) } else { $baseSkillDirs }
         $copiedTotal += Sync-ManagedTree -Label $targetHarness -SourceDirs $targetSkills -DestRoot $destRoot -ManifestName '.agent-framework-managed.json' -ManifestKey 'skills'
         $legacySkillManifest = Join-Path $destRoot '.agent-templates-managed.json'
         if ((Test-Path -LiteralPath $legacySkillManifest) -and -not $DryRun) {
@@ -620,14 +737,18 @@ if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
     Write-Host "  = Verified $syncedSkillCount core skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s) ($copiedTotal file(s) updated)." -ForegroundColor Gray
 }
 
-# Step 2c: Sync Antigravity plugins from plugins/* into ~/.gemini/config/plugins/ with orphan pruning
-if ($pluginDirs.Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $antigravityPluginsRoot '.agent-framework-plugins-managed.json'))) {
-    $pCopied = Sync-ManagedTree -Label 'Antigravity' -SourceDirs $pluginDirs -DestRoot $antigravityPluginsRoot -ManifestName '.agent-framework-plugins-managed.json' -ManifestKey 'plugins'
-    $legacyPluginManifest = Join-Path $antigravityPluginsRoot '.agent-templates-plugins-managed.json'
-    if ((Test-Path -LiteralPath $legacyPluginManifest) -and -not $DryRun) {
-        Remove-Item -LiteralPath $legacyPluginManifest -Force -ErrorAction SilentlyContinue
+# Step 2c: Sync native plugins from plugins/* into plugin-capable harnesses with orphan pruning
+foreach ($pTargetEntry in $pluginTargets.GetEnumerator()) {
+    $pLabel = $pTargetEntry.Key
+    $pDestRoot = $pTargetEntry.Value
+    if ($pluginDirs.Count -gt 0 -or (Test-Path -LiteralPath (Join-Path $pDestRoot '.agent-framework-plugins-managed.json'))) {
+        $pCopied = Sync-ManagedTree -Label $pLabel -SourceDirs $pluginDirs -DestRoot $pDestRoot -ManifestName '.agent-framework-plugins-managed.json' -ManifestKey 'plugins'
+        $legacyPluginManifest = Join-Path $pDestRoot '.agent-templates-plugins-managed.json'
+        if ((Test-Path -LiteralPath $legacyPluginManifest) -and -not $DryRun) {
+            Remove-Item -LiteralPath $legacyPluginManifest -Force -ErrorAction SilentlyContinue
+        }
+        Write-Host "  = Verified $($pluginDirs.Count) plugin(s) synced to $pLabel ($pDestRoot; $pCopied file(s) updated)." -ForegroundColor Gray
     }
-    Write-Host "  = Verified $($pluginDirs.Count) plugin(s) synced to Antigravity ($antigravityPluginsRoot; $pCopied file(s) updated)." -ForegroundColor Gray
 }
 
 # Optional Step 2d: Sync Core Dev & Ecosystem MCPs across harnesses

@@ -17,7 +17,7 @@ Copy `%USERPROFILE%\.agent-framework\templates\doctor.py` -> `scripts/doctor.py`
   @echo off
   python "%~dp0scripts\doctor.py" %*
   ```
-- Also add thin 1-command `.bat` / `.ps1` wrappers (`start.bat`, `stop.bat`, `reset.bat`) if the app doesn't already have simple launchers. Never use agent daemons (`IsDaemon=true`) for persistent servers.
+- Also add thin 1-command `.bat` / `.ps1` wrappers (`start.bat`, `stop.bat`, `reset.bat`) if the app doesn't already have simple launchers. Never use agent-managed background daemons (see `harnesses/<id>.md`) for persistent servers.
 
 ### 4. Multi-App Ecosystem Guide (When Linking Multiple Apps)
 When documenting how multiple apps work together:

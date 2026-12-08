@@ -26,12 +26,14 @@ from ecosystem_common import (  # noqa: E402
     HOME,
     REGISTRY_PATH,
     SECRETS_PATH,
+    load_harness_registry,
     read_json_safe,
     resolve_framework_home,
     resolve_harness_mcp_paths,
     write_json_atomic,
     write_text_atomic_no_bom,
 )
+from mcp_adapters import format_toml_mcp_block, get_adapter, is_dead_command  # noqa: E402
 
 _HARNESS_PATHS = resolve_harness_mcp_paths()
 ANTIGRAVITY_MCP = _HARNESS_PATHS.get("antigravity", HOME / ".gemini" / "config" / "mcp_config.json")
@@ -131,16 +133,45 @@ def load_ecosystem_mcps(*, direct_http: bool = False) -> dict[str, dict[str, Any
     return out
 
 
-def is_dead_command(cmd: str | list[str] | None) -> bool:
-    if not cmd:
-        return False
-    exe = cmd[0] if isinstance(cmd, list) else cmd
-    if not exe:
-        return False
-    p = pathlib.Path(exe)
-    if p.is_absolute() or "\\" in exe or "/" in exe:
-        return not p.is_file()
-    return shutil.which(exe) is None
+def sync_harness(
+    harness_id: str,
+    core: dict[str, dict[str, Any]],
+    *,
+    wire_ecosystem: bool = False,
+    clean_dead: bool = False,
+    clean_orphans: bool = False,
+    dry_run: bool = False,
+    direct_http: bool = False,
+    home: pathlib.Path | None = None,
+    registry: dict[str, dict[str, Any]] | None = None,
+    config_path_override: pathlib.Path | None = None,
+) -> dict[str, Any]:
+    reg = registry if registry is not None else load_harness_registry(home=home)
+    key = harness_id.strip().lower()
+    h_cfg = reg.get(key)
+    if h_cfg is None:
+        for entry in reg.values():
+            if str(entry.get("name", "")).lower() == key:
+                h_cfg = entry
+                break
+    if h_cfg is None:
+        return {"path": None, "skipped": f"unknown_harness:{harness_id}", "actions": []}
+
+    mcp_meta = h_cfg.get("mcp") or {}
+    fmt = str(mcp_meta.get("format") or "none")
+    cfg_path = config_path_override if config_path_override is not None else mcp_meta.get("config_path")
+    eco = load_ecosystem_mcps(direct_http=direct_http) if wire_ecosystem else {}
+    return get_adapter(fmt).sync(
+        cfg_path,
+        h_cfg,
+        core,
+        eco,
+        wire_ecosystem=wire_ecosystem,
+        clean_dead=clean_dead,
+        clean_orphans=clean_orphans,
+        dry_run=dry_run,
+        backup_fn=backup_file,
+    )
 
 
 def sync_antigravity(
@@ -151,53 +182,23 @@ def sync_antigravity(
     dry_run: bool,
     direct_http: bool = False,
 ) -> dict[str, Any]:
-    cfg = read_json_safe(ANTIGRAVITY_MCP, {"mcpServers": {}})
-    servers = cfg.setdefault("mcpServers", {})
-    actions: list[str] = []
-
-    if clean_dead:
-        for name in list(servers.keys()):
-            spec = servers[name]
-            if isinstance(spec, dict) and spec.get("command") and is_dead_command(spec["command"]):
-                del servers[name]
-                actions.append(f"removed_dead:{name}")
-
-    # Note: context7 comes from the installed Antigravity context7 plugin; do not duplicate it here
-    for name in ("serena", "gitnexus"):
-        if name not in core:
-            continue
-        c = core[name]
-        if c["kind"] == "stdio":
-            desired = {"command": c["command"], "args": c["args"], "disabled": False}
-        else:
-            desired = {"serverUrl": c["url"]}
-        if servers.get(name) != desired:
-            servers[name] = desired
-            actions.append(f"synced:{name}")
-
-    if wire_ecosystem:
-        eco_mcps = load_ecosystem_mcps(direct_http=direct_http)
-        for name, spec in eco_mcps.items():
-            if spec["kind"] == "stdio":
-                entry: dict[str, Any] = {"command": spec["command"], "args": spec["args"], "disabled": False}
-            else:
-                entry = {"serverUrl": spec["url"]}
-                if spec.get("headers"):
-                    entry["headers"] = spec["headers"]
-            if servers.get(name) != entry:
-                servers[name] = entry
-                actions.append(f"wired_ecosystem:{name}")
-
-    bak = backup_file(ANTIGRAVITY_MCP, dry_run) if actions else None
-    if actions:
-        write_json_no_bom(ANTIGRAVITY_MCP, cfg, dry_run)
-
-    if clean_orphans and ANTIGRAVITY_ORPHAN_INFIGRAPH.is_dir():
-        if not dry_run:
-            shutil.rmtree(ANTIGRAVITY_ORPHAN_INFIGRAPH)
-        actions.append("removed_orphan_cache:infigraph")
-
-    return {"path": str(ANTIGRAVITY_MCP), "backup": bak, "actions": actions}
+    reg = load_harness_registry()
+    h_cfg = dict(reg.get("antigravity") or {"id": "antigravity", "mcp": {"format": "antigravity_json", "skip_core": ["context7"]}})
+    mcp_meta = dict(h_cfg.get("mcp") or {})
+    mcp_meta["orphan_dirs"] = [ANTIGRAVITY_ORPHAN_INFIGRAPH]
+    h_cfg["mcp"] = mcp_meta
+    eco = load_ecosystem_mcps(direct_http=direct_http) if wire_ecosystem else {}
+    return get_adapter("antigravity_json").sync(
+        ANTIGRAVITY_MCP,
+        h_cfg,
+        core,
+        eco,
+        wire_ecosystem=wire_ecosystem,
+        clean_dead=clean_dead,
+        clean_orphans=clean_orphans,
+        dry_run=dry_run,
+        backup_fn=backup_file,
+    )
 
 
 def sync_opencode(
@@ -207,57 +208,18 @@ def sync_opencode(
     wire_ecosystem: bool = False,
     direct_http: bool = False,
 ) -> dict[str, Any]:
-    if not OPENCODE_CFG.parent.is_dir():
-        return {"path": str(OPENCODE_CFG), "skipped": "dir_not_present", "actions": []}
-    cfg = read_json_safe(OPENCODE_CFG, {"$schema": "https://opencode.ai/config.json", "mcp": {}})
-    mcp = cfg.setdefault("mcp", {})
-    actions: list[str] = []
-
-    if clean_dead:
-        for name in list(mcp.keys()):
-            if name == "servers" and isinstance(mcp[name], dict):
-                for sname in list(mcp[name].keys()):
-                    sspec = mcp[name][sname]
-                    if isinstance(sspec, dict) and is_dead_command(sspec.get("command")):
-                        del mcp[name][sname]
-                        actions.append(f"removed_dead:servers.{sname}")
-                continue
-            spec = mcp[name]
-            if isinstance(spec, dict) and is_dead_command(spec.get("command")):
-                del mcp[name]
-                actions.append(f"removed_dead:{name}")
-
-    combined = dict(core)
-    if wire_ecosystem:
-        combined.update(load_ecosystem_mcps(direct_http=direct_http))
-
-    for name, c in combined.items():
-        existing = mcp.get(name)
-        enabled = False if isinstance(existing, dict) and existing.get("enabled") is False else True
-        if c["kind"] == "stdio":
-            desired = {"type": "local", "command": [c["command"], *c["args"]], "enabled": enabled}
-        else:
-            desired = {"type": "remote", "url": c["url"], "enabled": enabled}
-            if c.get("headers"):
-                desired["headers"] = c["headers"]
-        if existing != desired:
-            mcp[name] = desired
-            tag = "wired_ecosystem" if (wire_ecosystem and name not in core) else "synced"
-            actions.append(f"{tag}:{name}")
-
-    bak = backup_file(OPENCODE_CFG, dry_run) if actions else None
-    if actions:
-        write_json_no_bom(OPENCODE_CFG, cfg, dry_run)
-    return {"path": str(OPENCODE_CFG), "backup": bak, "actions": actions}
-
-
-def format_toml_mcp_block(name: str, spec: dict[str, Any]) -> str:
-    if spec["kind"] == "stdio":
-        cmd_lit = json.dumps(spec["command"])
-        args_lit = ", ".join(json.dumps(a) for a in spec["args"])
-        return f"[mcp_servers.{name}]\ncommand = {cmd_lit}\nargs = [{args_lit}]\n"
-    url_lit = json.dumps(spec["url"])
-    return f"[mcp_servers.{name}]\nurl = {url_lit}\n"
+    eco = load_ecosystem_mcps(direct_http=direct_http) if wire_ecosystem else {}
+    return get_adapter("opencode_json").sync(
+        OPENCODE_CFG,
+        {"id": "opencode"},
+        core,
+        eco,
+        wire_ecosystem=wire_ecosystem,
+        clean_dead=clean_dead,
+        clean_orphans=False,
+        dry_run=dry_run,
+        backup_fn=backup_file,
+    )
 
 
 def sync_codex(
@@ -266,37 +228,18 @@ def sync_codex(
     wire_ecosystem: bool = False,
     direct_http: bool = False,
 ) -> dict[str, Any]:
-    if not CODEX_CFG.parent.is_dir():
-        return {"path": str(CODEX_CFG), "skipped": "dir_not_present", "actions": []}
-    existing = CODEX_CFG.read_text(encoding="utf-8-sig") if CODEX_CFG.is_file() else ""
-    updated = existing
-    actions: list[str] = []
-
-    combined = dict(core)
-    if wire_ecosystem:
-        combined.update(load_ecosystem_mcps(direct_http=direct_http))
-
-    for name, spec in combined.items():
-        block = format_toml_mcp_block(name, spec)
-        sec_re = re.compile(rf"(?ms)^\[mcp_servers\.{re.escape(name)}\]\n.*?(?=^\[|\Z)")
-        m = sec_re.search(updated)
-        tag = "wired_ecosystem" if (wire_ecosystem and name not in core) else "synced"
-        if m:
-            if m.group(0).strip() != block.strip():
-                updated = updated[: m.start()] + block + "\n" + updated[m.end() :].lstrip("\n")
-                actions.append(f"{tag}:{name}")
-        else:
-            if updated and not updated.endswith("\n"):
-                updated += "\n"
-            if updated and not updated.endswith("\n\n"):
-                updated += "\n"
-            updated += block
-            actions.append(f"{tag}:{name}")
-
-    bak = backup_file(CODEX_CFG, dry_run) if actions else None
-    if actions and not dry_run:
-        write_text_atomic_no_bom(CODEX_CFG, updated)
-    return {"path": str(CODEX_CFG), "backup": bak, "actions": actions}
+    eco = load_ecosystem_mcps(direct_http=direct_http) if wire_ecosystem else {}
+    return get_adapter("codex_toml").sync(
+        CODEX_CFG,
+        {"id": "codex"},
+        core,
+        eco,
+        wire_ecosystem=wire_ecosystem,
+        clean_dead=False,
+        clean_orphans=False,
+        dry_run=dry_run,
+        backup_fn=backup_file,
+    )
 
 
 def main() -> int:
@@ -304,27 +247,35 @@ def main() -> int:
     parser.add_argument("--wire-ecosystem", action="store_true", help="Wire obsidianAgentManager/ragManager/cloudManager using lazy stdio MCP proxies")
     parser.add_argument("--direct-http", action="store_true", help="Wire ecosystem MCPs as direct HTTP endpoints instead of lazy stdio proxies")
     parser.add_argument("--clean-dead", action="store_true", help="Remove MCP entries whose stdio executable is missing on disk")
-    parser.add_argument("--clean-orphans", action="store_true", help="Remove orphaned Antigravity mcp/infigraph schema directory")
-    parser.add_argument("--targets", default="antigravity,opencode,codex", help="Comma-separated harness targets")
+    parser.add_argument("--clean-orphans", action="store_true", help="Remove orphaned harness MCP schema directories")
+    parser.add_argument("--targets", default="all", help="Comma-separated harness targets or 'all'")
     parser.add_argument("--dry-run", action="store_true", help="Preview actions without modifying files")
     parser.add_argument("--json", action="store_true", help="Emit JSON summary (zero secret values)")
     args = parser.parse_args()
 
-    targets = {t.strip().lower() for t in args.targets.split(",") if t.strip()}
+    reg = load_harness_registry()
+    raw_targets = [t.strip().lower() for t in args.targets.split(",") if t.strip()]
+    if not raw_targets or "all" in raw_targets:
+        target_ids = [
+            h_id for h_id, cfg in reg.items()
+            if (cfg.get("mcp") or {}).get("format", "none") != "none"
+        ]
+    else:
+        target_ids = raw_targets
+
     core = resolve_core_mcps()
     results: dict[str, Any] = {"dry_run": args.dry_run, "core_mcps": sorted(core.keys()), "harnesses": {}}
 
-    if "antigravity" in targets:
-        results["harnesses"]["antigravity"] = sync_antigravity(
-            core, args.wire_ecosystem, args.clean_dead, args.clean_orphans, args.dry_run, args.direct_http
-        )
-    if "opencode" in targets:
-        results["harnesses"]["opencode"] = sync_opencode(
-            core, args.clean_dead, args.dry_run, args.wire_ecosystem, args.direct_http
-        )
-    if "codex" in targets:
-        results["harnesses"]["codex"] = sync_codex(
-            core, args.dry_run, args.wire_ecosystem, args.direct_http
+    for tid in target_ids:
+        results["harnesses"][tid] = sync_harness(
+            tid,
+            core,
+            wire_ecosystem=args.wire_ecosystem,
+            clean_dead=args.clean_dead,
+            clean_orphans=args.clean_orphans,
+            dry_run=args.dry_run,
+            direct_http=args.direct_http,
+            registry=reg,
         )
 
     if args.json:

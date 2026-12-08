@@ -1,11 +1,13 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "framework": {
     "logical_name": "Agents Framework",
     "env_home_var": "AGENT_FRAMEWORK_HOME",
     "preferred_dir": ".agent-framework",
     "agents_md_warn_kb": 14,
-    "agents_md_max_kb": 18
+    "agents_md_max_kb": 18,
+    "harness_overlay_warn_kb": 3,
+    "harness_overlay_max_kb": 5
   },
   "exclude_patterns": [
     "__pycache__",
@@ -26,33 +28,196 @@
   ],
   "harnesses": {
     "Antigravity": {
+      "id": "antigravity",
       "agents_target": ".gemini/AGENTS.md",
+      "agents_sync_mode": "link",
       "skills_root": ".gemini/config/skills",
       "plugins_root": ".gemini/config/plugins",
-      "mcp_config": ".gemini/config/mcp_config.json"
+      "plugin_sync_mode": "native",
+      "quirks_file": "harnesses/antigravity.md",
+      "detect": {
+        "env_vars": ["ANTIGRAVITY_SESSION"],
+        "config_dir": ".gemini",
+        "tool_hints": ["ask_question", "generative_ui"]
+      },
+      "capabilities": {
+        "structured_question": true,
+        "multi_select_question": true,
+        "inline_html_ui": true,
+        "slash_commands": ["/grill-me"],
+        "native_plugins": true,
+        "sidecar_ui": true,
+        "skills_discovery": true,
+        "mcp": true,
+        "background_daemon_flag": "IsDaemon=true"
+      },
+      "mcp": {
+        "format": "antigravity_json",
+        "config_path": ".gemini/config/mcp_config.json",
+        "skip_core": ["context7"],
+        "plugin_provided_core": {
+          "context7": ".gemini/config/plugins/context7"
+        },
+        "orphan_dirs": [".gemini/antigravity/mcp/infigraph"],
+        "tool_schema_cache_dir": ".gemini/antigravity/mcp"
+      },
+      "legacy_skills_json_cleanup": {
+        "path": ".gemini/config/skills.json",
+        "remove_entries": ["~/.agent-templates/skills"]
+      }
     },
     "DeepSeekHarness": {
-      "agents_target": ".dsh/AGENTS.md"
+      "id": "deepseek-harness",
+      "agents_target": ".dsh/AGENTS.md",
+      "agents_sync_mode": "link",
+      "skills_root": null,
+      "plugins_root": null,
+      "plugin_sync_mode": "none",
+      "quirks_file": "harnesses/deepseek-harness.md",
+      "detect": {
+        "env_vars": [],
+        "config_dir": ".dsh",
+        "tool_hints": []
+      },
+      "capabilities": {
+        "structured_question": false,
+        "multi_select_question": false,
+        "inline_html_ui": false,
+        "slash_commands": [],
+        "native_plugins": false,
+        "sidecar_ui": false,
+        "skills_discovery": false,
+        "mcp": false,
+        "background_daemon_flag": null
+      },
+      "mcp": {
+        "format": "none",
+        "config_path": null
+      }
     },
     "OpenCode": {
+      "id": "opencode",
       "agents_target": ".config/opencode/AGENTS.md",
+      "agents_sync_mode": "link",
       "skills_root": ".config/opencode/skills",
-      "mcp_config": ".config/opencode/opencode.json"
+      "plugins_root": null,
+      "plugin_sync_mode": "skills_only",
+      "quirks_file": "harnesses/opencode.md",
+      "detect": {
+        "env_vars": [],
+        "config_dir": ".config/opencode",
+        "tool_hints": []
+      },
+      "capabilities": {
+        "structured_question": false,
+        "multi_select_question": false,
+        "inline_html_ui": false,
+        "slash_commands": [],
+        "native_plugins": false,
+        "sidecar_ui": false,
+        "skills_discovery": true,
+        "mcp": true,
+        "background_daemon_flag": null
+      },
+      "mcp": {
+        "format": "opencode_json",
+        "config_path": ".config/opencode/opencode.json"
+      }
     },
     "CommandCode": {
-      "agents_target": ".commandcode/AGENTS.md"
+      "id": "commandcode",
+      "agents_target": ".commandcode/AGENTS.md",
+      "agents_sync_mode": "link",
+      "skills_root": null,
+      "plugins_root": null,
+      "plugin_sync_mode": "none",
+      "quirks_file": "harnesses/commandcode.md",
+      "detect": {
+        "env_vars": [],
+        "config_dir": ".commandcode",
+        "tool_hints": []
+      },
+      "capabilities": {
+        "structured_question": false,
+        "multi_select_question": false,
+        "inline_html_ui": false,
+        "slash_commands": [],
+        "native_plugins": false,
+        "sidecar_ui": false,
+        "skills_discovery": false,
+        "mcp": false,
+        "background_daemon_flag": null
+      },
+      "mcp": {
+        "format": "none",
+        "config_path": null
+      }
     },
     "Codex": {
+      "id": "codex",
       "agents_target": ".codex/AGENTS.md",
+      "agents_sync_mode": "link",
       "skills_root": ".codex/skills",
-      "mcp_config": ".codex/config.toml"
+      "plugins_root": null,
+      "plugin_sync_mode": "skills_only",
+      "quirks_file": "harnesses/codex.md",
+      "detect": {
+        "env_vars": [],
+        "config_dir": ".codex",
+        "tool_hints": []
+      },
+      "capabilities": {
+        "structured_question": false,
+        "multi_select_question": false,
+        "inline_html_ui": false,
+        "slash_commands": [],
+        "native_plugins": false,
+        "sidecar_ui": false,
+        "skills_discovery": true,
+        "mcp": true,
+        "background_daemon_flag": null
+      },
+      "mcp": {
+        "format": "codex_toml",
+        "config_path": ".codex/config.toml"
+      }
     },
     "Freebuff": {
-      "agents_target": ".AGENTS.md"
+      "id": "freebuff",
+      "agents_target": ".AGENTS.md",
+      "agents_sync_mode": "link",
+      "skills_root": null,
+      "plugins_root": null,
+      "plugin_sync_mode": "none",
+      "quirks_file": "harnesses/freebuff.md",
+      "detect": {
+        "env_vars": [],
+        "config_dir": ".",
+        "tool_hints": []
+      },
+      "capabilities": {
+        "structured_question": false,
+        "multi_select_question": false,
+        "inline_html_ui": false,
+        "slash_commands": [],
+        "native_plugins": false,
+        "sidecar_ui": false,
+        "skills_discovery": false,
+        "mcp": false,
+        "background_daemon_flag": null
+      },
+      "mcp": {
+        "format": "none",
+        "config_path": null
+      }
     }
   },
   "extra_skill_roots": {
-    "AgentsStd": ".agents/skills"
+    "AgentsStd": {
+      "path": ".agents/skills",
+      "include_plugin_skills": false,
+      "reason": "Shared standard root scanned by harnesses that also load plugins_root natively."
+    }
   },
   "packs": {
     "core": [

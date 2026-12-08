@@ -26,9 +26,10 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from ecosystem_common import (  # noqa: E402
     ensure_obsidian_running,
+    load_harness_registry,
     read_json_safe as _read_json_safe,
-    resolve_harness_mcp_paths,
 )
+from mcp_adapters import get_adapter  # noqa: E402
 
 DEFAULT_REGISTRY = pathlib.Path.home() / ".local" / "share" / "ecosystem-registry.json"
 
@@ -114,66 +115,31 @@ def check_gitnexus_repos() -> dict[str, Any]:
         return {"installed": True, "indexed_count": 0, "repos": [], "status": "warn", "detail": str(exc)[:80]}
 
 
-def audit_mcps() -> dict[str, Any]:
-    home = pathlib.Path.home()
-    mcp_paths = resolve_harness_mcp_paths(home)
+def audit_mcps(
+    home: pathlib.Path | None = None,
+    manifest: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    base = home or pathlib.Path.home()
+    registry = load_harness_registry(home=base, manifest=manifest)
     servers_checked: list[dict[str, Any]] = []
     harness_core: dict[str, set[str]] = {}
     core_expected = {"serena", "gitnexus", "context7"}
 
-    def read_json(path: pathlib.Path) -> dict[str, Any]:
-        return _read_json_safe(path, {})
-
-    # 1. Antigravity
-    ag_path = mcp_paths.get("antigravity", home / ".gemini" / "config" / "mcp_config.json")
-    if ag_path.is_file():
-        ag = read_json(ag_path)
-        ag_names: set[str] = set()
-        if (home / ".gemini" / "config" / "plugins" / "context7").is_dir():
-            ag_names.add("context7")
-        for name, spec in (ag.get("mcpServers") or {}).items():
-            if not isinstance(spec, dict) or spec.get("disabled"):
-                continue
-            ag_names.add(name)
-            url = spec.get("serverUrl") or spec.get("url")
-            if url:
-                st, det = probe_mcp_http(url, spec.get("headers") if isinstance(spec.get("headers"), dict) else None)
-                servers_checked.append({"harness": "antigravity", "name": name, "kind": "http", "target": url, "status": st, "detail": det})
-            elif spec.get("command"):
-                ok = check_command_exists(spec.get("command"))
-                servers_checked.append({"harness": "antigravity", "name": name, "kind": "stdio", "target": spec["command"], "status": "ok" if ok else "fail", "detail": "binary found" if ok else "missing binary"})
-        harness_core["antigravity"] = ag_names & core_expected
-
-    # 2. OpenCode
-    oc_path = mcp_paths.get("opencode", home / ".config" / "opencode" / "opencode.json")
-    if oc_path.is_file():
-        oc = read_json(oc_path)
-        oc_names: set[str] = set()
-        mcp_tbl = oc.get("mcp") or {}
-        for name, spec in mcp_tbl.items():
-            if name == "servers" and isinstance(spec, dict):
-                for sname, sspec in spec.items():
-                    if isinstance(sspec, dict) and sspec.get("command"):
-                        ok = check_command_exists(sspec.get("command"))
-                        servers_checked.append({"harness": "opencode", "name": f"servers.{sname}", "kind": "local", "target": str(sspec["command"][0]), "status": "ok" if ok else "fail", "detail": "binary found" if ok else "missing binary"})
-                continue
-            if not isinstance(spec, dict) or spec.get("enabled") is False:
-                continue
-            oc_names.add(name)
-            if spec.get("command"):
-                ok = check_command_exists(spec.get("command"))
-                cmd_disp = spec["command"][0] if isinstance(spec["command"], list) else spec["command"]
-                servers_checked.append({"harness": "opencode", "name": name, "kind": "local", "target": str(cmd_disp), "status": "ok" if ok else "fail", "detail": "binary found" if ok else "missing binary"})
-            elif spec.get("url"):
-                servers_checked.append({"harness": "opencode", "name": name, "kind": "remote", "target": spec["url"], "status": "ok", "detail": "configured"})
-        harness_core["opencode"] = oc_names & core_expected
-
-    # 3. Codex
-    cx_path = mcp_paths.get("codex", home / ".codex" / "config.toml")
-    if cx_path.is_file():
-        cx_txt = cx_path.read_text(encoding="utf-8-sig", errors="replace")
-        cx_names = set(re.findall(r"^\[mcp_servers\.([A-Za-z0-9_-]+)\]", cx_txt, re.M))
-        harness_core["codex"] = cx_names & core_expected
+    for h_id, h_cfg in registry.items():
+        mcp_meta = h_cfg.get("mcp") or {}
+        fmt = str(mcp_meta.get("format") or "none")
+        cfg_path = mcp_meta.get("config_path")
+        if fmt == "none" or not isinstance(cfg_path, pathlib.Path) or not cfg_path.is_file():
+            continue
+        checked, present = get_adapter(fmt).audit(
+            cfg_path,
+            h_cfg,
+            core_expected,
+            probe_http_fn=probe_mcp_http,
+            check_cmd_fn=check_command_exists,
+        )
+        servers_checked.extend(checked)
+        harness_core[h_id] = present
 
     drift = {h: sorted(core_expected - present) for h, present in harness_core.items() if core_expected - present}
     gitnexus_info = check_gitnexus_repos()

@@ -1,6 +1,6 @@
-# Mode B: Text-Only Harness Fallback (DeepSeek Harness, CommandCode, Freebuff)
+# Text-Mode Interactive Gate (Single-Pass Merged NATO Agenda)
 
-Load this reference when native `ask_question` or `generative_ui` tools are **unavailable**, and automatically use the **Single-Pass Merged NATO Agenda**:
+Load this reference when the active harness has `structured_question: false` (or its structured picker tool is unavailable), and automatically use the **Single-Pass Merged NATO Agenda**:
 
 - Put each topic's concise **Findings & Plan** (including the Markdown Pros/Cons/Hybrid comparison table when relevant) directly inside its own NATO block — never split a separate report above a second questions block.
 - **Voice-Safe NATO Labels:** `ALPHA`, `BRAVO`, `CHARLIE`, `DELTA`, `ECHO`, `FOXTROT` (always `BRAVO`, never `Beta`), with continuous numbering inside each topic (`Bravo 1`, `Bravo 2`, `Bravo 3`, `Bravo 4`).

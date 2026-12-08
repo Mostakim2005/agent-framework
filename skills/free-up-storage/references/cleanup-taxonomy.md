@@ -19,7 +19,7 @@ Reference classification learned from live Windows audits. Always verify target 
 | **`C:\` Root Installer Leftovers** | `VC_RED.cab`, `VC_RED.MSI`, `vcredist.bmp`, `install.exe`, `install.ini`, `globdata.ini`, `eula.*.txt`, `install.res.*.dll`, `C:\AMD`, `C:\Temp`, `C:\Install.log`, `C:\csb.log` | Left behind by VC++ 2008 Redistributable / driver installers. Deleting them does not uninstall runtimes or drivers. Most root files and `C:\AMD` require Admin PowerShell. |
 | **Windows Update & Delivery Optimization** | `C:\Windows\SoftwareDistribution\Download`, Delivery Optimization Cache (`Delete-DeliveryOptimizationCache -Force`), `C:\Windows\Temp`, `C:\$SysReset`, `C:\OneDriveTemp`, `C:\Windows.old` | Check `DoSvc` status & `Get-DeliveryOptimizationPerfSnapThisMonth`. Stop `wuauserv` before clearing `SoftwareDistribution\Download` (Admin), or clear via **Settings -> System -> Storage -> Temporary files**. |
 
-## Tier 2: Conditional Targets (Confirm via `interactive-gate` + `ask_question`)
+## Tier 2: Conditional Targets (Confirm via `interactive-gate`)
 
 - **NuGet & Local Build SDKs (`.nuget\packages`, `.gradle`, `.NET SDK`, `CodeBlocks`, `VS Build Tools`):** Safe to remove if builds run on GitHub Actions; verify `dotnet --list-runtimes` keeps `.NET Runtime` / `.NET Desktop Runtime` separate for running apps.
 - **User `AppData\Local\Package Cache`:** Holds user-scope MSI/EXE setup caches (e.g., PowerToys MSI); removing it may require re-downloading the installer on repair, while `C:\ProgramData\Package Cache` remains on the Hard Blocklist.

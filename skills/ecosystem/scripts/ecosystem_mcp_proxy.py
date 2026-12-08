@@ -365,30 +365,59 @@ class _SessionExpiredError(RuntimeError):
     pass
 
 
-def _fallback_antigravity_tools(server_name: str) -> list[dict[str, Any]]:
-    schema_dir = HOME / ".gemini" / "antigravity" / "mcp" / server_name
-    if not schema_dir.is_dir():
-        return []
+def _iter_harness_tool_schema_dirs(server_name: str) -> list[pathlib.Path]:
+    dirs: list[pathlib.Path] = []
+    try:
+        script_dir = str(pathlib.Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        from ecosystem_common import load_harness_registry  # type: ignore
+
+        for cfg in load_harness_registry().values():
+            cdir = (cfg.get("mcp") or {}).get("tool_schema_cache_dir")
+            if isinstance(cdir, pathlib.Path):
+                dirs.append(cdir / server_name)
+    except Exception:
+        pass
+    fallback = HOME / ".gemini" / "antigravity" / "mcp" / server_name
+    if fallback not in dirs:
+        dirs.append(fallback)
+    return dirs
+
+
+def _fallback_harness_tool_schemas(server_name: str) -> list[dict[str, Any]]:
     tools: list[dict[str, Any]] = []
-    for path in sorted(schema_dir.glob("*.json")):
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
+    seen_names: set[str] = set()
+    for schema_dir in _iter_harness_tool_schema_dirs(server_name):
+        if not schema_dir.is_dir():
             continue
-        if not isinstance(raw, dict) or not raw.get("name"):
-            continue
-        entry: dict[str, Any] = {
-            "name": raw["name"],
-            "description": raw.get("description", ""),
-        }
-        if "inputSchema" in raw:
-            entry["inputSchema"] = raw["inputSchema"]
-        elif "parameters" in raw:
-            entry["inputSchema"] = raw["parameters"]
-        else:
-            entry["inputSchema"] = {"type": "object", "properties": {}}
-        tools.append(entry)
+        for path in sorted(schema_dir.glob("*.json")):
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if not isinstance(raw, dict) or not raw.get("name"):
+                continue
+            tname = str(raw["name"])
+            if tname in seen_names:
+                continue
+            seen_names.add(tname)
+            entry: dict[str, Any] = {
+                "name": tname,
+                "description": raw.get("description", ""),
+            }
+            if "inputSchema" in raw:
+                entry["inputSchema"] = raw["inputSchema"]
+            elif "parameters" in raw:
+                entry["inputSchema"] = raw["parameters"]
+            else:
+                entry["inputSchema"] = {"type": "object", "properties": {}}
+            tools.append(entry)
     return tools
+
+
+def _fallback_antigravity_tools(server_name: str) -> list[dict[str, Any]]:
+    return _fallback_harness_tool_schemas(server_name)
 
 
 def load_cached_manifest(server_name: str, cache_dir: pathlib.Path) -> dict[str, Any]:
@@ -396,7 +425,7 @@ def load_cached_manifest(server_name: str, cache_dir: pathlib.Path) -> dict[str,
     data = read_json_safe(cache_path)
     if data:
         return data
-    tools = _fallback_antigravity_tools(server_name)
+    tools = _fallback_harness_tool_schemas(server_name)
     return {
         "initialize": {
             **DEFAULT_INIT_META,

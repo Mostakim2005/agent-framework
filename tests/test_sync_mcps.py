@@ -59,6 +59,38 @@ class SyncMcpsTests(unittest.TestCase):
                 self.assertIn("rag-manager", json.loads(oc_cfg.read_text(encoding="utf-8"))["mcp"])
                 self.assertIn("[mcp_servers.rag-manager]", cx_cfg.read_text(encoding="utf-8"))
 
+    def test_sync_harness_dispatcher_standard_json_and_none(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            std_cfg = base / ".custom" / "mcp.json"
+            std_cfg.parent.mkdir(parents=True, exist_ok=True)
+            fake_reg = {
+                "customhost": {
+                    "id": "customhost",
+                    "name": "CustomHost",
+                    "mcp": {"format": "standard_mcp_json", "config_path": std_cfg},
+                },
+                "nohost": {
+                    "id": "nohost",
+                    "name": "NoHost",
+                    "mcp": {"format": "none", "config_path": None},
+                },
+            }
+            core = {
+                "serena": {"kind": "stdio", "command": "serena", "args": ["start-mcp-server"]},
+                "context7": {"kind": "http", "url": "https://mcp.context7.com/mcp"},
+            }
+            res_std = sync_mcps.sync_harness("customhost", core, registry=fake_reg)
+            res_none = sync_mcps.sync_harness("nohost", core, registry=fake_reg)
+
+            self.assertEqual(res_none.get("skipped"), "mcp_unsupported")
+            self.assertEqual(res_none.get("actions"), [])
+            self.assertIn("synced:serena", res_std["actions"])
+            self.assertIn("synced:context7", res_std["actions"])
+            written = json.loads(std_cfg.read_text(encoding="utf-8"))
+            self.assertEqual(written["mcpServers"]["serena"]["command"], "serena")
+            self.assertEqual(written["mcpServers"]["context7"]["url"], "https://mcp.context7.com/mcp")
+
 
 if __name__ == "__main__":
     unittest.main()

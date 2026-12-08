@@ -71,6 +71,10 @@ def main() -> int:
         elif agents_bytes > warn_kb * 1024:
             warnings.append(f"AGENTS.md exceeds soft context budget ({agents_bytes} B > {warn_kb} KB)")
 
+        leaks = sorted(set(re.findall(r"ask_question|generative_ui|/grill-me|IsDaemon=true", agents_text)))
+        if leaks:
+            errors.append(f"AGENTS.md contains harness-specific tool literal(s): {', '.join(leaks)}")
+
     for path in git_tracked_files():
         if not path.is_file():
             continue
@@ -212,6 +216,74 @@ def main() -> int:
                 errors.append(f"Plugin '{parts[1]}' gateway ({gw_entry[1]}) missing route for: {expected_name}")
         elif agents_text and (rel not in agents_text and expected_name not in agents_text):
             errors.append(f"Discovered skill not referenced in AGENTS.md: {rel}")
+
+    # Manifest v2 harness schema + harnesses/*.md overlay budget checks
+    fw = manifest.get("framework", {})
+    overlay_warn_kb = fw.get("harness_overlay_warn_kb", 3)
+    overlay_max_kb = fw.get("harness_overlay_max_kb", 5)
+    max_kb = fw.get("agents_md_max_kb", 18)
+    required_caps = {
+        "structured_question",
+        "multi_select_question",
+        "inline_html_ui",
+        "slash_commands",
+        "native_plugins",
+        "sidecar_ui",
+        "skills_discovery",
+        "mcp",
+        "background_daemon_flag",
+    }
+    valid_mcp_formats = {"antigravity_json", "opencode_json", "codex_toml", "standard_mcp_json", "none"}
+    seen_ids: set[str] = set()
+    for h_name, h_cfg in (manifest.get("harnesses") or {}).items():
+        if not isinstance(h_cfg, dict):
+            errors.append(f"sync-manifest.json harness '{h_name}' must be an object")
+            continue
+        h_id = h_cfg.get("id")
+        if not isinstance(h_id, str) or not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", h_id):
+            errors.append(f"sync-manifest.json harness '{h_name}' has invalid kebab-case id: {h_id!r}")
+        elif h_id in seen_ids:
+            errors.append(f"sync-manifest.json duplicate harness id: {h_id!r}")
+        else:
+            seen_ids.add(h_id)
+        if not h_cfg.get("agents_target"):
+            errors.append(f"sync-manifest.json harness '{h_name}' missing agents_target")
+        if h_cfg.get("agents_sync_mode") not in {"link", "compile"}:
+            errors.append(f"sync-manifest.json harness '{h_name}' invalid agents_sync_mode: {h_cfg.get('agents_sync_mode')!r}")
+        if h_cfg.get("plugin_sync_mode") not in {"native", "skills_only", "none"}:
+            errors.append(f"sync-manifest.json harness '{h_name}' invalid plugin_sync_mode: {h_cfg.get('plugin_sync_mode')!r}")
+        qfile = h_cfg.get("quirks_file")
+        if not isinstance(qfile, str) or not (ROOT / qfile).is_file():
+            errors.append(f"sync-manifest.json harness '{h_name}' missing quirks_file: {qfile!r}")
+        caps = h_cfg.get("capabilities")
+        if not isinstance(caps, dict) or not required_caps.issubset(caps.keys()):
+            missing = sorted(required_caps - set(caps.keys())) if isinstance(caps, dict) else sorted(required_caps)
+            errors.append(f"sync-manifest.json harness '{h_name}' missing capability key(s): {', '.join(missing)}")
+        mcp_cfg = h_cfg.get("mcp")
+        if not isinstance(mcp_cfg, dict) or mcp_cfg.get("format") not in valid_mcp_formats:
+            errors.append(f"sync-manifest.json harness '{h_name}' invalid mcp.format: {mcp_cfg!r}")
+
+    max_overlay_bytes = 0
+    for overlay in sorted((ROOT / "harnesses").glob("*.md")):
+        raw_ov = overlay.read_bytes()
+        if raw_ov.startswith(b"\xef\xbb\xbf"):
+            errors.append(f"harnesses/{overlay.name} contains forbidden UTF-8 BOM")
+        if overlay.name == "_template.md":
+            continue
+        ov_bytes = len(raw_ov)
+        if ov_bytes > max_overlay_bytes:
+            max_overlay_bytes = ov_bytes
+        if ov_bytes > overlay_max_kb * 1024:
+            errors.append(f"harnesses/{overlay.name} exceeds max overlay budget ({ov_bytes} B > {overlay_max_kb} KB)")
+        elif ov_bytes > overlay_warn_kb * 1024:
+            warnings.append(f"harnesses/{overlay.name} exceeds soft overlay budget ({ov_bytes} B > {overlay_warn_kb} KB)")
+
+    if agents_path.is_file() and max_overlay_bytes > 0:
+        combined_bytes = agents_path.stat().st_size + max_overlay_bytes
+        if combined_bytes > max_kb * 1024:
+            errors.append(
+                f"AGENTS.md + largest harness overlay ({combined_bytes} B) exceeds agents_md_max_kb ({max_kb} KB)"
+            )
 
     for w in warnings:
         print(f"[WARN] {w}")
