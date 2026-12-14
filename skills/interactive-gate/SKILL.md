@@ -17,10 +17,10 @@ Route every decision gate by checking the active harness's capabilities (see `ha
 
 | Capability / Condition | Routing Behavior |
 | :--- | :--- |
-| **`structured_question: true`** | Emit the host's structured question tool in the **same turn** as any `D1`/`D2` table (set multi-select when `multi_select_question: true` so the user can pick + type custom notes). **Hard Gate:** Never end a decision turn text-only. |
+| **`structured_question: true`** | Always invoke the host's structured question tool (see `harnesses/<id>.md`) with multi-select enabled (`multi_select_question: true`) as your primary action in the **same turn** as any `D1`/`D2` table so the user can pick options and add custom notes interactively. Call the picker tool directly in the turn rather than stopping with text-only options. |
 | **`inline_html_ui: true`** (visuals/matrices) | Load `references/generative-ui.md` and render a compact interactive widget **above** the decision gate using identical `D1`/`D2` IDs and Option Labels. |
 | **`inline_html_ui: false`** (visuals requested) | Save a self-contained HTML preview to `%USERPROFILE%\Downloads\<Repo Title Case> - <Topic> Preview.html` (or Mermaid / Before->After table). |
-| **`slash_commands` includes grilling** | Use the host's native grilling command (see `harnesses/<id>.md`) or run the identical `Locked: D1=... | Newly Unlocked: D3...` loop directly. |
+| **`slash_commands` includes grilling** | Note that slash commands are user-only shortcuts the agent cannot invoke directly; run the `Locked: D1=... \| Newly Unlocked: D3...` grilling loop directly via `structured_question` (or NATO fallback) and optionally suggest the host's grilling command (see `harnesses/<id>.md`) to the user. |
 | **`structured_question: false`** (text-only) | Load `references/nato-fallback.md` and emit the **Single-Pass Merged NATO Agenda** (`ALPHA`, `BRAVO`, ...) with `[Pick One]` / `[Multiple]` / `[Yes / No]` / `[Confirm]` tags. |
 
 ## 1. Pre-Build Thinking Frameworks & Constructive Pushback (Run Every Round)

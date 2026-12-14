@@ -7,8 +7,8 @@ Capabilities: `structured_question=true`, `multi_select_question=true`, `inline_
 - Native tool hints: `ask_question`, `generative_ui`, `run_command(..., IsDaemon=...)`, `<skills>` prompt block
 
 ## Interactive Gate & Visual Previews
-- **Decision Gate:** Always invoke `ask_question` with `is_multi_select: true` in the same turn as any `D1`/`D2` table or decision. Never end a decision turn text-only.
-- **Grilling:** `/grill-me` is available natively for multi-round architectural alignment.
+- **Decision Gate (Always Use `ask_question`):** Whenever you ask the user a question, check preferences, or present choices/trade-offs (`D1`/`D2`), always invoke `ask_question` with `is_multi_select: true` as your active tool call in that turn (call `ask_question` before finishing your reply so the interactive picker always opens).
+- **Grilling Loop (`ask_question` Multi-Round):** Whenever the user asks to be grilled or asks what they are missing, run the multi-round `Locked: D1=... | Newly Unlocked: D3...` interview directly through `ask_question(..., is_multi_select: true)` across rounds (you may also mention `/grill-me` as a user-only shortcut).
 - **Visual Previews & Diagrams:** Use `generative_ui` (load `skills/interactive-gate/references/generative-ui.md` — `<agent-embed>` for `<= 450px` inline widgets with allowlisted Tailwind URL `https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js` and inlined `%LOCALAPPDATA%\SharedLibraries` assets); use `archify` for system architecture HTML exports to `%USERPROFILE%\Downloads\`.
 
 ## Host Quirks, MCP & Plugins

@@ -204,8 +204,17 @@ if (Test-Path -LiteralPath $geminiRoot) {
         [pscustomobject]@{ Folder=$_.Name; SizeMB=(Get-DirMB $_.FullName); LinkType=(Get-PathLinkType $_.FullName); LastWrite=$_.LastWriteTime }
     } | Sort-Object SizeMB -Descending | Format-Table -AutoSize | Out-String).TrimEnd() | Write-Output
 
-    $pyCmd = Get-Command python -ErrorAction SilentlyContinue
-    if ($pyCmd -and (Test-Path "$geminiRoot\antigravity\conversation_summaries.db")) {
+    $pyExe = $null
+    $pyArgs = @('-')
+    $corePy = Get-ChildItem "$env:LOCALAPPDATA\Python\pythoncore-*\python.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+    if ($corePy) {
+        $pyExe = $corePy.FullName
+    } else {
+        $nonStorePy = Get-Command python -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*\WindowsApps\python.exe' } | Select-Object -First 1
+        if ($nonStorePy) { $pyExe = $nonStorePy.Source }
+        elseif (Get-Command uv -ErrorAction SilentlyContinue) { $pyExe = 'uv'; $pyArgs = @('run','--no-project','python','-') }
+    }
+    if ($pyExe -and (Test-Path "$geminiRoot\antigravity\conversation_summaries.db")) {
         $pyCode = @"
 import os, sqlite3, glob
 base = os.path.expanduser(r'~\.gemini\antigravity')
@@ -238,7 +247,7 @@ prune = ids - keep
 pb = sum(sz(os.path.join(brain, c)) + sum(sz(os.path.join(conv, c + e)) for e in ('.db','.pb','.db-wal','.db-shm')) for c in prune)
 print(f'PruneEstimate(keep_outside=$KeepOutsideChats): total={len(ids)}, keep_min={len(ids & keep)}, prunable={len(prune)} ({pb/1048576:.1f} MB)')
 "@
-        $pyCode | python - 2>$null
+        $pyCode | & $pyExe @pyArgs 2>$null
     }
 }
 
@@ -293,6 +302,25 @@ Write-Output ("Delivery Optimization Service (DoSvc): {0} ({1})" -f $doSvc.Statu
 $doSnap = Get-DeliveryOptimizationPerfSnapThisMonth -ErrorAction SilentlyContinue
 if ($doSnap) {
     Write-Output ("Delivery Optimization This Month: DownHttp={0:N2} MB | DownCacheHost={1:N2} MB | Upload={2:N2} MB" -f ($doSnap.DownloadHttpBytes/1MB), ($doSnap.DownloadCacheHostBytes/1MB), (($doSnap.UploadLanBytes + $doSnap.UploadInternetBytes)/1MB))
+}
+
+Write-Output "`n=== 9B. EXTRA WINDOWS & APP TARGETS ==="
+$extraTargets = @(
+    @{ Path = 'C:\$WinREAgent'; Note = 'Admin; clear only when RebootPending=False' },
+    @{ Path = 'C:\Windows\Logs\CBS'; Note = 'Admin; CBS logs' },
+    @{ Path = "$env:LOCALAPPDATA\Microsoft\PowerToys\Updates"; Note = 'Safe leftover setup binary' },
+    @{ Path = "$env:LOCALAPPDATA\Google\GoogleUpdater\crx_cache"; Note = 'Inspect cached installer packages' },
+    @{ Path = "$env:LOCALAPPDATA\Microsoft\Edge\User Data\Default\File System"; Note = 'EDGE UI ONLY (edge://settings/content/all)' },
+    @{ Path = "$env:APPDATA\JetBrains"; Note = 'Inspect if JetBrains IDEs uninstalled' },
+    @{ Path = "$env:APPDATA\open-whispr\audio"; Note = 'Inspect old voice recordings' }
+)
+foreach ($et in $extraTargets) {
+    if (Test-Path -LiteralPath $et.Path) {
+        $mb = Get-DirMB $et.Path
+        if ($mb -ge 20) {
+            Write-Output ("{0} | SizeMB={1} | {2}" -f $et.Path, $mb, $et.Note)
+        }
+    }
 }
 
 if (-not $isAdmin) {

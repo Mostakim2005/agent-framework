@@ -237,7 +237,9 @@
       "ops-kit",
       "markdown-organizer",
       "issue-spec-doc",
-      "stem-lab-builder"
+      "stem-lab-builder",
+      "code-review-rigor",
+      "using-git-worktrees"
     ],
     "audit": [
       "code-audit",
@@ -247,7 +249,8 @@
       "android-wireless",
       "free-up-storage",
       "power-profiles",
-      "targeted-av-scan"
+      "targeted-av-scan",
+      "windows-perf-net-triage"
     ],
     "research": [
       "last30days"

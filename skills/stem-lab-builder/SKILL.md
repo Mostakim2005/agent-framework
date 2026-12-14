@@ -19,6 +19,7 @@ Build, extend, and launch modular STEM/EE simulations (`src/ee_stem_lab/` + `web
 
 ## 2. Standard 4-Part Topic Lab Contract
 Reference implementation: `src/ee_stem_lab/transistor.py` + `web/transistor.html`.
+- **Universal Multi-View & Reusability Standard:** Read [references/reusable-lab-standards.md](references/reusable-lab-standards.md) — every topic lab must support **rotatable 3D** (`three.module.min.js` over HTTP with 2D fallback on `file://`), **X-ray / cutaway / cross-section views**, an **interactive guided theory ("How It Works")** mode, **strictly reusable `web/lib/` + JSON modules**, and **lateral QOL** (`0.25×`–`2.00×` speed, JSON/URL presets, MP4 export via `mp4-muxer`).
 
 1. **Pure Solver, Schematic & Headless Render (`src/ee_stem_lab/<topic>.py`):**
    - Frozen `@dataclass(frozen=True)` results with `.to_dict()`, full `pyright` type hints, and `ValueError` guards.
