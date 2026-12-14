@@ -48,6 +48,7 @@ Present findings in four explicit tiers before editing code:
 2. Port in order of lowest risk to highest risk, preserving all local invariants (architecture boundaries, tests, i18n parity, security/validation, platform conventions).
 3. Strip upstream-specific branding, store metadata, and unrelated release notes.
 4. Run the repository's full test, lint, i18n, and smoke suites after porting.
+5. After porting new or modified files, refresh the repository's GitNexus/Serena code map (`node .gitnexus/run.cjs analyze --index-only` or `gitnexus analyze`) and doc-graph (`docs_update.py --phase post` if present).
 
 ## 6. Update the Upstream Sync Ledger (`docs/UPSTREAM_SYNC.md`)
 After every triage or selective port, create or update `docs/UPSTREAM_SYNC.md` in plain Markdown (no line numbers):

@@ -55,7 +55,7 @@
   - *Milestones / Releases:* Run `repo-sync` + `ops-kit` (`docs/RUNBOOK.md`, `scripts/doctor.py` + `doctor.bat`, repo-local `.agents/skills/`).
 
 ## Step 7 — Verify & Deliver
-1. **Self-Check Before Claiming Done:** Confirm no step above was skipped; run GitNexus `detect_changes` (on indexed repos) and project tests/linters (`verification-before-completion`).
+1. **Self-Check Before Claiming Done:** Confirm no step above was skipped; run GitNexus `detect_changes` (on indexed repos) and project tests/linters (`verification-before-completion`). After committing new/modified code files on indexed repos, refresh the GitNexus code map (`node .gitnexus/run.cjs analyze --index-only` or `gitnexus analyze`) and ensure Serena project symbols and `doc-graph.json` (`docs_update.py --phase post`) are current.
 2. **Hygiene Guard:** Check `git status` so secrets/disposables (`.env`, `.ci-logs/`, `.ci-report/`, `HANDOVER.md`, `TEMP_*.md`, `Downloads\` reports) are never committed; never force-push `main`.
 3. **Commit & CI:**
    - *GitHub-Backed:* Run light local checks, commit and push to `origin`, watch CI (`gh run list` / `gh run watch`), and auto-fix failures (max 3 cycles; if still failing, follow `skills/ci-reports/SKILL.md` and stop).
