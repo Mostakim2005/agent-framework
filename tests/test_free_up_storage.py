@@ -58,7 +58,7 @@ class FreeUpStorageAndInteractiveGateTests(unittest.TestCase):
             "interactive-gate",
             "markdown-organizer",
             "power-profiles",
-            "pref-consolidator",
+            "context-harvester",
             "repo-bootstrap",
             "repo-sync",
             "uiux-audit",

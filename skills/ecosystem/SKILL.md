@@ -48,6 +48,7 @@ python "%USERPROFILE%\.agent-framework\skills\ecosystem\scripts\ecosystem_tool.p
 # Register a SharedLibraries asset in %LOCALAPPDATA%\SharedLibraries\libraries.json
 python "%USERPROFILE%\.agent-framework\skills\ecosystem\scripts\ecosystem_tool.py" register --target libraries --key my-lib --field name="My Lib" --field version=1.0.0 --field category="Utilities" --field sharedPath="%LOCALAPPDATA%\SharedLibraries\my-lib\my-lib.min.js"
 ```
+- **Cross-Project Promotion & Template Judgment:** Whenever adding or updating a library, PBR/glTF asset pack, shader, or starter scaffold in any project, automatically judge whether it has cross-project ROI (reusable across games, educational animations, or STEM/physics/chemistry/math/EE simulations). If yes, mirror/register it in `%LOCALAPPDATA%\SharedLibraries\libraries.json` (and `ecosystem-registry.json` for CLIs/apps) and judge whether a minimal reusable starter template should also be added so future projects benefit immediately.
 
 ## 5. Cross-Harness MCP Sync, Service Startup & Fallback
 - **Sync Core Dev & Ecosystem MCPs:** Run `python "%USERPROFILE%\.agent-framework\skills\ecosystem\scripts\sync_mcps.py" --wire-ecosystem --clean-dead` (reads Bearer tokens from `ecosystem-secrets.json` and wires `obsidian-agent-manager`, `rag-manager`, and `cloud-manager` via `ecosystem_mcp_proxy.py` so `initialize`/`tools/list` answer from cache and only wake on live `tools/call`; pass `--direct-http` if direct URLs are needed).

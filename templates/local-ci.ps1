@@ -113,7 +113,10 @@ function Test-RepoStructureAndDocParity {
     $lines += ($out -join "`n").Trim()
 
     # Non-blocking doc-impact advisory when local Agents Framework is available
+    $docsUpdate = Join-Path $fwHome 'skills\repo-sync\scripts\docs_update.py'
+if (-not (Test-Path -LiteralPath $docsUpdate)) {
     $docsUpdate = Join-Path $fwHome 'skills\docs-update\scripts\docs_update.py'
+}
     if ($code -eq 0 -and (Test-Path -LiteralPath $docsUpdate -PathType Leaf)) {
         try {
             $ErrorActionPreference = 'Continue'
@@ -257,7 +260,7 @@ if ($inGit -eq 'true') {
     if ($headTags.Count -gt 0 -and $nonDocCount -gt 0) {
         Write-Host "[WARN] Release tag(s) ($($headTags -join ', ')) have $nonDocCount commit(s) since last docs/ update. Consider running repo-sync + ops-kit." -ForegroundColor Yellow
     } elseif ($nonDocCount -ge 5) {
-        Write-Host "[WARN] $nonDocCount non-doc commit(s) piled up since last docs/ update. Consider running docs-update / repo-sync." -ForegroundColor Yellow
+        Write-Host "[WARN] $nonDocCount non-doc commit(s) piled up since last docs/ update. Consider running repo-sync." -ForegroundColor Yellow
     }
 }
 

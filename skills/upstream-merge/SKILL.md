@@ -10,50 +10,44 @@ description: >-
 
 # Upstream Merge & Selective ROI Triage (`upstream-merge`)
 
-Repo-agnostic protocol for evaluating, selectively porting, and tracking commits from an `upstream` remote in any forked repository (desktop, web, mobile, Python, Node, etc.) without blindly merging or overwriting superior local architecture.
+Repo-agnostic protocol for evaluating, selectively porting, and tracking commits from an `upstream` remote (plus any secondary isolated external repos) in any forked repository without blindly merging or overwriting superior local architecture.
 
-## 1. Fetch & Baseline Discovery
-1. Set `GIT_TERMINAL_PROMPT=0` and fetch the upstream remote (`git fetch upstream`).
-2. Check for an existing repo ledger (`docs/UPSTREAM_SYNC.md`) to read the **Last Audited Commit** watermark.
-   - If a ledger exists, list only commits since that watermark:
-     `git log --oneline --no-merges <last-audited-hash>..upstream/<branch>`
-   - If no ledger exists, find `git merge-base HEAD upstream/<branch>` and list commits from there.
-3. Never start from `git merge upstream/<branch>` on a diverged fork.
+## 1. Fetch & Zero-Touch Dry-Run Triage
+1. Set `GIT_TERMINAL_PROMPT=0` and fetch `upstream` (`git fetch upstream --prune`).
+2. Check for an existing repo ledger (`docs/UPSTREAM_SYNC.md` or `docs/modules/upstream-merge-history.md`) to read the **Last Audited Commit** watermark; otherwise compute `git merge-base HEAD upstream/<branch>`.
+3. For small gaps, list commits via `git log --oneline --no-merges <base>..upstream/<branch>`.
+4. For large release jumps (50+ commits), run a **zero-touch dry-run merge** before touching the working tree to get exact conflict counts:
+   `git merge-tree --write-tree --name-only HEAD upstream/<branch>`
+5. Compute the local divergence overlap (`git diff --name-only <merge-base>..HEAD` intersected with upstream's changed files) to separate untouched auto-merges from true collision points.
 
-## 2. Divergence & Overlap Scan
-1. Compute the local divergence set: `git diff --name-only <merge-base>..HEAD`.
-2. For each new upstream commit, count total files touched and how many overlap with local divergence.
-3. Search local `git log` for previously cherry-picked, hardened, or independently implemented equivalents so already-covered commits are immediately marked `already-ported`.
+## 2. Multi-Zone / Secondary Upstream Provenance Audit
+If the repository isolates vendored/ported code from secondary external repos (e.g., `_upstream/` zones tracked by `UPSTREAM_PROVENANCE.json` and reference clones in `downloads/`):
+1. Fetch each secondary repo's `origin` and compare its pinned provenance commit against `origin/HEAD`.
+2. Diff **only the tracked provenance file paths** (`git diff --stat <pinned>..origin/HEAD -- <tracked-files>`) instead of auditing the entire external repo.
+3. Port only pure domain/algorithm/prompt fixes into the isolated zone; skip changes tightly coupled to the external app's UI shell or provider plumbing, and update `UPSTREAM_PROVENANCE.json`.
 
-## 3. Head-to-Head Local vs. Upstream Evaluation
-Inspect actual commit diffs (`git show --stat` and targeted file diffs) and compare them against the local codebase — never judge by commit title alone.
+## 3. Head-to-Head Overlap Evaluation (3-Way Decision Matrix)
+Inspect actual diffs (`git show --stat` and conflict hunks) — never judge by commit title alone. For every feature where upstream overlaps with a local custom implementation, explicitly choose one of three verdicts:
 
-Ask three questions for every non-trivial commit:
-- **Does local already have this?** If yes, compare quality, invariants, and integration depth. **Never replace a superior or hardened local implementation with a weaker upstream one.**
-- **Is the ROI real?** Does it fix a genuine bug/security issue, close a real capability gap, or noticeably improve performance/UX? Do not merge for the sake of staying "up to date."
-- **Can it be sliced?** If an upstream commit mixes a high-value improvement with unrelated bloat (e.g., upstream branding, campaigns, competing subsystems), isolate only the valuable slice.
+| Verdict | When to Choose | Example |
+| :--- | :--- | :--- |
+| **Keep Mine** | Local implementation is hardened, platform-specific, or higher quality; or upstream file is org-specific (signing keys, `AGENTS.md`, canonical `docs/`, `CODEOWNERS`, PR-bot workflows). | Local Ed25519 signing key; local Windows path/loopback hooks; canonical fork `docs/`. |
+| **Replace with Upstream** | Upstream closed the gap cleanly with equal or better invariants, eliminating fork maintenance debt. | Upstream model reasoning-effort fix superseding a local workaround. |
+| **Keep Both (Additive / Toggleable)** | Both sides add complementary value and can coexist cleanly without conflict. | Upstream dynamic model discovery with local static catalog as fallback; side-by-side settings tabs or feature toggles. |
 
 ## 4. Four-Tier ROI Classification
-Present findings in four explicit tiers before editing code:
+Present findings in four tiers before editing code:
+- **Safe / High-ROI:** Security/bug fixes, non-overlapping improvements, genuine capability gaps with low blast radius.
+- **Modify / Adapt:** Overlapping features requiring manual conflict resolution, slicing, or compatibility repairs.
+- **Skip / Keep Local:** Upstream branding, org governance, signing keys, docs-site overwrites, or weaker competing subsystems.
+- **Already Ported:** Commits already cherry-picked or superseded by local work.
 
-| Tier | Criteria | Action |
-| :--- | :--- | :--- |
-| **High-ROI Safe / Selective Port** | Security/dependency bumps, isolated bug fixes, genuine capability gaps with low blast radius. | Port cleanly (use the repo's package manager for dep bumps instead of raw lockfile cherry-picks). |
-| **Medium / Situational ROI** | Useful features requiring adaptation or slicing to fit local architecture. | Port only the approved slice; explicitly state what sub-part is dropped. |
-| **Skip** | Upstream branding, store badges, campaigns, release-version-only bumps, low-ROI churn, or features where local is already better. | Do NOT merge; record as `skipped` with rationale. |
-| **Already Ported** | Commits already cherry-picked or superseded by custom local work. | Do NOT re-merge; record as `already-ported`. |
+## 5. Release-Train Intake & Verification Guardrails
+1. Always merge on a disposable `sync/vX.Y.Z` branch (`git merge --no-commit --no-ff <tag>`); never `git checkout --theirs` wholesale and never push to `upstream`.
+2. **Protect fork boundaries:** Immediately revert local signing keys, project `AGENTS.md`, canonical `docs/`, and drop upstream-only org/PR-bot workflows.
+3. **Structured merges for non-code files:** Perform recursive key-level JSON deep merges for locale catalogs (and sync fork keys into any newly added strict locales); use the repo's package manager (`npm install`, etc.) for lockfiles; regenerate derived API/protocol contracts.
+4. **Verify before fast-forwarding `main`:** Run full syntax, unit, contract, architecture, lint, i18n, and hygiene gates on `sync/vX.Y.Z`, fixing any compatibility regressions before fast-forwarding `main`.
 
-## 5. Selective Implementation Rules
-1. Run codebase impact analysis (e.g., GitNexus `impact`) before modifying shared core symbols.
-2. Port in order of lowest risk to highest risk, preserving all local invariants (architecture boundaries, tests, i18n parity, security/validation, platform conventions).
-3. Strip upstream-specific branding, store metadata, and unrelated release notes.
-4. Run the repository's full test, lint, i18n, and smoke suites after porting.
-5. After porting new or modified files, refresh the repository's GitNexus/Serena code map (`node .gitnexus/run.cjs analyze --index-only` or `gitnexus analyze`) and doc-graph (`docs_update.py --phase post` if present).
-
-## 6. Update the Upstream Sync Ledger (`docs/UPSTREAM_SYNC.md`)
-After every triage or selective port, create or update `docs/UPSTREAM_SYNC.md` in plain Markdown (no line numbers):
-- **Header:** Upstream remote URL + branch, Merge Base, and **Last Audited Commit** (`<short-hash>` + upstream tag/date).
-- **Commit Table:** Record every evaluated commit with:
-  `| Hash | Upstream Subject | Verdict | Rationale |`
-  where `Verdict` is one of `ported`, `modified`, `skipped`, or `already-ported`.
-- Future runs start directly from the recorded **Last Audited Commit**, avoiding re-auditing historical commits.
+## 6. Update the Upstream Sync Ledger
+After every triage or merge, update `docs/UPSTREAM_SYNC.md` (or the repo's merge history doc) in plain Markdown (no line numbers, use `file :: symbol` anchors):
+- Record primary upstream watermark + release tag, every overlap verdict (`Keep Mine` / `Replace` / `Keep Both`), and every secondary Zone 3 provenance repo (`ported`, `modified`, `skipped`, `no-change`) with rationale.

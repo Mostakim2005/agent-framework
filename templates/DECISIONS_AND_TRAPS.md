@@ -4,6 +4,8 @@ Records key architectural pivots, rejected approaches, intentional audit/UI waiv
 ## 1. Architectural Decisions, Pivots & Waivers
 
 ### Decision Title
+* **Status:** Active *(or `Superseded by <Decision Title>` — keep history, never silently delete)*
+* **Provenance:** `[Explicit]` user decision *(or Verified via `<test/benchmark>`)*
 * **Decision Maker:** Human *(or Agent — Approved by Human)*
 * **Rejected / Waived:** [Failed path, rejected OSS library, or waived UI surface and why]
 * **Chosen:** [Active architecture or lean surface kept, and why it works safely]

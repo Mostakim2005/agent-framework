@@ -12,7 +12,7 @@ description: >-
 Creates a tight, disposable snapshot so a fresh chat, a different agent harness, or a weaker/low-quota model (AA Index 30–35) can pick up work cold in 1 turn without re-reading the entire repo.
 
 ## Rules
-- **Disposable Only:** Never maintain `HANDOVER.md` on completed, cleanly pushed tasks. Overwrite it when handing off mid-task, and delete it (or keep it gitignored) once the task finishes.
+- **Disposable Only:** Never maintain `HANDOVER.md` on completed, cleanly pushed tasks. Overwrite it when handing off mid-task, and delete it (or keep it gitignored) once the task finishes. Before deleting a completed `HANDOVER.md`, run `skills/context-harvester/SKILL.md` if the session produced durable decisions, traps, or preferences.
 - **Hard Budget (<=40 lines):** Keep the entire handover concise enough to cost <600 tokens so low-quota and smaller-context models can act on it immediately.
 - **Concrete > Abstract:** Always include exact file paths, `file :: symbol` anchors, and copy-pasteable commands. If next-step priorities or target fallback scope are ambiguous, clarify via `skills/interactive-gate/SKILL.md` before writing `HANDOVER.md`.
 

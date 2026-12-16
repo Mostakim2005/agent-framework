@@ -21,7 +21,11 @@
 ## Step 2 — Match & Load Skills
 1. Scan **both** the `Skill Index` below **and** any host-discovered skills list (including `modern-web-guidance`, `impeccable`, `chrome-devtools`, `systematic-debugging`, `verification-before-completion`, `excalidraw-diagram-skill`, `teardown`, `humanizer`, `markitdown`, `liteparse`, `sympy`, `matplotlib`, `uncertainty-and-units`).
 2. Read the matching `SKILL.md` **before** acting, reconciling with live evidence.
-3. Auto-load `uiux-audit` craft sheets (`references/<domain>/GUIDE.md`) + `modern-web-guidance`/`impeccable` on UI edits, and `chrome-devtools` for live web/Electron debugging.
+3. **Lifecycle Skill Triggers (Auto-Load at the Right Stage):**
+   - *Before Starting:* `repo-sync` (Inbox Mode if root `TEMP_SYNC_*.md` exists), `interactive-gate` (Branch B), `app-optimize` / `game-optimize` (perf architecture), `ecosystem` (reuse/ports).
+   - *While Building:* `uiux-audit` craft sheets (`references/<domain>/GUIDE.md`) + `modern-web-guidance`/`impeccable` (UI edits), `app-optimize` (matching `references/*.md` on perf-sensitive code), `chrome-devtools` (live web/Electron debug), `context-harvester` (Quick Capture on `"remember X"`), `handover` (only if pausing mid-task).
+   - *After Every Non-Trivial Code Edit:* `repo-sync` (Fast Mode: `docs_update.py --phase pre/post`).
+   - *After Finishing / Milestone / Pre-Compact:* Auto-run a scoped `uiux-audit` check after UI changes (contrast, keyboard/focus, overflow, reduced-motion; reserve full `Downloads\` reports for explicit audits/milestones), run `context-harvester` (Session Harvest) to capture durable chat lessons/tombstones/workflows -> chain to `repo-sync` (Fast/Full) + `ops-kit` (`vX.Y.Z`) + `context-harvester` (Harness Sync if Global `AGENTS.md` changed).
 4. End every turn that activated skills with `Skills used: <names>`.
 
 ## Step 3 — Triage & Branch (Before Editing)
@@ -49,13 +53,12 @@
 - **Plain Markdown & Symbol Anchors Only:** Never put line numbers in docs. Use plain headings (`### Topic`) and `` `path/to/file.ext :: symbolName` `` anchors.
 - **Durable vs. Ephemeral:** Keep canonical docs in `docs/` (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `RUNBOOK.md`, `ECOSYSTEM_GUIDE.md`). Ephemeral task notes (`TEMP_PLAN_`, `TEMP_AUDIT_`, `TEMP_SYNC_`, `TEMP_NOTES_`, `HANDOVER.md`) stay untracked at repo root, then get folded into canonical `docs/` and deleted.
 - **Project `./AGENTS.md` Boundary:** Repo-specific facts only; never duplicate global `AGENTS.md`.
-- **Two-Speed Sync:**
-  - *Continuous (`skills/docs-update/SKILL.md`):* When behavior, APIs/CLIs, architecture, traps, `docs/`, `contracts/`, or `initiatives/` change, run `docs_update.py --repo . --phase pre`, update affected canonical `docs/` and `./AGENTS.md`, fold/delete task `TEMP_*.md`, then run `docs_update.py --repo . --phase post --wake` to refresh `doc-graph.json` and sync to `RAG Manager`.
-  - *Cross-Repo Contracts:* Update the shared contract + drop an untracked root `TEMP_SYNC_<source-repo>.md` per `skills/repo-sync/SKILL.md` (never silently commit/push sibling repos).
-  - *Milestones / Releases:* Run `repo-sync` + `ops-kit` (`docs/RUNBOOK.md`, `scripts/doctor.py` + `doctor.bat`, repo-local `.agents/skills/`).
+- **Unified Sync & Memory Capture:**
+  - *Code-to-Docs (`skills/repo-sync/SKILL.md`):* **Fast Mode** after behavior/API/CLI/architecture/trap/doc/contract edits (`docs_update.py --repo . --phase pre`, update affected canonical `docs/` and `./AGENTS.md`, fold/delete task `TEMP_*.md`, then `--phase post --wake` to refresh `doc-graph.json` + `RAG Manager`); **Inbox/Cross-Repo Mode** for shared contracts + untracked `TEMP_SYNC_<source-repo>.md` (never silently commit/push sibling repos); **Full Mode** + `ops-kit` at milestones/releases (`check_sync.py`, `docs/RUNBOOK.md`, `scripts/doctor.py`).
+  - *Session Memory & Preferences (`skills/context-harvester/SKILL.md`):* At end-of-feature/milestone, pre-compact, closing `HANDOVER.md`, or on `"remember X"`, run the 4-Gate Filter (route deterministic rules to linters/tests before Markdown), record Non-Goals (`docs/PRODUCT.md`) & rejected-approach tombstones (`docs/DECISIONS_AND_TRAPS.md`), present Diff-First Approval via `interactive-gate`, and run Harness Sync Mode (`sync-all.ps1`) when Global `AGENTS.md` changes.
 
 ## Step 7 — Verify & Deliver
-1. **Self-Check Before Claiming Done:** Confirm no step above was skipped; run GitNexus `detect_changes` (on indexed repos) and project tests/linters (`verification-before-completion`). After committing new/modified code files on indexed repos, refresh the GitNexus code map (`node .gitnexus/run.cjs analyze --index-only` or `gitnexus analyze`) and ensure Serena project symbols and `doc-graph.json` (`docs_update.py --phase post`) are current.
+1. **Self-Check Before Claiming Done:** Confirm no step above was skipped; run GitNexus `detect_changes` (on indexed repos), project tests/linters (`verification-before-completion`), and a scoped `uiux-audit` pass after UI changes. After committing new/modified code files on indexed repos, refresh the GitNexus code map (`node .gitnexus/run.cjs analyze --index-only` or `gitnexus analyze`) and ensure Serena project symbols and `doc-graph.json` (`docs_update.py --phase post`) are current.
 2. **Hygiene Guard:** Check `git status` so secrets/disposables (`.env`, `.ci-logs/`, `.ci-report/`, `HANDOVER.md`, `TEMP_*.md`, `Downloads\` reports) are never committed; never force-push `main`.
 3. **Commit & CI:**
    - *GitHub-Backed:* Run light local checks, commit and push to `origin`, watch CI (`gh run list` / `gh run watch`), and auto-fix failures (max 3 cycles; if still failing, follow `skills/ci-reports/SKILL.md` and stop).
@@ -69,21 +72,22 @@
 - `skills/framework-authoring/SKILL.md` — Adding/updating skills, rules, or templates without bloating `AGENTS.md` (`sync_skill_index.py`).
 - `skills/interactive-gate/SKILL.md` — Capability-routed decision gates, Branch B alignment & visual previews.
 - `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades (`templates/*`: docs, CI, `validate-repo.py`, `doctor.py`).
-- `skills/repo-sync/SKILL.md` — Milestone/explicit doc, anchor, `TEMP_SYNC_*.md`, and template sync.
-- `skills/docs-update/SKILL.md` — Automatic post-change doc-impact, anchor check, doc-graph index, and RAG sync (`docs_update.py`).
+- `skills/repo-sync/SKILL.md` — Unified code-to-docs sync: Inbox `TEMP_SYNC_*.md`, Fast Mode (`docs_update.py` impact/RAG), and Full Mode (`check_sync.py` drift/templates).
 - `skills/issue-spec-doc/SKILL.md` — Investigate user bugs/features/UI feedback against code + device and write `TEMP_PLAN_*.md` fix specs without editing app code.
 - `skills/stem-lab-builder/SKILL.md` — Build/launch modular EE STEM Lab animations, schematics, SharedLibraries UIs & RAG book refs.
 - `skills/ops-kit/SKILL.md` — Milestone `RUNBOOK.md`, `doctor.py`/`doctor.bat`, and repo scripts/skills.
 - `skills/ecosystem/SKILL.md` — Local app/port/CLI/`SharedLibraries` lookup, registration, MCP sync & health (`ecosystem_tool.py`, `sync_mcps.py`, `ecosystem_doctor.py`).
+- `skills/app-optimize/SKILL.md` — Proactive app perf architecture & measure-first profiling loop (SQLite, UI, network, media, Go/Python/TS/Kotlin/C#).
 - `skills/code-audit/SKILL.md` (`AUDITS.md`) — Modular code, security, perf, data, OSS-reuse, and ROI audits.
 - `skills/code-review-rigor/SKILL.md` — Diff-scoped review requests & technical verification of review feedback.
 - `skills/using-git-worktrees/SKILL.md` — Isolated branch/worktree setup with `.gitignore` & baseline test checks.
 - `skills/upstream-merge/SKILL.md` — Repo-agnostic upstream commit triage, local-vs-upstream ROI evaluation, selective porting & `UPSTREAM_SYNC.md` ledger.
 - `skills/uiux-audit/SKILL.md` (`UIUX.md`) — UI/UX craft sheets, parity, contrast, and keyboard/ARIA audits.
 - `skills/markdown-organizer/SKILL.md` — Lossless Markdown/Obsidian dedupe, repair, and `.bak`-gated cleanup.
+- `skills/obsidian-note-capture/SKILL.md` — Raw capture triage (Keep/X/Reddit/FB/YouTube), 3-tier vault discovery, Triage Card gate & `> [!abstract] Summary` filing.
 - `skills/ci-reports/SKILL.md` — Failed CI artifact downloads (`gh run download`) & `Downloads\` reports.
 - `skills/handover/SKILL.md` — Disposable <=40-line `HANDOVER.md` snapshots & weak-model fallback.
-- `skills/pref-consolidator/SKILL.md` — Preference consolidation & harness sync (`sync-all.ps1`, `run-sync.bat`, `run-extract.bat`).
+- `skills/context-harvester/SKILL.md` — Session memory consolidation (4-Gate triage, tombstones, skill routing) & Global `AGENTS.md` Section 8 harness sync (`sync-all.ps1`).
 - `skills/live-progress/SKILL.md` — Two-level ASCII progress (`progress_tracker.py`) for long terminal tasks.
 - `skills/free-up-storage/SKILL.md` — Safe Windows disk/cache audit and cleanup.
 - `skills/windows-perf-net-triage/SKILL.md` — Diagnose Windows `10 Mbps` link caps, disk queue/CBS thrashing, and TCP/UDP port exhaustion.
@@ -96,4 +100,4 @@
 - `plugins/blender-skills/skills/blender-core/SKILL.md` — Blender 5.2+/5.3 3D pipeline gateway (routes to 27 specialized `blender-*` skills).
 
 ## Live User Preferences
-*(Project-specific rules -> `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`. Universal rules -> append below as `- [PREF: Slug | YYYY-MM-DD | Category] Rule.`, then consolidate/sync via `skills/pref-consolidator/SKILL.md` and `skills/framework-authoring/SKILL.md`.)*
+*(Project-specific rules -> `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`. Universal rules -> append below as `- [PREF: Slug | YYYY-MM-DD | Category] Rule.`, then consolidate/sync via `skills/context-harvester/SKILL.md` and `skills/framework-authoring/SKILL.md`.)*

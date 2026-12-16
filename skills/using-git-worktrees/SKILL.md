@@ -4,7 +4,7 @@ description: >-
   Use when starting feature work or parallel refactors that need filesystem/branch isolation from the
   current working tree. Checks native harness workspace isolation first, then falls back to git
   worktree with .gitignore safety and a clean test baseline. Do NOT use for routine single-branch
-  edits or final branch cleanup (use repo-sync / docs-update).
+  edits or final branch cleanup (use repo-sync).
 ---
 
 # Using Git Worktrees (`using-git-worktrees`)

@@ -78,8 +78,11 @@ A modular, agent-ready instruction set for performing thorough, candid **code, s
 
 ## Module 3: Performance, Memory Leaks & Resource Lifecycle
 
-* **Lifecycle Cleanup:** Unremoved listeners/observers/timers, unbounded in-memory caches, and unclosed file handles, streams, DB cursors, or child processes on unload/reload.
-* **Hot-Path Bottlenecks:** Unvirtualized large lists, main-thread blocking I/O or parsing, redundant disk reads/writes, N+1 queries, and heavy eager imports that should be lazy-loaded.
+*(Post-build read-only check. For proactive build-time perf architecture, runtime profiling commands, domain playbooks [SQLite/VFS/media/UI hot paths], or active measure -> edit -> benchmark loops, load `skills/app-optimize/SKILL.md` and enforce its 7-item Pre-Commit Performance Gate.)*
+
+* **Diagnostic Priority (USE / RAIL / Zero-Work):** Check Errors -> Saturation (queues/swapping) -> Utilization across CPU, RAM, Disk I/O, and Network; verify input/frame budgets (`<50 ms` / `<16 ms`), `~0%` idle CPU (OS event hooks, zero polling), and `<1 s` cold shell load.
+* **Lifecycle Cleanup:** Unremoved listeners/observers/timers, unbounded in-memory/disk caches, and unclosed file handles, streams, DB cursors, or child processes on unload/reload.
+* **Hot-Path Bottlenecks:** Unvirtualized large lists (`>100` items), main-thread blocking I/O or parsing, redundant disk reads/writes, `OFFSET` pagination / N+1 queries (verify with `EXPLAIN QUERY PLAN`), full-file buffering, and heavy eager imports that should be lazy-loaded.
 
 ## Module 4: Data Integrity, Migrations & Backup Safety
 

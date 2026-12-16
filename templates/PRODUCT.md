@@ -4,6 +4,7 @@ Permanent source of truth for what the app must do and feel like (invariant inte
 ## 1. Core Vision & User Experience Intent
 * **What This App Does:** [1–2 plain-English sentences]
 * **How It Must Feel to Use:** [Key UX expectations, Light/Dark theme parity, speed, offline capability]
+* **Non-Goals (Explicitly Excluded):** [Features or scope intentionally left out to prevent scope creep]
 
 ## 2. Active Features (Do Not Break)
 

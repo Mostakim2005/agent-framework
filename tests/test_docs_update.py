@@ -1,7 +1,8 @@
-"""Unit tests for skills/docs-update/scripts/docs_update.py (stdlib unittest)."""
+"""Unit tests for skills/repo-sync/scripts/docs_update.py and its backward-compat shim."""
 
 from __future__ import annotations
 
+import importlib.util
 import pathlib
 import subprocess
 import sys
@@ -9,7 +10,6 @@ import tempfile
 import unittest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "skills" / "docs-update" / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "skills" / "repo-sync" / "scripts"))
 
 import doc_graph  # noqa: E402
@@ -75,6 +75,17 @@ class DocsUpdateTests(unittest.TestCase):
             self.assertTrue(res["validation"]["ok"])
             self.assertEqual(res["rag_sync"]["status"], "skipped")
             self.assertTrue(graph_file.is_file())
+
+    def test_legacy_docs_update_shim_exposes_canonical_api(self) -> None:
+        shim_path = REPO_ROOT / "skills" / "docs-update" / "scripts" / "docs_update.py"
+        self.assertTrue(shim_path.is_file())
+        spec = importlib.util.spec_from_file_location("_test_legacy_docs_update_shim", str(shim_path))
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        for attr in ("run_pre_phase", "run_post_phase", "main"):
+            self.assertTrue(callable(getattr(mod, attr, None)), f"shim missing {attr}")
 
 
 if __name__ == "__main__":

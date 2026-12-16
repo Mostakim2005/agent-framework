@@ -4,8 +4,8 @@
     "logical_name": "Agents Framework",
     "env_home_var": "AGENT_FRAMEWORK_HOME",
     "preferred_dir": ".agent-framework",
-    "agents_md_warn_kb": 14,
-    "agents_md_max_kb": 18,
+    "agents_md_warn_kb": 16,
+    "agents_md_max_kb": 20,
     "harness_overlay_warn_kb": 3,
     "harness_overlay_max_kb": 5
   },
@@ -224,23 +224,24 @@
       "framework-authoring",
       "interactive-gate",
       "handover",
-      "pref-consolidator",
+      "context-harvester",
       "live-progress",
       "gemini-web"
     ],
     "dev-workflow": [
       "repo-bootstrap",
       "repo-sync",
-      "docs-update",
       "ci-reports",
       "ecosystem",
       "ops-kit",
       "markdown-organizer",
+      "obsidian-note-capture",
       "issue-spec-doc",
       "stem-lab-builder",
       "code-review-rigor",
       "using-git-worktrees",
-      "upstream-merge"
+      "upstream-merge",
+      "app-optimize"
     ],
     "audit": [
       "code-audit",

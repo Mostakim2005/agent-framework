@@ -16,7 +16,7 @@ Operational guide for humans and non-frontier models (AA Index 30–35) to verif
 
 | Subsystem | Canonical Script / File | Role |
 | :--- | :--- | :--- |
-| **Global Rules** | `AGENTS.md` (`<14 KB`) | Always-on invariants, triage gate, and 1-line skill triggers |
+| **Global Rules** | `AGENTS.md` (`<16 KB`) | Always-on invariants, triage gate, lifecycle skill triggers, and 1-line skill index |
 | **Harness Sync** | `sync-manifest.json` (v2) + `harnesses/*.md` + `sync-all.ps1` | Links `AGENTS.md` (or compiles per-harness overlays via `-CompileOverlays`) + incrementally copies skills/plugins across 6 harnesses & 4 skill roots, then refreshes `doc-graph.json` + incremental RAG sync |
 | **Doc Impact Graph** | `skills/repo-sync/scripts/doc_graph.py` | Bidirectional `code <-> doc` & `@contract::` graph with exact `heading (L#)` locations + SHA-256 incremental `sync-rag` into `RAG Manager` (`codebase-docs`) |
 | **Shared Contracts** | `PC Manager/contracts/` + `ecosystem_doctor.py --contract` | Modular single source of truth for ports, security, Pentagram interop, and active initiatives |

@@ -18,7 +18,7 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-framework\AU
 | :--- | :--- | :--- |
 | **Module 1** | Bugs, Concurrency & State | Logic bugs, edge cases, race conditions, state overlaps |
 | **Module 2** | Security, Isolation & Encryption | Cloudflare 6-phase workflow, crypto/secrets, sandboxing, XSS/SSRF/RCE |
-| **Module 3** | Performance & Memory Leaks | Listener/timer leaks, render thrash, unbounded caches, blocking I/O |
+| **Module 3** | Performance & Memory Leaks | Listener/timer leaks, render thrash, unbounded caches, blocking I/O (cross-links `app-optimize` for profiling/deep perf playbooks) |
 | **Module 4** | Data Integrity, Migrations & Backups | UTF-8 no-BOM atomic writes, schema migrations, round-trip fidelity |
 | **Module 5** | Privacy, Offline-First & Network Hygiene | Hidden outbound calls, offline resilience, `127.0.0.1` loopback hygiene |
 | **Module 6** | Doc/Test Parity, Dead Code & Anchors | `Verified By:` + `file :: symbol` anchor parity, dead code, ghost settings |
