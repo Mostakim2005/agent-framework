@@ -14,7 +14,7 @@ description: >-
 Turns raw captures (Google Keep, X/Twitter, Reddit, Facebook, YouTube transcripts, Web Clipper, study notes) into clean, canonical `Zettelkasten` notes **without burning tokens reading the whole vault, breaking the 7-key schema, or losing original intent**.
 
 ## Core Rules
-- **Single Source of Truth:** Always follow `C:\Users\kazir\Documents\Obsidian Vaults\Zettelkasten\AGENTS.md` (7-key YAML frontmatter, 5 `Type` values, kebab-case tags, `Go Up`/`Go Down`/`Related` pyramid, Folder Routing Table).
+- **Single Source of Truth:** Always follow `C:\Users\kazir\Documents\Obsidian Vaults\Zettelkasten\AGENTS.md` (8-key YAML frontmatter including `Mastery: Unstudied | Learning | Solid | Mastered`, 5 `Type` values, multi-parent `Go Up`, `Inbox/` staging, and Folder Routing Table).
 - **In-Note Summary Standard:** Every new or updated non-stub note starts with a `> [!abstract] Summary` callout (2–4 concise bullets) directly under `# Title` — for instant human skimming and cheap lines 1–25 AI scanning.
 - **Triage Card Gate (Mandatory):** Never write directly to `Zettelkasten` on raw captures without first presenting a compact **Triage Card** (or one merged table for batches like Google Keep) via `interactive-gate` / `ask_question` and getting user approval.
 
@@ -41,7 +41,7 @@ Never scan all 635+ vault files. Always search in strict tier order:
 - **Create standalone note** when it is a distinct concept, event/claim, person, resource, or project with:
   - Exact folder from `Zettelkasten\AGENTS.md` **Folder Routing Table**
   - Exact `Type` (`Academic`, `Non-Academic`, `Resource`, `Smart-Project`, `Area-Ongoing`)
-  - Single `Go Up` parent, 3–5 `Related` cousins, 1–4 kebab-case `tags`, and `Last Retrieved: DD-MM-YYYY` (Academic/Resource only, blank on stubs and other types).
+  - One or more `Go Up` parents (multi-parent DAG), 3–5 `Related` links, 1–4 kebab-case `tags`, `Mastery` (`Unstudied | Learning | Solid | Mastered`, blank on non-study notes), and `Last Retrieved: DD-MM-YYYY` (Academic/Resource only, blank on stubs).
 
 ### Gate 4 — Lossless Cleanup & Third-Party Attribution
 - Strip platform noise (UI chrome, filler, ad reads, redundant timestamps) and restructure messy prose into clear headings/bullets.
@@ -51,9 +51,8 @@ Never scan all 635+ vault files. Always search in strict tier order:
 ### Gate 5 — Triage Card Confirmation, Write & Sync
 1. Present the **Triage Card** (or merged batch table for Google Keep) showing: Decision (`Keep` / `RAG-only` / `Discard`), Action (`Standalone` vs. `Fold into [[Note]]`), Folder, `Type`, `Go Up`, `Related`, `tags`, and the `> [!abstract] Summary` + cleaned preview.
 2. On approval:
-   - Write via `obsidian-agent-manager` (`obsidian_create_note` / `obsidian_edit_note`) or direct UTF-8 write.
-   - Update the parent hub/MOC's `Go Down` and body link if a standalone note was created.
-   - Re-run `scripts/build_vault_map.py` if a new MOC or Domain Hub was added.
+   - Write via `obsidian-agent-manager` (`obsidian_create_note` / `obsidian_edit_note`) or direct UTF-8 write (moving processed captures out of `Inbox/` if staged there).
+   - Run `scripts/sync_vault_graph.py --apply --rebuild-map` to auto-sync `Go Down` from `Go Up` and refresh `System/Vault Map.md` (never maintain `Go Down` by hand).
    - Trigger incremental `rag_sync_vault` (when `RAG Manager` is online) so SQLite FTS5 + embeddings update in place via `content_hash` while preserving `xref_id`.
 
 ## Templates & Source Recipes
