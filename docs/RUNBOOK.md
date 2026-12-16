@@ -16,11 +16,11 @@ Operational guide for humans and non-frontier models (AA Index 30–35) to verif
 
 | Subsystem | Canonical Script / File | Role |
 | :--- | :--- | :--- |
-| **Global Rules** | `AGENTS.md` (`<16 KB`) | Always-on invariants, triage gate, lifecycle skill triggers, and 1-line skill index |
+| **Global Rules** | `AGENTS.md` | Always-on invariants, triage gate, lifecycle skill triggers, and 1-line skill index |
 | **Harness Sync** | `sync-manifest.json` (v2) + `harnesses/*.md` + `sync-all.ps1` | Links `AGENTS.md` (or compiles per-harness overlays via `-CompileOverlays`) + incrementally copies skills/plugins across 6 harnesses & 4 skill roots, then refreshes `doc-graph.json` + incremental RAG sync |
 | **Doc Impact Graph** | `skills/repo-sync/scripts/doc_graph.py` | Bidirectional `code <-> doc` & `@contract::` graph with exact `heading (L#)` locations + SHA-256 incremental `sync-rag` into `RAG Manager` (`codebase-docs`) |
 | **Shared Contracts** | `PC Manager/contracts/` + `ecosystem_doctor.py --contract` | Modular single source of truth for ports, security, Pentagram interop, and active initiatives |
-| **Anti-Bloat Governance** | `skills/framework-authoring/SKILL.md` + `scripts/sync_skill_index.py` + `scripts/ci_validate.py` | Enforces `AGENTS.md` size budget, `SKILL.md <= 6.5 KB` + `references/`, negative triggers, and pack membership |
+| **Directive Governance** | `skills/framework-authoring/SKILL.md` + `scripts/sync_skill_index.py` + `scripts/ci_validate.py` | Enforces placement, duplicate-directive checks, wording/sequencing quality, negative triggers, pack membership, and project-skill distribution |
 
 ## 3. Targeted Test & Smoke Matrix
 
@@ -37,7 +37,7 @@ Operational guide for humans and non-frontier models (AA Index 30–35) to verif
 
 | Symptom | Cause | Exact Fix |
 | :--- | :--- | :--- |
-| `ci_validate.py` warns on `SKILL.md` size or missing `Do NOT` | New/edited skill exceeded 6.5 KB without `references/` or lacks negative trigger | Split detailed tables into `skills/<name>/references/` and add `Do NOT use for...` in frontmatter |
+| `ci_validate.py` warns on duplicate directive or missing `Do NOT` | Same instruction appears in 2+ files or skill lacks a negative trigger | Keep one canonical home + 1-line pointer elsewhere, and add `Do NOT use for...` in frontmatter |
 | `sync_skill_index.py --check` fails | New skill missing from `AGENTS.md` Section 5 or `sync-manifest.json` | Add 1-line trigger in `AGENTS.md` Section 5 and pack entry in `sync-manifest.json` |
 | `doc_graph_and_rag` reports `WARN (rag=rag_offline)` | `RAG Manager` daemon (`:27130`) is stopped | Run `.\doctor.bat --wake-rag` (or `python skills/repo-sync/scripts/doc_graph.py sync-rag --wake --json`) |
 | `sync-all.ps1` refuses to commit | Untracked `TEMP_*.md`, `HANDOVER.md`, or `.env` in repo | Fold durable facts into `docs/` and delete the temporary file |

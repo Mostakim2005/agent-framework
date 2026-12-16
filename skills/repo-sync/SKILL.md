@@ -6,7 +6,8 @@ description: >-
   TEMP_SYNC_*.md inbox note exists (Inbox Mode), or when asked to "update the docs" / "check repo
   sync" or before bumping/pushing a milestone vX.Y.Z tag (Full Mode via check_sync.py). Runs
   pinpoint doc-impact, anchor validation, TEMP_*.md fold/delete, doc-graph & RAG Manager sync,
-  git-drift sweeps, and Agents Framework template parity upgrades. Do NOT use for conversational
+  git-drift sweeps, and template-parity refreshes of already-scaffolded repos (missing scaffolding:
+  use repo-bootstrap). Do NOT use for conversational
   preference/decision harvesting or Global AGENTS.md harness sync (use context-harvester) or
   Obsidian vault note cleanup (use markdown-organizer).
 ---
@@ -53,6 +54,6 @@ Whenever a root `TEMP_SYNC_*.md` cross-repo notice exists, read it immediately, 
 2. **Reconcile All 5 Pillars:**
    - **Git Drift (Code vs. Docs):** Inspect `git log --stat <last_doc_commit>..HEAD` (or since last `v*` tag); auto-update stale `PRODUCT.md` (`Verified By:`), `DECISIONS_AND_TRAPS.md`, `ARCHITECTURE.md`, `RUNBOOK.md`, `README.md`, `./AGENTS.md`, and `THIRD_PARTY_NOTICES.md`. Only touch `docs/diagrams/` if explicitly requested.
    - **Interconnectedness Repair:** Fix `broken_anchors`, `missing_scripts`, missing core docs, or `ops_kit_advisory` (run `skills/ops-kit/SKILL.md` on workable milestones/`vX.Y.Z`); register changed ports/CLIs via `skills/ecosystem/SKILL.md`.
-   - **Agents Framework Parity Upgrade:** Auto-copy unmodified `scripts/validate-repo.py` & `scripts/report-ci-failure.py` from `templates/`; migrate legacy `[TYPE: Slug]` boilerplate to plain Markdown + `file :: symbol` anchors and `kebab-case` `docs/modules/`; merge missing structure into custom `./AGENTS.md`, `ci.yml`, `local-ci.ps1` while preserving repo-specific commands/traps.
+   - **Agents Framework Parity Upgrade:** Auto-copy unmodified `scripts/validate-repo.py` & `scripts/report-ci-failure.py` from `templates/`; migrate legacy `[TYPE: Slug]` boilerplate to plain Markdown + `file :: symbol` anchors and `kebab-case` `docs/modules/`; merge missing structure into custom `./AGENTS.md`, `ci.yml`, `local-ci.ps1` while preserving repo-specific commands/traps. If core scaffolding is missing entirely, hand off to `skills/repo-bootstrap/SKILL.md`.
    - **Guardrail:** If an upgrade would overwrite heavy custom CI, delete existing files, or resolve ambiguous architectural intent, pause and confirm via `skills/interactive-gate/SKILL.md`.
    - **Cross-Repo Contracts & `TEMP_*.md` Cleanup:** Follow [references/sync-protocols.md](references/sync-protocols.md) and finish with Fast Mode `--phase post --wake`.

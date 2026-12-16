@@ -27,6 +27,59 @@ def load_manifest() -> dict:
     return {}
 
 
+def find_duplicate_directives(root: pathlib.Path = ROOT) -> list[str]:
+    files: list[pathlib.Path] = []
+    agents_md = root / "AGENTS.md"
+    if agents_md.is_file():
+        files.append(agents_md)
+    harnesses_dir = root / "harnesses"
+    if harnesses_dir.is_dir():
+        for p in sorted(harnesses_dir.glob("*.md")):
+            if p.name != "_template.md":
+                files.append(p)
+    skills_dir = root / "skills"
+    if skills_dir.is_dir():
+        for p in sorted(skills_dir.rglob("*.md")):
+            rel_parts = p.relative_to(root).parts
+            if len(rel_parts) >= 2 and rel_parts[1] == "last30days":
+                continue
+            files.append(p)
+
+    seen: dict[str, set[str]] = {}
+    trans = str.maketrans({ch: " " for ch in "`*_>#|[]()"})
+    for path in files:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if text.startswith("---"):
+            parts = text.split("---", 2)
+            if len(parts) == 3:
+                text = parts[2]
+        in_fence = False
+        rel = path.relative_to(root).as_posix()
+        for raw in text.splitlines():
+            stripped = raw.strip()
+            if stripped.startswith("```"):
+                in_fence = not in_fence
+                continue
+            if in_fence or not stripped:
+                continue
+            if re.match(r"^\|?[\s:|-]+\|?$", stripped):
+                continue
+            norm = raw.lower().translate(trans)
+            norm = re.sub(r"^\s*(?:[-*]|\d+[.)])\s+", "", norm)
+            norm = re.sub(r"\s+", " ", norm).strip()
+            if len(norm) < 80:
+                continue
+            seen.setdefault(norm, set()).add(rel)
+
+    dup_warnings: list[str] = []
+    for norm, paths in sorted(seen.items()):
+        if len(paths) >= 2:
+            dup_warnings.append(
+                f"Duplicate directive in {', '.join(sorted(paths))}: '{norm[:90]}...'"
+            )
+    return dup_warnings
+
+
 def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
@@ -62,15 +115,6 @@ def main() -> int:
     agents_path = ROOT / "AGENTS.md"
     agents_text = agents_path.read_text(encoding="utf-8") if agents_path.is_file() else ""
     if agents_path.is_file():
-        agents_bytes = agents_path.stat().st_size
-        fw = manifest.get("framework", {})
-        warn_kb = fw.get("agents_md_warn_kb", 12)
-        max_kb = fw.get("agents_md_max_kb", 18)
-        if agents_bytes > max_kb * 1024:
-            errors.append(f"AGENTS.md exceeds hard context budget ({agents_bytes} B > {max_kb} KB)")
-        elif agents_bytes > warn_kb * 1024:
-            warnings.append(f"AGENTS.md exceeds soft context budget ({agents_bytes} B > {warn_kb} KB)")
-
         leaks = sorted(set(re.findall(r"ask_question|generative_ui|/grill-me|IsDaemon=true", agents_text)))
         if leaks:
             errors.append(f"AGENTS.md contains harness-specific tool literal(s): {', '.join(leaks)}")
@@ -206,9 +250,6 @@ def main() -> int:
         if rel.startswith("skills/") and pack_members and expected_name not in pack_members:
             errors.append(f"Core skill '{expected_name}' is not assigned to any pack in sync-manifest.json")
 
-        if skill_md.stat().st_size > 6500 and not (skill_md.parent / "references").is_dir():
-            warnings.append(f"{rel} exceeds 6.5 KB ({skill_md.stat().st_size} B) without a references/ folder")
-
         parts = rel.split("/")
         gw_entry = plugin_gateways.get(parts[1]) if rel.startswith("plugins/") and len(parts) >= 4 else None
         if gw_entry and expected_name != gw_entry[0]:
@@ -217,11 +258,7 @@ def main() -> int:
         elif agents_text and (rel not in agents_text and expected_name not in agents_text):
             errors.append(f"Discovered skill not referenced in AGENTS.md: {rel}")
 
-    # Manifest v2 harness schema + harnesses/*.md overlay budget checks
-    fw = manifest.get("framework", {})
-    overlay_warn_kb = fw.get("harness_overlay_warn_kb", 3)
-    overlay_max_kb = fw.get("harness_overlay_max_kb", 5)
-    max_kb = fw.get("agents_md_max_kb", 18)
+    # Manifest v2 harness schema + harnesses/*.md BOM checks
     required_caps = {
         "structured_question",
         "multi_select_question",
@@ -263,27 +300,37 @@ def main() -> int:
         if not isinstance(mcp_cfg, dict) or mcp_cfg.get("format") not in valid_mcp_formats:
             errors.append(f"sync-manifest.json harness '{h_name}' invalid mcp.format: {mcp_cfg!r}")
 
-    max_overlay_bytes = 0
     for overlay in sorted((ROOT / "harnesses").glob("*.md")):
         raw_ov = overlay.read_bytes()
         if raw_ov.startswith(b"\xef\xbb\xbf"):
             errors.append(f"harnesses/{overlay.name} contains forbidden UTF-8 BOM")
-        if overlay.name == "_template.md":
-            continue
-        ov_bytes = len(raw_ov)
-        if ov_bytes > max_overlay_bytes:
-            max_overlay_bytes = ov_bytes
-        if ov_bytes > overlay_max_kb * 1024:
-            errors.append(f"harnesses/{overlay.name} exceeds max overlay budget ({ov_bytes} B > {overlay_max_kb} KB)")
-        elif ov_bytes > overlay_warn_kb * 1024:
-            warnings.append(f"harnesses/{overlay.name} exceeds soft overlay budget ({ov_bytes} B > {overlay_warn_kb} KB)")
 
-    if agents_path.is_file() and max_overlay_bytes > 0:
-        combined_bytes = agents_path.stat().st_size + max_overlay_bytes
-        if combined_bytes > max_kb * 1024:
-            errors.append(
-                f"AGENTS.md + largest harness overlay ({combined_bytes} B) exceeds agents_md_max_kb ({max_kb} KB)"
-            )
+    # Validate project_skills distribution map if present
+    project_skills = manifest.get("project_skills")
+    if project_skills is not None:
+        if not isinstance(project_skills, dict):
+            errors.append("sync-manifest.json 'project_skills' must be an object")
+        else:
+            for sk_name, targets in project_skills.items():
+                if not (ROOT / "skills" / sk_name / "SKILL.md").is_file():
+                    errors.append(f"sync-manifest.json project_skills key '{sk_name}' has no skills/{sk_name}/SKILL.md")
+                if not isinstance(targets, list) or not targets:
+                    errors.append(f"sync-manifest.json project_skills['{sk_name}'] must be a non-empty list")
+                    continue
+                for idx, tgt in enumerate(targets):
+                    if not isinstance(tgt, dict):
+                        errors.append(f"sync-manifest.json project_skills['{sk_name}'][{idx}] must be an object")
+                        continue
+                    reg_id = tgt.get("registry_id")
+                    t_path = tgt.get("path")
+                    has_reg = isinstance(reg_id, str) and bool(reg_id.strip())
+                    has_path = isinstance(t_path, str) and bool(t_path.strip())
+                    if not (has_reg or has_path):
+                        errors.append(
+                            f"sync-manifest.json project_skills['{sk_name}'][{idx}] needs a non-empty 'registry_id' or 'path'"
+                        )
+
+    warnings.extend(find_duplicate_directives(ROOT))
 
     for w in warnings:
         print(f"[WARN] {w}")

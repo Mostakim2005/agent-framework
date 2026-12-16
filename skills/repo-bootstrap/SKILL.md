@@ -1,16 +1,17 @@
 ---
 name: repo-bootstrap
 description: >-
-  Use when creating a new repository, scaffolding standard docs/CI, or upgrading an existing
-  repo to .agent-framework structure. Classifies GitHub-First vs. Top-Secret Local-Only and
-  initializes docs/ (PRODUCT.md, ARCHITECTURE.md, DECISIONS_AND_TRAPS.md), root AGENTS.md,
-  ci.yml or local-ci.ps1, LICENSE, THIRD_PARTY_NOTICES.md, and .gitignore. Do NOT use for
-  ongoing doc drift checks (use repo-sync).
+  Use when creating a new repository, scaffolding standard docs/CI, or adding missing
+  .agent-framework scaffolding to an existing repo that lacks it (no docs/ triad, root AGENTS.md,
+  or CI). Classifies GitHub-First vs. Top-Secret Local-Only and initializes docs/ (PRODUCT.md,
+  ARCHITECTURE.md, DECISIONS_AND_TRAPS.md), root AGENTS.md, ci.yml or local-ci.ps1, LICENSE,
+  THIRD_PARTY_NOTICES.md, and .gitignore. Do NOT use for doc drift checks or refreshing
+  already-scaffolded files against newer templates (use repo-sync Full Mode).
 ---
 
-# Repository Bootstrap & Template Upgrade Skill (`repo-bootstrap`)
+# Repository Bootstrap Skill (`repo-bootstrap`)
 
-Scaffolds or upgrades any repository using the canonical templates in `%USERPROFILE%\.agent-framework\templates\`.
+Scaffolds missing framework structure in any repository using the canonical templates in `%USERPROFILE%\.agent-framework\templates\`.
 
 ## Step-by-Step Procedure
 
@@ -20,7 +21,7 @@ Scaffolds or upgrades any repository using the canonical templates in `%USERPROF
    - **GitHub-Backed (`https://github.com/Mostakim2005/<repo>` present):** Use `.github/workflows/ci.yml` from `%USERPROFILE%\.agent-framework\templates\ci.yml`. Naming: `kebab-case` on GitHub, `Title Case` with spaces locally, or exact upstream casing for forks (`DeepTutor`, `GaussBoard`).
    - **Top-Secret Local-Only (No Remote):** Confirm via `skills/interactive-gate/SKILL.md` if unsure; **NEVER** create a GitHub repo, add a remote, push externally. Copy `%USERPROFILE%\.agent-framework\templates\local-ci.ps1` to repo root instead of `.github/workflows/`.
 
-2. **Scaffold Plain-Markdown `docs/` & Root `AGENTS.md` (Skip Existing Files Unless Upgrading):**
+2. **Scaffold Plain-Markdown `docs/` & Root `AGENTS.md` (Skip Existing Files; Refresh Them via repo-sync Full Mode):**
    - Copy starter templates from `%USERPROFILE%\.agent-framework\templates\`:
      - `PRODUCT.md` -> `docs/PRODUCT.md` (vision, UX feel, active features with `Verified By:`, wishlist)
      - `ARCHITECTURE.md` -> `docs/ARCHITECTURE.md` (system overview, tech stack rationale, core subsystems/flows, optional `path/to/file.ext :: symbolName` anchors, extension recipes)

@@ -308,6 +308,20 @@ function Sync-IncrementalFolder([string]$SourceDir, [string]$DestDir) {
     return @{ copied = $copied; removed = $removed }
 }
 
+function Resolve-RegistryRepo($Registry, [string]$Id) {
+    if (-not $Registry) { return $null }
+    foreach ($section in $Registry.PSObject.Properties) {
+        $val = $section.Value
+        if ($val -is [pscustomobject] -and ($val.PSObject.Properties.Name -contains $Id)) {
+            $item = $val.$Id
+            if ($item -and ($item.PSObject.Properties.Name -contains 'repo') -and $item.repo) {
+                return [string]$item.repo
+            }
+        }
+    }
+    return $null
+}
+
 function Sync-ManagedTree {
     param(
         [string]$Label,
@@ -735,6 +749,56 @@ if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
         }
     }
     Write-Host "  = Verified $syncedSkillCount core skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s) ($copiedTotal file(s) updated)." -ForegroundColor Gray
+}
+
+# Step 2b-project: Distribute project-specific skills from master into target repos
+if ($manifest.PSObject.Properties.Name -contains 'project_skills' -and $manifest.project_skills) {
+    $registryObj = $null
+    $registryPath = Join-Path $targetHome '.local\share\ecosystem-registry.json'
+    if (Test-Path -LiteralPath $registryPath -PathType Leaf) {
+        try {
+            $registryObj = ([System.IO.File]::ReadAllText($registryPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+        } catch {
+            Write-Warning "Failed to read ecosystem-registry.json at $registryPath : $($_.Exception.Message)"
+        }
+    }
+    $repoSkillMap = @{}
+    foreach ($psProp in $manifest.project_skills.PSObject.Properties) {
+        $psName = $psProp.Name
+        $srcDir = @($allBase | Where-Object { $_.Name -eq $psName }) | Select-Object -First 1
+        if (-not $srcDir) {
+            Write-Host "  [SKIP] Project skill '$psName' not found in $skillsSourceRoot" -ForegroundColor Yellow
+            continue
+        }
+        foreach ($tgt in @($psProp.Value)) {
+            $repoPath = $null
+            if ($tgt -and ($tgt.PSObject.Properties.Name -contains 'path') -and $tgt.path) {
+                $repoPath = [string]$tgt.path
+            } elseif ($tgt -and ($tgt.PSObject.Properties.Name -contains 'registry_id') -and $tgt.registry_id) {
+                $repoPath = Resolve-RegistryRepo -Registry $registryObj -Id ([string]$tgt.registry_id)
+                if (-not $repoPath) {
+                    Write-Host "  [SKIP] Project skill '$psName': registry_id '$($tgt.registry_id)' not resolved" -ForegroundColor Yellow
+                    continue
+                }
+            }
+            if (-not $repoPath -or -not (Test-Path -LiteralPath $repoPath -PathType Container)) {
+                Write-Host "  [SKIP] Project skill '$psName': target repo not found ($repoPath)" -ForegroundColor Yellow
+                continue
+            }
+            if (-not $repoSkillMap.ContainsKey($repoPath)) {
+                $repoSkillMap[$repoPath] = New-Object System.Collections.ArrayList
+            }
+            [void]$repoSkillMap[$repoPath].Add($srcDir)
+        }
+    }
+    foreach ($rEntry in $repoSkillMap.GetEnumerator()) {
+        $rPath = $rEntry.Key
+        $rDirs = [System.IO.DirectoryInfo[]]@($rEntry.Value)
+        $rDest = Join-Path $rPath '.agents\skills'
+        $rCopied = Sync-ManagedTree -Label "project:$rPath" -SourceDirs $rDirs -DestRoot $rDest -ManifestName '.agent-framework-managed.json' -ManifestKey 'skills'
+        $rNames = ($rDirs | ForEach-Object { $_.Name }) -join ', '
+        Write-Host "  [PROJECT] $rPath <- $rNames ($rCopied file(s) copied)" -ForegroundColor Gray
+    }
 }
 
 # Step 2c: Sync native plugins from plugins/* into plugin-capable harnesses with orphan pruning

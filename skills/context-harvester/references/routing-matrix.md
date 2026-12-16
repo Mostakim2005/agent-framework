@@ -3,8 +3,9 @@
 ## 1. One-Fact-One-Layer Routing Matrix
 
 Every surviving insight from the 4-Gate Capture Filter maps to **exactly one** canonical destination:
+For framework-level homes (Global `AGENTS.md`, harness overlay, skill, `references/`, script), the Placement Rubric in `skills/framework-authoring/SKILL.md` is canonical.
 
-| Captured Insight | Target Destination | Write Policy & Bloat Guardrail |
+| Captured Insight | Target Destination | Write Policy |
 | :--- | :--- | :--- |
 | Deterministic code/style/safety rule | **Linter / Formatter / Type Rule / Unit Test** | Prefer automated enforcement over Markdown prose. |
 | Cross-project universal workflow, style, or tool rule | **Global `AGENTS.md`** (`%USERPROFILE%\.agent-framework\AGENTS.md`) | Human approval mandatory via `interactive-gate`; fold concisely into Steps 1–7 and sync via Mode 3 (`sync-all.ps1`). |

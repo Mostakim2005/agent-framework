@@ -16,7 +16,7 @@ description: >-
 Distills durable human intent, preferences, uncommitted dead-end tombstones, and repeatable workflows from chat sessions into their single canonical home—and owns Global `AGENTS.md` Section 8 extraction and 6-harness sync.
 
 ## Core Invariants
-1. **One-Fact-One-Layer:** Never duplicate a rule across two files. Keep deep details in `docs/modules/` or skills, and leave only a 1-line pointer in `AGENTS.md`.
+1. **One-Fact-One-Layer:** Never duplicate a rule across two files; place each item per the Placement Rubric in `skills/framework-authoring/SKILL.md` and leave only a one-line pointer elsewhere.
 2. **Evidence Before Belief:** Verify architectural and code claims against live files/diffs before writing them to docs.
 3. **Tombstone Failures:** Record rejected approaches and failed checks in `docs/DECISIONS_AND_TRAPS.md` (`Rejected / Waived`) so future sessions never re-propose dead ends.
 4. **No Silent Global or Skill Edits:** Always present a Diff-First Proposal via `skills/interactive-gate/SKILL.md` before modifying Global `AGENTS.md`, creating/patching skills, or promoting `[Inferred]` items.
@@ -37,7 +37,7 @@ Distills durable human intent, preferences, uncommitted dead-end tombstones, and
 1. **Harvest Session Trace (Read-Only):** Scan conversation corrections, design pivots, uncommitted failed attempts, architectural changes, and repeatable workflows. Ignore raw tool-output spam.
 2. **Run 4-Gate Triage:** Drop ephemeral items; route deterministic checks to linters/tests; tag survivors with Durability (`permanent` / `project-lifetime` / `until-refactor`) and Provenance (`[Explicit]` / `[Inferred]`).
 3. **Route & Deduplicate:** Load [references/routing-matrix.md](references/routing-matrix.md). Map each item to exactly one canonical file; read the target file (and check existing skills) first to prevent duplicates.
-4. **Reconcile Conflicts & Guard Budgets:** Mark replaced decisions `Status: Superseded by <Title>` in `docs/DECISIONS_AND_TRAPS.md` (never silently delete history); add `Rejected / Waived` tombstones; keep Global/Project `AGENTS.md` lean by delegating deep details to `docs/modules/` or skills.
+4. **Reconcile Conflicts & Placement:** Mark replaced decisions `Status: Superseded by <Title>` in `docs/DECISIONS_AND_TRAPS.md` (never silently delete history); add `Rejected / Waived` tombstones; keep deep details out of Global/Project `AGENTS.md` per the Placement Rubric, delegating to `docs/modules/` or skills.
 5. **Diff-First Approval & Post-Write Chain:** Present the Consolidation Proposal table via `skills/interactive-gate/SKILL.md`. After confirmation, apply approved edits and chain cleanly:
    - Project `docs/` or `./AGENTS.md` edited -> run `skills/repo-sync/SKILL.md` Fast Mode (`docs_update.py --repo . --phase post --wake`).
    - Skill created or patched -> verify via `skills/framework-authoring/SKILL.md` (`sync_skill_index.py`, `ci_validate.py`, `unittest`).

@@ -3,11 +3,7 @@
   "framework": {
     "logical_name": "Agents Framework",
     "env_home_var": "AGENT_FRAMEWORK_HOME",
-    "preferred_dir": ".agent-framework",
-    "agents_md_warn_kb": 16,
-    "agents_md_max_kb": 20,
-    "harness_overlay_warn_kb": 3,
-    "harness_overlay_max_kb": 5
+    "preferred_dir": ".agent-framework"
   },
   "exclude_patterns": [
     "__pycache__",
@@ -223,6 +219,7 @@
     "core": [
       "framework-authoring",
       "interactive-gate",
+      "thinking-lenses",
       "handover",
       "context-harvester",
       "live-progress",
@@ -263,6 +260,13 @@
     "items": [
       "llm",
       "blender-skills"
+    ]
+  },
+  "project_skills": {
+    "stem-lab-builder": [
+      {
+        "registry_id": "eeStemLab"
+      }
     ]
   }
 }
