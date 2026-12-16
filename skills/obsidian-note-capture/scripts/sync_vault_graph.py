@@ -20,6 +20,7 @@ SKIP_DIRS = {
     "Backups",
     "Templates",
     "Inbox",
+    "Life OS",
     "attach",
     "Attachments",
     "Recordings",

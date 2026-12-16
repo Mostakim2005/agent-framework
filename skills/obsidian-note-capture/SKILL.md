@@ -15,6 +15,7 @@ Turns raw captures (Google Keep, X/Twitter, Reddit, Facebook, YouTube transcript
 
 ## Core Rules
 - **Single Source of Truth:** Always follow `C:\Users\kazir\Documents\Obsidian Vaults\Zettelkasten\AGENTS.md` (8-key YAML frontmatter including `Mastery: Unstudied | Learning | Solid | Mastered`, 5 `Type` values, multi-parent `Go Up`, `Inbox/` staging, and Folder Routing Table).
+- **Naming & Alias Hygiene:** Follow `AGENTS.md` §9 (Title Case noun phrases, context in parens, zero underscore/kebab slugs or course codes; keep only real search-handle aliases — ban self-aliases and cross-note title collisions).
 - **In-Note Summary Standard:** Every new or updated non-stub note starts with a `> [!abstract] Summary` callout (2–4 concise bullets) directly under `# Title` — for instant human skimming and cheap lines 1–25 AI scanning.
 - **Triage Card Gate (Mandatory):** Never write directly to `Zettelkasten` on raw captures without first presenting a compact **Triage Card** (or one merged table for batches like Google Keep) via `interactive-gate` / `ask_question` and getting user approval.
 

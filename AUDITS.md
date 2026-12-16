@@ -132,6 +132,7 @@ Aggressively reduce complexity without losing real capability.
 Evaluate macro-level design choices limiting reliability, extensibility, or maintainability.
 
 * **Key Architectural Bottlenecks:** Flag storage format limits, tight host coupling, blocking pipelines, or fragile client-server boundaries, proposing concrete upgrades with trade-offs.
+* **Hole-in-the-Bucket Triage:** Flag load-bearing structural leaks (broken core invariants, cascading instability, or leaky foundations) that invalidate higher-level features or optimizations so they are fixed in Phase 1 before Phase 3/4 additions.
 * **Fault Isolation & Resilience:** Verify error boundaries and graceful degradation when optional services (e.g., local proxies, plugins, network) are offline.
 * **Standalone / Shared Readiness:** When auditing a plugin or script outgrowing its host, specify the core decoupling and CLI/API/shared-library extraction path.
 
