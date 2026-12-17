@@ -4,7 +4,7 @@
     {
       "id": "android-cli-plugin",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/android-cli-plugin",
       "enabled": true,
       "status": "active"
     },
@@ -18,14 +18,14 @@
     {
       "id": "canva",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-partners/plugin/canva",
       "enabled": true,
       "status": "active"
     },
     {
       "id": "chrome-devtools-plugin",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/chrome-devtools-plugin",
       "enabled": true,
       "status": "active"
     },
@@ -39,49 +39,49 @@
     {
       "id": "context7",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-partners/plugin/context7",
       "enabled": true,
       "status": "active"
     },
     {
       "id": "gcalendar",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/gcalendar",
       "enabled": true,
       "status": "active"
     },
     {
       "id": "gdocs",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/gdocs",
       "enabled": true,
       "status": "active"
     },
     {
       "id": "gdrive",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/gdrive",
       "enabled": true,
       "status": "active"
     },
     {
       "id": "gemini-api",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/gemini-api",
       "enabled": true,
       "status": "active"
     },
     {
       "id": "gmail",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/gmail",
       "enabled": true,
       "status": "active"
     },
     {
       "id": "gsheets",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/gsheets",
       "enabled": true,
       "status": "active"
     },
@@ -102,14 +102,14 @@
     {
       "id": "modern-web-guidance-plugin",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-official/plugin/modern-web-guidance-plugin",
       "enabled": true,
       "status": "active"
     },
     {
       "id": "obsidian",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-partners/plugin/obsidian",
       "enabled": true,
       "status": "active"
     },
@@ -123,7 +123,7 @@
     {
       "id": "superpowers",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-partners/plugin/superpowers",
       "enabled": false,
       "status": "pending-removal",
       "notes": "Unique parts merged into framework; uninstall via Antigravity Plugins UI."
@@ -131,7 +131,7 @@
     {
       "id": "tavily",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-partners/plugin/tavily",
       "enabled": true,
       "status": "active"
     },
@@ -145,7 +145,7 @@
     {
       "id": "virustotal",
       "kind": "marketplace",
-      "marketplace_id": null,
+      "marketplace_id": "antigravity-plugins-partners/plugin/virustotal",
       "enabled": true,
       "status": "active"
     },

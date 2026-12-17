@@ -40,7 +40,7 @@ Creates a tight, disposable snapshot so a fresh chat, a different agent harness,
    * [Max 3 short bullets of session-specific traps or failed attempts]
 
    ## Weak-Model / Low-Quota Fallback Mode
-   * Skip heavy audits (`AUDITS.md`, `UIUX.md`) and broad repo exploration.
+   * Skip heavy audits (`code-audit`, `uiux-audit`) and broad repo exploration.
    * Use `./AGENTS.md` (**Run & Recover**) and `docs/RUNBOOK.md` (`doctor.bat`) to operate or verify the app.
    * Execute only the scoped steps above; defer new features or large refactors until a stronger model is available.
    ```

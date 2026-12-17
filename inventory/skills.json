@@ -327,7 +327,7 @@
       "pack": "vendored",
       "path": "vendor/skills/excalidraw-diagram-skill",
       "source": "third-party",
-      "source_url": null,
+      "source_url": "https://github.com/nicepkg/OpenCode",
       "ref": "unknown",
       "license": "none-found",
       "status": "active"
@@ -371,7 +371,7 @@
       "pack": "vendored",
       "path": "vendor/skills/markdown-mermaid-writing",
       "source": "third-party",
-      "source_url": null,
+      "source_url": "https://github.com/SuperiorByteWorks-LLC/agent-project",
       "ref": "unknown",
       "license": "none-found",
       "status": "active"
@@ -404,7 +404,7 @@
       "pack": "vendored",
       "path": "vendor/skills/matplotlib",
       "source": "third-party",
-      "source_url": null,
+      "source_url": "https://github.com/matplotlib/matplotlib",
       "ref": "unknown",
       "license": "none-found",
       "status": "active"
@@ -437,7 +437,7 @@
       "pack": "vendored",
       "path": "vendor/skills/sympy",
       "source": "third-party",
-      "source_url": null,
+      "source_url": "https://github.com/sympy/sympy",
       "ref": "unknown",
       "license": "none-found",
       "status": "active"

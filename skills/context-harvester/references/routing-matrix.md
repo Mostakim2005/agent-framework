@@ -3,7 +3,7 @@
 ## 1. One-Fact-One-Layer Routing Matrix
 
 Every surviving insight from the 4-Gate Capture Filter maps to **exactly one** canonical destination:
-For framework-level homes (Global `AGENTS.md`, harness overlay, skill, `references/`, script), the Placement Rubric in `skills/framework-authoring/SKILL.md` is canonical.
+For framework-level homes (Global `AGENTS.md`, `hooks/`/`checkpoint.py`, skill, `references/`, script), the Placement Rubric in `skills/framework-authoring/SKILL.md` is canonical.
 
 | Captured Insight | Target Destination | Write Policy |
 | :--- | :--- | :--- |

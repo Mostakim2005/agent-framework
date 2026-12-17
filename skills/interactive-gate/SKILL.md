@@ -32,7 +32,7 @@ Route every decision gate by the tools actually available in your active session
 1. **Multi-Decision Forks (2+ decisions or 3+ options):** Use `### D1: <Short Title> (Exclusive)` or `(Composable)` and a compact table (`Option | Pros | Cons | Hybrid / Notes`, omitting `Hybrid / Notes` on Exclusive).
 2. **Simple 1-Question Forks:** Concise bulleted trade-offs paired directly with the active decision gate.
 3. **Matching Labels:** Use identical Option Labels across prose, visual preview, and picker (prefix top pick with `(Recommended) ` + 1-line `— what this does` hint).
-4. **Exclusive vs. Composable Labels (lens 3):** Label each decision `(Exclusive — pick 1 + optional Other notes)` (omit Hybrid from its table) or `(Composable)` (surface a Hybrid/Combined option), and enable multi-select when `multi_select_question: true` so the user can pick AND type extra context.
+4. **Exclusive vs. Composable Labels (lens 3):** Label each decision `(Exclusive — pick 1 + optional Other notes)` (omit Hybrid from its table) or `(Composable)` (surface a Hybrid/Combined option), and enable multi-select when the host's structured question tool supports multi-select so the user can pick AND type extra context.
 
 ## 3. Iterative Convergence & Plan Handoff
 - After each user reply, check whether choices unlocked downstream decisions or conflicts. If yes, open the next round with `Locked: D1=... | Newly Unlocked: D3...`, run a fresh `thinking-lenses` pass + `D3/D4` table, and re-invoke the gate.

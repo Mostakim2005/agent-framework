@@ -20,7 +20,7 @@ Distills durable human intent, preferences, uncommitted dead-end tombstones, and
 2. **Evidence Before Belief:** Verify architectural and code claims against live files/diffs before writing them to docs.
 3. **Tombstone Failures:** Record rejected approaches and failed checks in `docs/DECISIONS_AND_TRAPS.md` (`Rejected / Waived`) so future sessions never re-propose dead ends.
 4. **No Silent Global or Skill Edits:** Always present a Diff-First Proposal via `skills/interactive-gate/SKILL.md` before modifying Global `AGENTS.md`, creating/patching skills, or promoting `[Inferred]` items.
-5. **Freshness Boundary:** For code-vs-docs drift or stale-anchor audits, delegate to `skills/repo-sync/SKILL.md` (`check_sync.py`) and `skills/code-audit/SKILL.md` (`AUDITS.md` Modules 6 & 13)—never duplicate them here.
+5. **Freshness Boundary:** For code-vs-docs drift or stale-anchor audits, delegate to `skills/repo-sync/SKILL.md` (`check_sync.py`) and `skills/code-audit/SKILL.md` (`skills/code-audit/references/AUDITS.md` Modules 6 & 13)—never duplicate them here.
 
 ## The 4-Gate Capture Filter (Run Before Routing Anything)
 

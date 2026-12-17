@@ -76,6 +76,44 @@ if ($regObj -and ($regObj.PSObject.Properties.Name -contains 'contract') -and $r
     }
 }
 
+# 1b. Agents Framework inventory ledgers (skills, plugins, project-types) + reinstall checklist
+$fwRoot = Split-Path -Parent $PSScriptRoot
+$invSrcDir = Join-Path $fwRoot 'inventory'
+if (Test-Path -LiteralPath $invSrcDir -PathType Container) {
+    $invOutDir = Join-Path $manifestsDir 'framework-inventory'
+    Invoke-CleanFolderCopy -SourceDir $invSrcDir -DestDir $invOutDir
+    Write-Host '  -> Copied Agents Framework inventory/*.json' -ForegroundColor Green
+
+    $reinstallLines = New-Object System.Collections.Generic.List[string]
+    $reinstallLines.Add('# Framework Reinstall Inventory')
+    $reinstallLines.Add('')
+    $reinstallLines.Add('## Marketplace Plugins (`inventory/plugins.json`)')
+    $pInvPath = Join-Path $invSrcDir 'plugins.json'
+    if (Test-Path -LiteralPath $pInvPath -PathType Leaf) {
+        $pInv = ([System.IO.File]::ReadAllText($pInvPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+        foreach ($pl in @($pInv.plugins)) {
+            if ($pl.kind -eq 'marketplace' -and $pl.status -eq 'active') {
+                $mid = if ($pl.marketplace_id) { [string]$pl.marketplace_id } else { '(search marketplace by name)' }
+                $reinstallLines.Add("- $($pl.id): $mid")
+            }
+        }
+    }
+    $reinstallLines.Add('')
+    $reinstallLines.Add('## Vendored Third-Party Skills (`inventory/skills.json`)')
+    $sInvPath = Join-Path $invSrcDir 'skills.json'
+    if (Test-Path -LiteralPath $sInvPath -PathType Leaf) {
+        $sInv = ([System.IO.File]::ReadAllText($sInvPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+        foreach ($sk in @($sInv.skills)) {
+            if ($sk.kind -eq 'vendored' -and $sk.status -eq 'active') {
+                $surl = if ($sk.source_url) { [string]$sk.source_url } else { '(local copy / unknown upstream)' }
+                $reinstallLines.Add("- $($sk.id): $surl (license: $($sk.license))")
+            }
+        }
+    }
+    [System.IO.File]::WriteAllText((Join-Path $manifestsDir 'REINSTALL_INVENTORY.md'), (($reinstallLines -join "`n") + "`n"), $utf8NoBom)
+    Write-Host '  -> Generated manifests/REINSTALL_INVENTORY.md' -ForegroundColor Green
+}
+
 # 2. Winget installed apps list
 if (-not $SkipWinget) {
     $wingetCmd = Get-Command winget -ErrorAction SilentlyContinue
@@ -127,7 +165,7 @@ $notes = @(
     '1. Install base tools: `winget import -i manifests\winget-apps.json --accept-package-agreements --accept-source-agreements`',
     '2. Clone Agents Framework (`Mostakim2005/agent-framework`) to `%USERPROFILE%\.agent-framework` and run `.\run-sync.bat`.',
     '3. Restore `manifests\ecosystem-registry.json` -> `%USERPROFILE%\.local\share\ecosystem-registry.json`.',
-    '4. Restore `custom-plugins\*` -> `%USERPROFILE%\.gemini\config\plugins\`.',
+    '4. Restore `custom-plugins\*` -> `%USERPROFILE%\.gemini\config\plugins\` and reinstall marketplace plugins / vendored skills listed in `manifests\REINSTALL_INVENTORY.md`.',
     '5. Restore `ecosystem-secrets.json` separately from your encrypted Kopia/CloudManager vault, then run `sync_mcps.py --wire-ecosystem`.'
 ) -join "`n"
 [System.IO.File]::WriteAllText((Join-Path $OutDir 'RESTORE_NOTES.md'), "$notes`n", $utf8NoBom)

@@ -88,6 +88,8 @@ def main() -> int:
     for req in (
         "README.md",
         "AGENTS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/DECISIONS_AND_TRAPS.md",
         "skills/code-audit/references/AUDITS.md",
         "skills/uiux-audit/references/UIUX.md",
         "inventory/skills.json",
@@ -285,7 +287,30 @@ def main() -> int:
         elif rel.startswith("skills/") and agents_text and (rel not in agents_text and expected_name not in agents_text):
             errors.append(f"Discovered skill not referenced in AGENTS.md: {rel}")
 
-    # Manifest v2 harness schema + harnesses/*.md BOM checks
+    # Mechanical stale-reference guard (forbid deleted overlay/legacy paths in active docs & skills)
+    forbidden_legacy_tokens = (
+        "harnesses/<id>.md",
+        "harnesses/*.md",
+        "harnesses/antigravity.md",
+        "-CompileOverlays",
+        "game-development/skills",
+    )
+    checked_mds = (
+        [ROOT / "AGENTS.md", ROOT / "README.md", ROOT / "docs" / "RUNBOOK.md"]
+        + sorted((ROOT / "skills").rglob("*.md"))
+        + sorted((ROOT / "plugins").rglob("*.md"))
+        + sorted((ROOT / "project-skills").rglob("*.md"))
+    )
+    for md_file in checked_mds:
+        if not md_file.is_file():
+            continue
+        md_text = md_file.read_text(encoding="utf-8", errors="ignore")
+        rel_md = md_file.relative_to(ROOT).as_posix()
+        for tok in forbidden_legacy_tokens:
+            if tok in md_text:
+                errors.append(f"Stale legacy reference '{tok}' found in {rel_md}")
+
+    # Manifest v2 harness schema
     required_caps = {
         "structured_question",
         "multi_select_question",

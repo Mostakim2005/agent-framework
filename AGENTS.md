@@ -27,6 +27,7 @@
    - *While Building:* `uiux-audit` craft sheets (`references/<domain>/GUIDE.md`) + `modern-web-guidance`/`impeccable` (UI edits), `app-optimize` (matching `references/*.md` on perf-sensitive code), `chrome-devtools` (live web/Electron debug), `context-harvester` (Quick Capture on `"remember X"`), `handover` (only if pausing mid-task).
    - *After Editing / Finishing:* Steps 6–7 own the post-edit, milestone, and pre-compact triggers (`repo-sync`, scoped `uiux-audit`, `context-harvester`, `ops-kit`).
 4. End every turn that activated skills with `Skills used: <names>`.
+5. **Master-Copy-First:** Never edit installed copies under `~/.agents/skills/` or `~/.gemini/config/plugins/` directly; always edit the master in `%USERPROFILE%\.agent-framework\` and distribute via `sync-all.ps1`.
 
 ## Step 3 — Triage & Branch (Before Editing)
 - **Universal Question Rule (All Tasks & Skills):** Route every question, confirmation gate, or multi-option decision for the user through `skills/interactive-gate/SKILL.md`, which picks the method (picker, grilling loop, visual preview, or NATO text fallback) from the tools available in your session. **ALWAYS-ON PICKER RULE:** When your host exposes a structured question tool, calling it (with multi-select enabled) is your primary action that turn, never text-only options, even when the user asks to be grilled or asks what they are missing. For minor two-way-door details, pick a safe default and state it instead of asking.

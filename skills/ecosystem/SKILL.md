@@ -62,4 +62,5 @@ python "%USERPROFILE%\.agent-framework\skills\ecosystem\scripts\ecosystem_tool.p
 
 ## Ownership Boundary
 - **Owns:** `ecosystem-registry.json`, `%LOCALAPPDATA%\SharedLibraries`, localhost port allocation, `PC Manager/contracts/`, cross-repo initiatives, `projectTypes` bindings (`inventory/project-types.json`), and contract drift validation (`ecosystem_doctor.py --contract`).
+- **Stable Type/ID Binding:** Always bind project-specific skills and cross-repo configs to stable generic `projectTypes` and camelCase registry IDs (never mutable project display names).
 - **Delegates:** Code-to-doc and doc-to-doc edits belong to `repo-sync`; GitNexus/Serena code intelligence belongs to `code-intel`.

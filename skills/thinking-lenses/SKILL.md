@@ -24,14 +24,14 @@ The shared reasoning toolkit for every plan, pushback, and self-check. `interact
 2. **ROI & Friction Test:** Weigh user/agent value against ongoing upkeep, CI friction, complexity, context/token cost, and whether the agent/platform already handles it by default (`Keep / Simplify / Defer / Drop`) *before* building. Measure value by function (does it change behavior or outcomes?), never by proxies such as byte or line counts.
 3. **Mutually Exclusive vs. Composable:** Classify every decision. **Exclusive (Either/Or):** only one option can hold. **Composable:** options combine, so surface a Hybrid/Combined path instead of a false Either/Or. (Labeling and picker rules: `interactive-gate` Section 2.)
 4. **Build vs. Reuse / Composable Hybrid:** Check existing OSS libraries, stdlib tools, `ecosystem-registry.json`, and `%LOCALAPPDATA%\SharedLibraries` before writing custom code.
-5. **Pre-Mortem ("How does this break in 3 months?"):** Surface the top 2–3 realistic failure modes (Windows quirks, offline failure, weak-model usability, or `docs/DECISIONS_AND_TRAPS.md` conflicts).
+5. **Pre-Mortem ("How does this break in 3 months?"):** Surface the top 2–3 realistic failure modes (Windows quirks, offline failure, weak-model usability, binding configs/registries to mutable project/entity names instead of stable generic types/IDs + aliases, or `docs/DECISIONS_AND_TRAPS.md` conflicts).
 6. **One-Way vs. Two-Way Door (Reversibility):** Spend grilling rounds on hard-to-undo choices (schemas, storage formats, repo splits, public APIs); pick safe defaults for easily reversible choices.
 7. **Hole in the Bucket (Fix Load-Bearing Leaks First):** Before pouring new features, polish, or workarounds into a leaky system, check whether a foundational defect (broken core invariant, data/memory leak, flaky architecture, or failing runtime/build) will actively undermine or sink the new work. Push back to plug the hole first—strictly scoped to load-bearing leaks, never unrelated yak-shaving.
 8. **Fit to Context (Adapt, Don't Force One Size):** Treat every framework default (process step, doc set, naming, tooling, test depth, report format) as a starting point, not a mold. Check the context before applying it:
    - **Stakes & reversibility** (lens 6): a typo fix and a schema migration do not deserve the same ceremony.
    - **Project type, size & stage:** prototype vs. production, script vs. app, Local-Only vs. GitHub-backed, solo vs. shared.
    - **Existing conventions:** the repo's naming, layout, idioms, and language style win over framework habits; follow the local pattern unless it is the bug.
-   - **Harness & environment:** what the host can do (`harnesses/<id>.md`), OS quirks, offline services.
+   - **Harness & environment:** available host tools, OS quirks, offline services.
    - **The user:** stated intent, expertise, and what they actually need from this turn.
    Invariants never adapt (see `AGENTS.md` **Fit to Context**). When you deviate from a default, say so in one line: `Adapting: <what> because <why>`. **Red flag:** adapting as an excuse to skip work that matters. When unsure whether a step is needed, do it lightly instead of dropping it.
 

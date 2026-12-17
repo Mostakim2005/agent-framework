@@ -17,7 +17,7 @@ Operational guide for humans and non-frontier models (AA Index 30–35) to verif
 | Subsystem | Canonical Script / File | Role |
 | :--- | :--- | :--- |
 | **Global Rules** | `AGENTS.md` | Always-on invariants, triage gate, lifecycle skill triggers, and 1-line skill index |
-| **Harness Sync** | `sync-manifest.json` (v2) + `harnesses/*.md` + `sync-all.ps1` | Links `AGENTS.md` (or compiles per-harness overlays via `-CompileOverlays`) + incrementally copies skills/plugins across 6 harnesses & 4 skill roots, then refreshes `doc-graph.json` + incremental RAG sync |
+| **Harness Sync & Hooks** | `sync-manifest.json` + `inventory/*.json` + `hooks/` + `sync-all.ps1` | Links `AGENTS.md` across 6 harnesses, delivers core+vendored skills once to `~/.agents/skills`, syncs own plugins + `project-skills/` by `projectTypes`, merges Antigravity `hooks.json` (`scripts/checkpoint.py`), and refreshes `doc-graph.json` + RAG sync. See `docs/ARCHITECTURE.md`, `docs/DECISIONS_AND_TRAPS.md`, and `docs/SKILL_INTAKE.md`. |
 | **Doc Impact Graph** | `skills/repo-sync/scripts/doc_graph.py` | Bidirectional `code <-> doc` & `@contract::` graph with exact `heading (L#)` locations + SHA-256 incremental `sync-rag` into `RAG Manager` (`codebase-docs`) |
 | **Shared Contracts** | `PC Manager/contracts/` + `ecosystem_doctor.py --contract` | Modular single source of truth for ports, security, Pentagram interop, and active initiatives |
 | **Directive Governance** | `skills/framework-authoring/SKILL.md` + `scripts/sync_skill_index.py` + `scripts/ci_validate.py` | Enforces placement, duplicate-directive checks, wording/sequencing quality, negative triggers, pack membership, and project-skill distribution |

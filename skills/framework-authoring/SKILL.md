@@ -1,10 +1,10 @@
 ---
 name: framework-authoring
 description: >-
-  Use when adding, updating, moving, merging, or splitting skills, universal rules, helper scripts,
-  or templates in Agents Framework (.agent-framework); when deciding whether a directive belongs in
-  global AGENTS.md, a harness overlay, a skill, a references/ file, a script/test, or project docs;
-  when distributing a project-specific skill into a project repo; or when asked to self-diagnose the
+  Use when adding, updating, moving, merging, or splitting skills, universal rules, hooks/checkpoints,
+  inventory entries, project-type skills, helper scripts, or templates in Agents Framework
+  (.agent-framework); when deciding whether a directive belongs in global AGENTS.md, a skill, a
+  references/ file, hooks/scripts/tests, or project docs; or when asked to self-diagnose the
   framework for misplaced, duplicated, ambiguous, or mis-sequenced directives. Do NOT use for
   project-specific repo docs (use repo-sync) or harvesting session preferences (use
   context-harvester).
@@ -18,12 +18,12 @@ Keeps every directive in its right home, stated once, worded so it has one readi
 | Home | Put it here when | Examples |
 | :--- | :--- | :--- |
 | Global `AGENTS.md` | It must shape behavior before any skill is chosen, or applies to most tasks in every harness, and can be stated as a principle, invariant, gate, or one-line trigger. It is loaded every turn in all harnesses; harnesses with `skills_discovery: false` only find skills through its Skill Index. | Fit to Context, Universal Question Rule, Step gates, Skill Index lines |
-| `harnesses/<id>.md` | It is true for one host only (tool names, daemon flags, MCP formats). | Picker tool binding, background-shell flag |
-| `skills/<name>/SKILL.md` | It is a procedure, checklist, or domain workflow needed only for certain tasks. | `repo-sync` modes, `thinking-lenses` |
+| `sync-manifest.json` + `hooks/` + `scripts/checkpoint.py` + `~/.git-hooks/` | Harness adapter mechanics (MCP formats, skill roots, hooks) or recurring must-not-skip lifecycle checks enforced mechanically instead of prose. | Antigravity `hooks.json`, `checkpoint.py boot`/`finish`, global `post-commit` |
+| `skills/<name>/SKILL.md` | It is a procedure, checklist, or domain workflow needed only for certain tasks. | `repo-sync` modes, `thinking-lenses`, `code-intel` |
 | `skills/<name>/references/*.md` | Only some branches of the skill need it (domain sheet, prompt template, lookup table). Split by *when it is needed*, never by length. | `uiux-audit` domain guides, `nato-fallback.md` |
-| `scripts/` + `tests/` + `ci_validate.py` | A machine can check it deterministically. Enforce it in code, not prose. | Skill Index parity, frontmatter, duplicate directives |
+| `scripts/` + `tests/` + `ci_validate.py` | A machine can check it deterministically. Enforce it in code, not prose. | Skill Index parity, frontmatter, stale-ref guard, duplicate directives |
 | Project `./AGENTS.md` / `docs/` | It is true for one repo only. | Ports, repo traps |
-| Project `.agents/skills/<name>/` | A skill serves one project. Keep the master here and distribute it (Section 5). | `stem-lab-builder` |
+| `project-skills/<name>/` + `inventory/project-types.json` | A skill serves a generic project type (`game-dev`, `stem-lab`, `library-catalog`). Keep the master here and distribute by `projectTypes` (Section 5). | `game-optimize`, `stem-lab-builder`, `alexandria-library` |
 
 ## 2. Directive Quality Check (Run on Every New or Edited Directive)
 1. **Placement:** Is it in the right home per Section 1?
@@ -45,15 +45,15 @@ Runtime or upload limits with a technical reason (e.g., the 350 KB Gemini Web at
 2. `description` MUST state both:
    - **Positive trigger:** *"Use when..."* (concrete task keywords).
    - **Negative trigger:** *"Do NOT use for..."* (prevents trigger collisions with sibling skills).
-3. Register the skill in `sync-manifest.json` under one pack (`core`, `dev-workflow`, `audit`, or `system-ops`).
+3. Register the skill in `inventory/skills.json` (`id`, `kind`, `pack`, `path`, `source`, `source_url`, `ref`, `license`, `status`). Third-party skills live in `vendor/skills/` (gitignored unless permissively licensed and `<= 5 MB`).
 4. Add a compact 1-line trigger in `AGENTS.md` (`Skill Index`) and update `README.md`.
 5. **Baseline-test before finalizing:** Run a realistic failure scenario (or dry prompt) without vs. with the skill, verify trigger keywords match without colliding with sibling skills, and patch any loophole the test exposes.
-6. Layout: `skills/<kebab-name>/SKILL.md` + optional `references/`, `scripts/*.py` (Python 3 stdlib), and `tests/test_<name>.py`. If the skill serves one project, also register it under `project_skills` (Section 5).
+6. Layout: `skills/<kebab-name>/SKILL.md` (or `plugins/<plugin>/skills/<kebab-name>/SKILL.md` / `project-skills/<kebab-name>/SKILL.md`) + optional `references/`, `scripts/*.py` (Python 3 stdlib), and `tests/test_<name>.py`.
 
-## 5. Project-Specific Skills (Master Here, Copies in Projects)
-- The master copy always lives in `skills/<name>/`; edit only the master.
-- Register targets in `sync-manifest.json` -> `project_skills`: `{"<skill>": [{"registry_id": "<ecosystem-registry id>"} or {"path": "<absolute repo path>"}]}`.
-- `sync-all.ps1` mirrors each master into `<repo>/.agents/skills/<name>/` (overwriting project-side edits and pruning removed files) and never commits or pushes the target repo.
+## 5. Master-Copy-First & Project-Type Skills
+- **Master-Copy-First:** Never edit installed copies under `~/.agents/skills/` or `~/.gemini/config/plugins/` directly; always edit the master in `.agent-framework` (`skills/`, `vendor/skills/`, `plugins/`, `project-skills/`) and distribute via `sync-all.ps1`.
+- **Project-Type Skills (`project-skills/`):** Bind project-scoped skills to generic project types + aliases in `inventory/project-types.json` (`game-dev`, `stem-lab`, `library-catalog`), never mutable project names.
+- Tag target repos with `"projectTypes": ["<type-id>"]` in `~/.local/share/ecosystem-registry.json`. `sync-all.ps1` mirrors matching masters into `<repo>/.agents/skills/<name>/` (overwriting project-side edits and pruning removed files) and never commits or pushes the target repo.
 
 ## 6. Self-Diagnosis Mode
 Trigger: "self-diagnose / audit the framework", after adding several rules in one session, or when an agent misfollows a rule.
