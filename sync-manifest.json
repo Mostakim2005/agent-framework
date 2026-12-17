@@ -235,6 +235,7 @@
       "obsidian-note-capture",
       "issue-spec-doc",
       "stem-lab-builder",
+      "alexandria-library",
       "code-review-rigor",
       "using-git-worktrees",
       "upstream-merge",
@@ -266,6 +267,11 @@
     "stem-lab-builder": [
       {
         "registry_id": "eeStemLab"
+      }
+    ],
+    "alexandria-library": [
+      {
+        "registry_id": "alexandriaBooks"
       }
     ]
   }

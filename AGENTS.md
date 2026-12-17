@@ -79,6 +79,7 @@
 - `skills/repo-sync/SKILL.md` — Unified code-to-docs sync: Inbox `TEMP_SYNC_*.md`, Fast Mode (`docs_update.py` impact/RAG), and Full Mode (`check_sync.py` drift/templates).
 - `skills/issue-spec-doc/SKILL.md` — Investigate user bugs/features/UI feedback against code + device and write `TEMP_PLAN_*.md` fix specs without editing app code.
 - `skills/stem-lab-builder/SKILL.md` — Build/launch modular EE STEM Lab animations, schematics, SharedLibraries UIs & RAG book refs.
+- `skills/alexandria-library/SKILL.md` — Search, sync, audit, and acquire books in `E:\Books` via `catalogs/` scripts and `zacc` + `zlib` CLI.
 - `skills/ops-kit/SKILL.md` — Milestone `RUNBOOK.md`, `doctor.py`/`doctor.bat`, and repo scripts/skills.
 - `skills/ecosystem/SKILL.md` — Local app/port/CLI/`SharedLibraries` lookup, registration, MCP sync & health (`ecosystem_tool.py`, `sync_mcps.py`, `ecosystem_doctor.py`).
 - `skills/app-optimize/SKILL.md` — Proactive app perf architecture & measure-first profiling loop (SQLite, UI, network, media, Go/Python/TS/Kotlin/C#).
