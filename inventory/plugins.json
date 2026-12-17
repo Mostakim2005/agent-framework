@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "id": "android-cli-plugin",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "blender-skills",
+      "kind": "own-framework",
+      "source": "plugins/blender-skills",
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "canva",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "chrome-devtools-plugin",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "context-monitor",
+      "kind": "own-repo",
+      "source": "C:\\Users\\kazir\\Documents\\Agentic Harness\\Antigravity Plugins\\antigravity-context-monitor",
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "context7",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "gcalendar",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "gdocs",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "gdrive",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "gemini-api",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "gmail",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "gsheets",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "interfaces",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "llm",
+      "kind": "own-framework",
+      "source": "plugins/llm",
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "modern-web-guidance-plugin",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "obsidian",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "study-pentagram",
+      "kind": "own-framework",
+      "source": "plugins/study-pentagram",
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "superpowers",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": false,
+      "status": "pending-removal",
+      "notes": "Unique parts merged into framework; uninstall via Antigravity Plugins UI."
+    },
+    {
+      "id": "tavily",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "topic-manager",
+      "kind": "own-framework",
+      "source": "plugins/topic-manager",
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "virustotal",
+      "kind": "marketplace",
+      "marketplace_id": null,
+      "enabled": true,
+      "status": "active"
+    },
+    {
+      "id": "obsidian-suite",
+      "kind": "own-framework",
+      "source": "plugins/obsidian-suite",
+      "enabled": true,
+      "status": "active"
+    }
+  ]
+}

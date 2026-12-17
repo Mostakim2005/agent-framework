@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "types": {
+    "game-dev": {
+      "aliases": ["game development", "games", "godot", "unity", "threejs game"],
+      "description": "Game development projects (2D/3D engines, shaders, asset pipelines, FPS/VRAM optimization).",
+      "skills": ["game-optimize"]
+    },
+    "stem-lab": {
+      "aliases": ["ee stem lab", "stem visualizer", "physics lab"],
+      "description": "Interactive STEM and Electrical Engineering animations, schematics, and RAG-grounded topic labs.",
+      "skills": ["stem-lab-builder"]
+    },
+    "library-catalog": {
+      "aliases": ["alexandria", "books library", "zlib catalog"],
+      "description": "Personal book library cataloging, deduplication, and Z-Library acquisition workflows.",
+      "skills": ["alexandria-library"]
+    }
+  }
+}

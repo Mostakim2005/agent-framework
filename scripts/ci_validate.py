@@ -88,8 +88,11 @@ def main() -> int:
     for req in (
         "README.md",
         "AGENTS.md",
-        "AUDITS.md",
-        "UIUX.md",
+        "skills/code-audit/references/AUDITS.md",
+        "skills/uiux-audit/references/UIUX.md",
+        "inventory/skills.json",
+        "inventory/plugins.json",
+        "inventory/project-types.json",
         "LICENSE",
         ".gitignore",
         "sync-manifest.json",
@@ -197,15 +200,39 @@ def main() -> int:
     if product_path.is_file() and "**Verified By:**" not in product_path.read_text(encoding="utf-8"):
         errors.append("templates/PRODUCT.md is missing '**Verified By:**' test anchor field")
 
-    skill_mds = sorted((ROOT / "skills").glob("*/SKILL.md")) + sorted(
-        (ROOT / "plugins").glob("*/skills/*/SKILL.md")
+    skill_mds = (
+        sorted((ROOT / "skills").glob("*/SKILL.md"))
+        + sorted((ROOT / "plugins").glob("*/skills/*/SKILL.md"))
+        + sorted((ROOT / "project-skills").glob("*/SKILL.md"))
     )
     if not skill_mds:
-        errors.append("No SKILL.md files discovered under skills/ or plugins/")
+        errors.append("No SKILL.md files discovered under skills/, plugins/, or project-skills/")
 
-    pack_members: set[str] = set()
-    for items in (manifest.get("packs") or {}).values():
-        pack_members.update(items or [])
+    inv_skills_path = ROOT / "inventory/skills.json"
+    inv_skill_ids: set[str] = set()
+    if inv_skills_path.is_file():
+        try:
+            inv_data = json.loads(inv_skills_path.read_text(encoding="utf-8"))
+            for item in inv_data.get("skills") or []:
+                if isinstance(item, dict) and item.get("id"):
+                    inv_skill_ids.add(str(item["id"]))
+                    if item.get("status") == "active" and item.get("kind") in {"own", "plugin", "project"}:
+                        p_rel = str(item.get("path") or "")
+                        if not p_rel or not (ROOT / p_rel / "SKILL.md").is_file():
+                            errors.append(f"inventory/skills.json active {item.get('kind')} skill '{item['id']}' missing SKILL.md at {p_rel}")
+        except Exception as exc:
+            errors.append(f"inventory/skills.json invalid JSON: {exc}")
+
+    inv_pt_path = ROOT / "inventory/project-types.json"
+    if inv_pt_path.is_file():
+        try:
+            pt_data = json.loads(inv_pt_path.read_text(encoding="utf-8"))
+            for pt_name, pt_cfg in (pt_data.get("types") or {}).items():
+                for sk in (pt_cfg or {}).get("skills") or []:
+                    if not (ROOT / "project-skills" / sk / "SKILL.md").is_file():
+                        errors.append(f"inventory/project-types.json type '{pt_name}' references missing project-skills/{sk}/SKILL.md")
+        except Exception as exc:
+            errors.append(f"inventory/project-types.json invalid JSON: {exc}")
 
     plugin_gateways: dict[str, tuple[str, str, str]] = {}
     for plugin_json in sorted((ROOT / "plugins").glob("*/plugin.json")):
@@ -247,15 +274,15 @@ def main() -> int:
         elif "do not" not in desc.lower() and "not for" not in desc.lower():
             warnings.append(f"{rel} description has no negative trigger boundary ('Do NOT' / 'Not for')")
 
-        if rel.startswith("skills/") and pack_members and expected_name not in pack_members:
-            errors.append(f"Core skill '{expected_name}' is not assigned to any pack in sync-manifest.json")
+        if inv_skill_ids and expected_name not in inv_skill_ids:
+            errors.append(f"Skill '{expected_name}' ({rel}) is missing from inventory/skills.json")
 
         parts = rel.split("/")
         gw_entry = plugin_gateways.get(parts[1]) if rel.startswith("plugins/") and len(parts) >= 4 else None
         if gw_entry and expected_name != gw_entry[0]:
             if gw_entry[2] and expected_name not in gw_entry[2]:
                 errors.append(f"Plugin '{parts[1]}' gateway ({gw_entry[1]}) missing route for: {expected_name}")
-        elif agents_text and (rel not in agents_text and expected_name not in agents_text):
+        elif rel.startswith("skills/") and agents_text and (rel not in agents_text and expected_name not in agents_text):
             errors.append(f"Discovered skill not referenced in AGENTS.md: {rel}")
 
     # Manifest v2 harness schema + harnesses/*.md BOM checks

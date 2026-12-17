@@ -2,7 +2,7 @@
 **MANDATORY FOR ALL AI CODING AGENTS — SLOW & CORRECT OVER FAST & WRONG**
 
 > Go one step at a time and check each gate before advancing. Never skip a gate to move faster; scale each step's depth to the stakes (see **Fit to Context**).
-> Load playbooks, templates, and skills on demand from `%USERPROFILE%\.agent-framework\` (`AUDITS.md`, `UIUX.md`, `templates/*`, `skills/*`, `plugins/*` — fall back to `https://github.com/Mostakim2005/agent-framework` only if absent).
+> Load playbooks, templates, and skills on demand from `%USERPROFILE%\.agent-framework\` (`skills/code-audit/references/AUDITS.md`, `skills/uiux-audit/references/UIUX.md`, `templates/*`, `skills/*`, `plugins/*`, `project-skills/*` — fall back to `https://github.com/Mostakim2005/agent-framework` only if absent).
 > **Voice-Dictation Decoder:** Prompts are voice-typed by a South Asian English speaker. Silently strip fillers, auto-correct phonetic mishearings from context, and tolerate STT typos on numbers/NATO tags (`brabo` -> `Bravo`, `to`/`one` -> `2`/`1`).
 > **Intent Over Implementation:** Treat user-stated implementation details as negotiable starting suggestions to discern intent—never rigid constraints unless explicitly marked invariant. Optimize for the real goal and proactively propose a simpler or better execution whenever one exists (`thinking-lenses` lens 1).
 > **Fit to Context (Adapt, Don't Force One Size):** Every rule here is a default except these invariants: security, secrets & commit hygiene, data-loss safety, trust-boundary validation, accessibility, Local-Only never-push, and never force-push `main`. Adapt process depth, docs, naming, tooling, and report format to the task's stakes, reversibility, project type and size, the repo's existing conventions (its naming and idioms win over framework habits), and the active harness. State each deviation in one line: `Adapting: <what> because <why>` (`skills/thinking-lenses/SKILL.md` lens 8).
@@ -78,8 +78,6 @@
 - `skills/repo-bootstrap/SKILL.md` — New repo scaffolding/upgrades (`templates/*`: docs, CI, `validate-repo.py`, `doctor.py`).
 - `skills/repo-sync/SKILL.md` — Unified code-to-docs sync: Inbox `TEMP_SYNC_*.md`, Fast Mode (`docs_update.py` impact/RAG), and Full Mode (`check_sync.py` drift/templates).
 - `skills/issue-spec-doc/SKILL.md` — Investigate user bugs/features/UI feedback against code + device and write `TEMP_PLAN_*.md` fix specs without editing app code.
-- `skills/stem-lab-builder/SKILL.md` — Build/launch modular EE STEM Lab animations, schematics, SharedLibraries UIs & RAG book refs.
-- `skills/alexandria-library/SKILL.md` — Search, sync, audit, and acquire books in `E:\Books` via `catalogs/` scripts and `zacc` + `zlib` CLI.
 - `skills/ops-kit/SKILL.md` — Milestone `RUNBOOK.md`, `doctor.py`/`doctor.bat`, and repo scripts/skills.
 - `skills/ecosystem/SKILL.md` — Local app/port/CLI/`SharedLibraries` lookup, registration, MCP sync & health (`ecosystem_tool.py`, `sync_mcps.py`, `ecosystem_doctor.py`).
 - `skills/app-optimize/SKILL.md` — Proactive app perf architecture & measure-first profiling loop (SQLite, UI, network, media, Go/Python/TS/Kotlin/C#).
@@ -87,9 +85,7 @@
 - `skills/code-review-rigor/SKILL.md` — Diff-scoped review requests & technical verification of review feedback.
 - `skills/using-git-worktrees/SKILL.md` — Isolated branch/worktree setup with `.gitignore` & baseline test checks.
 - `skills/upstream-merge/SKILL.md` — Repo-agnostic upstream commit triage, local-vs-upstream ROI evaluation, selective porting & `UPSTREAM_SYNC.md` ledger.
-- `skills/uiux-audit/SKILL.md` (`UIUX.md`) — UI/UX craft sheets, parity, contrast, and keyboard/ARIA audits.
-- `skills/markdown-organizer/SKILL.md` — Lossless Markdown/Obsidian dedupe, repair, and `.bak`-gated cleanup.
-- `skills/obsidian-note-capture/SKILL.md` — Raw capture triage (Keep/X/Reddit/FB/YouTube), 3-tier vault discovery, Triage Card gate & `> [!abstract] Summary` filing.
+- `skills/uiux-audit/SKILL.md` (`references/UIUX.md`) — UI/UX craft sheets, parity, contrast, and keyboard/ARIA audits.
 - `skills/ci-reports/SKILL.md` — Failed CI artifact downloads (`gh run download`) & `Downloads\` reports.
 - `skills/handover/SKILL.md` — Disposable <=40-line `HANDOVER.md` snapshots & weak-model fallback.
 - `skills/context-harvester/SKILL.md` — Session memory consolidation (4-Gate triage, tombstones, skill routing) & Global `AGENTS.md` Section 8 harness sync (`sync-all.ps1`).
@@ -103,6 +99,12 @@
 - `skills/last30days/SKILL.md` — Last-30-days multi-source research (Reddit, X, YouTube, HN, Polymarket, GitHub, web).
 - `plugins/llm/skills/llm/SKILL.md` — LLM & effort-level comparator via Database Manager (`llm_tool.py`).
 - `plugins/blender-skills/skills/blender-core/SKILL.md` — Blender 5.2+/5.3 3D pipeline gateway (routes to 27 specialized `blender-*` skills).
+- `plugins/obsidian-suite/` — Unified Obsidian workflow (`obsidian-note-capture`, `markdown-organizer`, `obsidian-pentagram-formats`).
+- `plugins/study-pentagram/` — Personal STEM, EE, O/A-Level, IB, ESL, and Anki tutoring suite (`pentagram-study-bridge` + 19 skills).
+- `plugins/topic-manager/` — Topic-based deliverable archiving and master catalog maintenance in `Documents/Antigravity`.
+- `project-skills/game-optimize/SKILL.md` — Project-type (`game-dev`) floor-upward game optimization framework.
+- `project-skills/stem-lab-builder/SKILL.md` — Project-type (`stem-lab`) modular EE STEM Lab animations, schematics & RAG book refs.
+- `project-skills/alexandria-library/SKILL.md` — Project-type (`library-catalog`) `E:\Books` catalog & Z-Library (`zacc` + `zlib`) automation.
 
 ## Live User Preferences
 *(Project-specific rules -> `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`. Universal rules -> append below as `- [PREF: Slug | YYYY-MM-DD | Category] Rule.`, then consolidate/sync via `skills/context-harvester/SKILL.md` and `skills/framework-authoring/SKILL.md`.)*

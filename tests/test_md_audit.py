@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "skills" / "markdown-organizer" / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "plugins" / "obsidian-suite" / "skills" / "markdown-organizer" / "scripts"))
 
 import md_audit  # noqa: E402
 
@@ -44,7 +44,7 @@ class MdAuditTests(unittest.TestCase):
             self.assertIn("missing_urls", fail_res["failure_categories"])
 
     def test_cli_shim_help_exits_zero(self) -> None:
-        shim = REPO_ROOT / "skills" / "markdown-organizer" / "scripts" / "md_audit.py"
+        shim = REPO_ROOT / "plugins" / "obsidian-suite" / "skills" / "markdown-organizer" / "scripts" / "md_audit.py"
         proc = subprocess.run([sys.executable, str(shim), "--help"], capture_output=True, text=True, check=False)
         self.assertEqual(proc.returncode, 0)
         self.assertIn("ensure-obsidian", proc.stdout)

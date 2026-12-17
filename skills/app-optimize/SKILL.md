@@ -48,6 +48,7 @@ Never optimize blindly. Every performance refactor MUST follow this closed loop:
 | **Network & Multi-Cloud** | `references/network-sync.md` | Multi-cloud VFS dir cache, adaptive HTTP Range, Singleflight dedup, SWR + ETag `304`, token-bucket rate limiters, circuit breakers, pooling. |
 | **Media & Scrapers** | `references/media-scrapers.md` | GPU video decode + zero-copy surface, SQLite tag index + lazy thumbnails, `+2/-2` sliding-window preloader, downsampling, streaming scrapers. |
 | **Runtimes & Profiling** | `references/runtimes-profiling.md` | Exact profiler commands & hot-path idioms for **Go**, **Python**, **TypeScript/Web GUI**, **Kotlin/Android**, and **C#/.NET**. |
+| **Web Vitals & SEO** | `references/web-vitals-seo.md` | Core Web Vitals (LCP/INP/CLS), critical rendering path budgets, technical SEO crawlability, and web baseline hygiene. |
 
 ## 4. Mandatory 7-Item Pre-Commit Performance Gate
 

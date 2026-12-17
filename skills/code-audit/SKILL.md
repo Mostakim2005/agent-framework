@@ -10,7 +10,7 @@ description: >-
 
 # Modular Codebase Audit Skill (`code-audit`)
 
-Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-framework\AUDITS.md` (`~/.agent-framework/AUDITS.md`). Focused strictly on code, logic, security, performance, data, architecture, automation, and ecosystem — zero overlap with `uiux-audit`.
+Thin progressive-disclosure skill wrapper for `references/AUDITS.md` (plus `references/security-supplement.md` for OWASP 2025/2026, threat modeling, supply chain, and sharp edges). Focused strictly on code, logic, security, performance, data, architecture, automation, and ecosystem — zero overlap with `uiux-audit`.
 
 ## Module Index (Slice Only What You Need)
 
@@ -34,8 +34,9 @@ Thin progressive-disclosure skill wrapper for `%USERPROFILE%\.agent-framework\AU
 ## Execution Procedure
 
 1. **Load Only Requested Modules (Save Context):**
-   - Locate live line offsets dynamically in `%USERPROFILE%\.agent-framework\AUDITS.md`:
-     `grep -n "^## " "%USERPROFILE%\.agent-framework\AUDITS.md"` (or PowerShell `Select-String -Pattern '^## ' "$env:USERPROFILE\.agent-framework\AUDITS.md"`).
+   - Locate live line offsets dynamically in `references/AUDITS.md` (relative to this skill directory):
+     `grep -n "^## " references/AUDITS.md` (or PowerShell `Select-String -Pattern '^## ' references\AUDITS.md`).
+   - Load `references/security-supplement.md` alongside Module 2 (Security) for OWASP 2025/2026, LLM/Agentic security, threat modeling, supply-chain risk, and sharp-edge checks.
    - Always read `## Global Operating Rules` plus **only** the target `## Module N` line slices (`StartLine`–`EndLine`) requested by the user (or batch Phases A `1–5`, B `6–9`, C `10–13`, `14` for full large-repo audits).
 2. **Pre-Audit Waiver & Trap Scan:**
    - Read `docs/DECISIONS_AND_TRAPS.md` and `docs/PRODUCT.md` directly in the target repo first so intentional waivers (`N/A — Cumbersome`, `N/A — Conflicting`, rejected OSS swaps) and traps are respected rather than re-flagged.

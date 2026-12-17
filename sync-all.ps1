@@ -714,28 +714,28 @@ function Invoke-LegacySkillsJsonCleanup([string]$SkillsJsonPath, [string[]]$Remo
     }
 }
 
-# Resolve active skill & plugin packs from sync-manifest.json
+# Resolve active skill & plugin packs from inventory/skills.json
 $normalizedPacks = @($Packs | ForEach-Object { $_.Split(',') } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
 $syncAllPacks = ($normalizedPacks.Count -eq 0 -or ($normalizedPacks -contains 'all'))
 $allowedSkillNames = New-Object System.Collections.Generic.HashSet[string] ([System.StringComparer]::OrdinalIgnoreCase)
 $includePlugins = $syncAllPacks -or ($normalizedPacks -contains 'plugins')
 
-if (-not $syncAllPacks -and ($manifest.PSObject.Properties.Name -contains 'packs') -and $manifest.packs) {
-    foreach ($packName in $normalizedPacks) {
-        if ($manifest.packs.PSObject.Properties.Name -contains $packName) {
-            foreach ($sName in @($manifest.packs.$packName)) {
-                [void]$allowedSkillNames.Add($sName)
-            }
+$skillsInvPath = Join-Path $TemplatesDir 'inventory\skills.json'
+if (-not $syncAllPacks -and (Test-Path -LiteralPath $skillsInvPath -PathType Leaf)) {
+    $skillsInv = ([System.IO.File]::ReadAllText($skillsInvPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+    foreach ($sEntry in @($skillsInv.skills)) {
+        if ($sEntry.status -eq 'active' -and $sEntry.pack -and ($normalizedPacks -contains ([string]$sEntry.pack).ToLower())) {
+            [void]$allowedSkillNames.Add([string]$sEntry.id)
         }
     }
 }
 
-# Step 2b: Sync skills across all configured skill roots
+# Step 2b: Sync skills across all configured skill roots (only dirs with SKILL.md)
 $skillsSourceRoot = Join-Path $TemplatesDir 'skills'
 $pluginsSourceRoot = Join-Path $TemplatesDir 'plugins'
 $baseSkillDirs = @()
 if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
-    $allBase = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Sort-Object Name)
+    $allBase = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf } | Sort-Object Name)
     $baseSkillDirs = if ($syncAllPacks) { $allBase } else { @($allBase | Where-Object { $allowedSkillNames.Contains($_.Name) }) }
 }
 $pluginDirs = @()
@@ -745,7 +745,7 @@ if ($includePlugins -and (Test-Path -LiteralPath $pluginsSourceRoot -PathType Co
     foreach ($pDir in $pluginDirs) {
         $pSkillsRoot = Join-Path $pDir.FullName 'skills'
         if (Test-Path -LiteralPath $pSkillsRoot -PathType Container) {
-            $pluginSkillDirs += @(Get-ChildItem -LiteralPath $pSkillsRoot -Directory | Sort-Object Name)
+            $pluginSkillDirs += @(Get-ChildItem -LiteralPath $pSkillsRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf } | Sort-Object Name)
         }
     }
 }
@@ -775,8 +775,11 @@ if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
     Write-Host "  = Verified $syncedSkillCount core skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s) ($copiedTotal file(s) updated)." -ForegroundColor Gray
 }
 
-# Step 2b-project: Distribute project-specific skills from master into target repos
-if ($manifest.PSObject.Properties.Name -contains 'project_skills' -and $manifest.project_skills) {
+# Step 2b-project: Distribute project-type skills from project-skills/ into registered repos by projectTypes
+$projectTypesPath = Join-Path $TemplatesDir 'inventory\project-types.json'
+$projectSkillsRoot = Join-Path $TemplatesDir 'project-skills'
+if ((Test-Path -LiteralPath $projectTypesPath -PathType Leaf) -and (Test-Path -LiteralPath $projectSkillsRoot -PathType Container)) {
+    $ptObj = ([System.IO.File]::ReadAllText($projectTypesPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
     $registryObj = $null
     $registryPath = Join-Path $targetHome '.local\share\ecosystem-registry.json'
     if (Test-Path -LiteralPath $registryPath -PathType Leaf) {
@@ -786,42 +789,48 @@ if ($manifest.PSObject.Properties.Name -contains 'project_skills' -and $manifest
             Write-Warning "Failed to read ecosystem-registry.json at $registryPath : $($_.Exception.Message)"
         }
     }
-    $repoSkillMap = @{}
-    foreach ($psProp in $manifest.project_skills.PSObject.Properties) {
-        $psName = $psProp.Name
-        $srcDir = @($allBase | Where-Object { $_.Name -eq $psName }) | Select-Object -First 1
-        if (-not $srcDir) {
-            Write-Host "  [SKIP] Project skill '$psName' not found in $skillsSourceRoot" -ForegroundColor Yellow
-            continue
-        }
-        foreach ($tgt in @($psProp.Value)) {
-            $repoPath = $null
-            if ($tgt -and ($tgt.PSObject.Properties.Name -contains 'path') -and $tgt.path) {
-                $repoPath = [string]$tgt.path
-            } elseif ($tgt -and ($tgt.PSObject.Properties.Name -contains 'registry_id') -and $tgt.registry_id) {
-                $repoPath = Resolve-RegistryRepo -Registry $registryObj -Id ([string]$tgt.registry_id)
-                if (-not $repoPath) {
-                    Write-Host "  [SKIP] Project skill '$psName': registry_id '$($tgt.registry_id)' not resolved" -ForegroundColor Yellow
+    if ($registryObj -and $ptObj -and $ptObj.types) {
+        $repoSkillMap = @{}
+        foreach ($sec in $registryObj.PSObject.Properties) {
+            $secVal = $sec.Value
+            if (-not ($secVal -is [pscustomobject])) { continue }
+            foreach ($entryProp in $secVal.PSObject.Properties) {
+                $item = $entryProp.Value
+                if (-not ($item -is [pscustomobject])) { continue }
+                $itemProps = $item.PSObject.Properties.Name
+                if (($itemProps -notcontains 'projectTypes') -or -not $item.projectTypes) { continue }
+                if (($itemProps -notcontains 'repo') -or -not $item.repo) { continue }
+                $repoPath = [string]$item.repo
+                if (-not (Test-Path -LiteralPath $repoPath -PathType Container)) {
+                    Write-Host "  [SKIP] Project-type sync for '$($entryProp.Name)': repo not found ($repoPath)" -ForegroundColor Yellow
                     continue
                 }
+                foreach ($ptName in @($item.projectTypes)) {
+                    if (-not ($ptObj.types.PSObject.Properties.Name -contains $ptName)) { continue }
+                    foreach ($skName in @($ptObj.types.$ptName.skills)) {
+                        $srcDir = Get-Item -LiteralPath (Join-Path $projectSkillsRoot $skName) -ErrorAction SilentlyContinue
+                        if (-not $srcDir -or -not (Test-Path -LiteralPath (Join-Path $srcDir.FullName 'SKILL.md') -PathType Leaf)) {
+                            Write-Host "  [SKIP] Project skill '$skName' not found in $projectSkillsRoot" -ForegroundColor Yellow
+                            continue
+                        }
+                        if (-not $repoSkillMap.ContainsKey($repoPath)) {
+                            $repoSkillMap[$repoPath] = New-Object System.Collections.ArrayList
+                        }
+                        if (-not (@($repoSkillMap[$repoPath] | ForEach-Object { $_.Name }) -contains $srcDir.Name)) {
+                            [void]$repoSkillMap[$repoPath].Add($srcDir)
+                        }
+                    }
+                }
             }
-            if (-not $repoPath -or -not (Test-Path -LiteralPath $repoPath -PathType Container)) {
-                Write-Host "  [SKIP] Project skill '$psName': target repo not found ($repoPath)" -ForegroundColor Yellow
-                continue
-            }
-            if (-not $repoSkillMap.ContainsKey($repoPath)) {
-                $repoSkillMap[$repoPath] = New-Object System.Collections.ArrayList
-            }
-            [void]$repoSkillMap[$repoPath].Add($srcDir)
         }
-    }
-    foreach ($rEntry in $repoSkillMap.GetEnumerator()) {
-        $rPath = $rEntry.Key
-        $rDirs = [System.IO.DirectoryInfo[]]@($rEntry.Value)
-        $rDest = Join-Path $rPath '.agents\skills'
-        $rCopied = Sync-ManagedTree -Label "project:$rPath" -SourceDirs $rDirs -DestRoot $rDest -ManifestName '.agent-framework-managed.json' -ManifestKey 'skills'
-        $rNames = ($rDirs | ForEach-Object { $_.Name }) -join ', '
-        Write-Host "  [PROJECT] $rPath <- $rNames ($rCopied file(s) copied)" -ForegroundColor Gray
+        foreach ($rEntry in $repoSkillMap.GetEnumerator()) {
+            $rPath = $rEntry.Key
+            $rDirs = [System.IO.DirectoryInfo[]]@($rEntry.Value)
+            $rDest = Join-Path $rPath '.agents\skills'
+            $rCopied = Sync-ManagedTree -Label "project:$rPath" -SourceDirs $rDirs -DestRoot $rDest -ManifestName '.agent-framework-managed.json' -ManifestKey 'skills'
+            $rNames = ($rDirs | ForEach-Object { $_.Name }) -join ', '
+            Write-Host "  [PROJECT] $rPath <- $rNames ($rCopied file(s) copied)" -ForegroundColor Gray
+        }
     }
 }
 

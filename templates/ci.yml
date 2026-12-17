@@ -138,7 +138,7 @@ jobs:
           if is_tag and n > 0:
               print(f"::warning::Release tag bumped with {n} commit(s) since last docs/ update. Consider running repo-sync.")
           elif n >= 5:
-              print(f"::warning::{n} non-doc commit(s) since last docs/ update. Consider running docs-update / repo-sync.")
+              print(f"::warning::{n} non-doc commit(s) since last docs/ update. Consider running repo-sync.")
           else:
               print("Doc freshness check passed.")
           if is_tag and (not pathlib.Path("docs/RUNBOOK.md").is_file() or not pathlib.Path("scripts/doctor.py").is_file()):

@@ -56,7 +56,6 @@ class FreeUpStorageAndInteractiveGateTests(unittest.TestCase):
             "gemini-web",
             "handover",
             "interactive-gate",
-            "markdown-organizer",
             "power-profiles",
             "context-harvester",
             "repo-bootstrap",
@@ -66,6 +65,9 @@ class FreeUpStorageAndInteractiveGateTests(unittest.TestCase):
             txt = (REPO_ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
             self.assertIn("interactive-gate", txt, f"{name}/SKILL.md missing interactive-gate reference")
             self.assertNotIn("ask_question", txt, f"{name}/SKILL.md should route via interactive-gate instead of hardcoding ask_question")
+        mo_txt = (REPO_ROOT / "plugins" / "obsidian-suite" / "skills" / "markdown-organizer" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("interactive-gate", mo_txt)
+        self.assertNotIn("ask_question", mo_txt)
 
 
 if __name__ == "__main__":

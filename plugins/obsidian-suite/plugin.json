@@ -1,0 +1,6 @@
+{
+  "name": "obsidian-suite",
+  "displayName": "Obsidian Suite",
+  "description": "Unified Obsidian vault workflow: raw capture triage (obsidian-note-capture), lossless deduplication and repair (markdown-organizer), and canonical Zettelkasten/Bases/Canvas formatting (obsidian-pentagram-formats).",
+  "version": "1.0.0"
+}

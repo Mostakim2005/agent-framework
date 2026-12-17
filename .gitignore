@@ -27,3 +27,9 @@ HANDOVER.md
 .serena/
 CLAUDE.md
 .claude/
+
+# Vendored third-party skills (unlicensed or oversized excluded from public repo; tracked in inventory/skills.json)
+vendor/intake/
+vendor/skills/*/
+!vendor/skills/humanizer/
+

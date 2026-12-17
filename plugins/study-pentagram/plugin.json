@@ -1,0 +1,12 @@
+{
+  "name": "study-pentagram",
+  "displayName": "Study Pentagram",
+  "version": "1.0.0",
+  "description": "Personal STEM, Electrical Engineering, O/A-Level, IB Foundation, and ESL tutoring bundle integrated with DeepTutor, Obsidian (Nihon), RAG Manager, and AnkiConnect.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Teach me an A-Level Physics or Math topic step by step and verify the derivation",
+    "Explain a core Electrical Engineering concept and build a practice quiz + Anki cards",
+    "Review my ESL essay for Cambridge/IELTS grammar, register, and clarity"
+  ]
+}
