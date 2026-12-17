@@ -27,7 +27,7 @@
       "id": "antigravity",
       "agents_target": ".gemini/AGENTS.md",
       "agents_sync_mode": "link",
-      "skills_root": ".gemini/config/skills",
+      "skills_root": null,
       "plugins_root": ".gemini/config/plugins",
       "plugin_sync_mode": "native",
       "detect": {
@@ -139,7 +139,7 @@
         "format": "opencode_json",
         "config_path": ".config/opencode/opencode.json"
       },
-      "reads_agents_skills": false,
+      "reads_agents_skills": true,
       "hooks": {
         "format": "none",
         "path": null
@@ -205,7 +205,7 @@
         "format": "codex_toml",
         "config_path": ".codex/config.toml"
       },
-      "reads_agents_skills": false,
+      "reads_agents_skills": true,
       "hooks": {
         "format": "none",
         "path": null
@@ -251,5 +251,8 @@
       "include_plugin_skills": false,
       "reason": "Shared standard root scanned by harnesses that also load plugins_root natively."
     }
-  }
+  },
+  "retired_skill_roots": [
+    ".gemini/config/skills"
+  ]
 }

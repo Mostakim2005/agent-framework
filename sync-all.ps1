@@ -110,6 +110,7 @@ foreach ($prop in $manifest.harnesses.PSObject.Properties) {
     } else {
         'none'
     }
+    $readsAgentsSkills = if ($hProps -contains 'reads_agents_skills') { [bool]$hCfg.reads_agents_skills } else { $false }
     $agentsAbs = if (($hProps -contains 'agents_target') -and $hCfg.agents_target) { Join-HomeRel $targetHome $hCfg.agents_target } else { $null }
     $skillsAbs = if (($hProps -contains 'skills_root') -and $hCfg.skills_root) { Join-HomeRel $targetHome $hCfg.skills_root } else { $null }
     $pluginsAbs = if (($hProps -contains 'plugins_root') -and $hCfg.plugins_root) { Join-HomeRel $targetHome $hCfg.plugins_root } else { $null }
@@ -126,11 +127,13 @@ foreach ($prop in $manifest.harnesses.PSObject.Properties) {
         SkillsRoot = $skillsAbs
         PluginsRoot = $pluginsAbs
         PluginSyncMode = $pluginMode
+        ReadsAgentsSkills = $readsAgentsSkills
         LegacySkillsJsonCleanup = $legacyCleanup
     }
     if ($skillsAbs) {
         $skillRoots[$hName] = [pscustomobject]@{
             Path = $skillsAbs
+            IncludeCoreSkills = (-not $readsAgentsSkills)
             IncludePluginSkills = ($pluginMode -eq 'skills_only')
         }
     }
@@ -144,12 +147,14 @@ if ($manifest.PSObject.Properties.Name -contains 'extra_skill_roots' -and $manif
         if ($val -is [string]) {
             $skillRoots[$prop.Name] = [pscustomobject]@{
                 Path = Join-HomeRel $targetHome $val
+                IncludeCoreSkills = $true
                 IncludePluginSkills = ($prop.Name -ne 'AgentsStd')
             }
         } elseif ($val -and ($val.PSObject.Properties.Name -contains 'path') -and $val.path) {
             $incPlugins = if ($val.PSObject.Properties.Name -contains 'include_plugin_skills') { [bool]$val.include_plugin_skills } else { $false }
             $skillRoots[$prop.Name] = [pscustomobject]@{
                 Path = Join-HomeRel $targetHome ([string]$val.path)
+                IncludeCoreSkills = $true
                 IncludePluginSkills = $incPlugins
             }
         }
@@ -689,13 +694,50 @@ if (-not $syncAllPacks -and (Test-Path -LiteralPath $skillsInvPath -PathType Lea
 }
 
 # Step 2b: Sync skills across all configured skill roots (only dirs with SKILL.md)
+function Invoke-RetireSkillRoot([string]$DestRoot) {
+    $mPath = Join-Path $DestRoot '.agent-framework-managed.json'
+    if (-not (Test-Path -LiteralPath $mPath -PathType Leaf)) { return }
+    try {
+        $mObj = ([System.IO.File]::ReadAllText($mPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+        foreach ($oldName in @($mObj.skills)) {
+            $orphanPath = Join-Path $DestRoot $oldName
+            if (Test-Path -LiteralPath $orphanPath) {
+                Invoke-SafeDirOrLinkCleanup -TargetDir $orphanPath
+                Write-Host "  [RETIRE] Removed managed skill '$oldName' from $DestRoot" -ForegroundColor Yellow
+            }
+        }
+        if (-not $DryRun) {
+            Remove-Item -LiteralPath $mPath -Force -ErrorAction SilentlyContinue
+        } else {
+            Write-Host "  [DRY-RUN] Would remove $mPath" -ForegroundColor Cyan
+        }
+    } catch {
+        Write-Warning "Failed to retire skill root $DestRoot : $($_.Exception.Message)"
+    }
+}
+
+if ($manifest.PSObject.Properties.Name -contains 'retired_skill_roots' -and $manifest.retired_skill_roots) {
+    foreach ($retRel in @($manifest.retired_skill_roots)) {
+        if ($retRel) {
+            Invoke-RetireSkillRoot -DestRoot (Join-HomeRel $targetHome ([string]$retRel))
+        }
+    }
+}
+
 $skillsSourceRoot = Join-Path $TemplatesDir 'skills'
+$vendorSkillsRoot = Join-Path $TemplatesDir 'vendor\skills'
 $pluginsSourceRoot = Join-Path $TemplatesDir 'plugins'
 $baseSkillDirs = @()
 if (Test-Path -LiteralPath $skillsSourceRoot -PathType Container) {
     $allBase = @(Get-ChildItem -LiteralPath $skillsSourceRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf } | Sort-Object Name)
     $baseSkillDirs = if ($syncAllPacks) { $allBase } else { @($allBase | Where-Object { $allowedSkillNames.Contains($_.Name) }) }
 }
+$vendorSkillDirs = @()
+if (Test-Path -LiteralPath $vendorSkillsRoot -PathType Container) {
+    $allVendor = @(Get-ChildItem -LiteralPath $vendorSkillsRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf } | Sort-Object Name)
+    $vendorSkillDirs = if ($syncAllPacks -or ($normalizedPacks -contains 'vendored')) { $allVendor } else { @($allVendor | Where-Object { $allowedSkillNames.Contains($_.Name) }) }
+}
+$coreAndVendorDirs = @($baseSkillDirs + $vendorSkillDirs)
 $pluginDirs = @()
 $pluginSkillDirs = @()
 if ($includePlugins -and (Test-Path -LiteralPath $pluginsSourceRoot -PathType Container)) {
@@ -708,8 +750,8 @@ if ($includePlugins -and (Test-Path -LiteralPath $pluginsSourceRoot -PathType Co
     }
 }
 
-$syncedSkillCount = $baseSkillDirs.Count
-if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
+$syncedSkillCount = $coreAndVendorDirs.Count
+if ($coreAndVendorDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
     foreach ($hEntry in $harnessConfigs.GetEnumerator()) {
         $lc = $hEntry.Value.LegacySkillsJsonCleanup
         if ($lc -and ($lc.PSObject.Properties.Name -contains 'path') -and $lc.path) {
@@ -723,14 +765,16 @@ if ($baseSkillDirs.Count -gt 0 -or $pluginSkillDirs.Count -gt 0) {
         $targetHarness = $sRootEntry.Key
         $sRootMeta = $sRootEntry.Value
         $destRoot = $sRootMeta.Path
-        $targetSkills = if ($sRootMeta.IncludePluginSkills) { @($baseSkillDirs + $pluginSkillDirs) } else { $baseSkillDirs }
+        $targetSkills = @()
+        if ($sRootMeta.IncludeCoreSkills) { $targetSkills += $coreAndVendorDirs }
+        if ($sRootMeta.IncludePluginSkills) { $targetSkills += $pluginSkillDirs }
         $copiedTotal += Sync-ManagedTree -Label $targetHarness -SourceDirs $targetSkills -DestRoot $destRoot -ManifestName '.agent-framework-managed.json' -ManifestKey 'skills'
         $legacySkillManifest = Join-Path $destRoot '.agent-templates-managed.json'
         if ((Test-Path -LiteralPath $legacySkillManifest) -and -not $DryRun) {
             Remove-Item -LiteralPath $legacySkillManifest -Force -ErrorAction SilentlyContinue
         }
     }
-    Write-Host "  = Verified $syncedSkillCount core skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s) ($copiedTotal file(s) updated)." -ForegroundColor Gray
+    Write-Host "  = Verified $syncedSkillCount core+vendored skill(s) + $($pluginSkillDirs.Count) plugin skill(s) across $($skillRoots.Count) skill root(s) ($copiedTotal file(s) updated)." -ForegroundColor Gray
 }
 
 # Step 2b-project: Distribute project-type skills from project-skills/ into registered repos by projectTypes
