@@ -4,9 +4,8 @@ import pathlib
 import sys
 
 _HERE = pathlib.Path(__file__).resolve()
-_ECO_CANDIDATES = [
+_ECO_CANDIDATES = [p / "skills" / "ecosystem" / "scripts" for p in _HERE.parents] + [
     _HERE.parents[3] / "ecosystem" / "scripts",
-    _HERE.parents[5] / "skills" / "ecosystem" / "scripts",
     pathlib.Path.home() / ".agent-framework" / "skills" / "ecosystem" / "scripts",
 ]
 for _cand in _ECO_CANDIDATES:
