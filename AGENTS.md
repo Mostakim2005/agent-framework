@@ -70,6 +70,7 @@
 ---
 
 ## Skill Index
+- `skills/code-intel/SKILL.md` — GitNexus knowledge-graph & Serena MCP code intelligence (boot/staleness, impact, detect_changes, exclude hygiene).
 - `skills/framework-authoring/SKILL.md` — Directive placement rubric (AGENTS.md vs skill vs references vs script vs project), quality check (duplication, wording, sequencing, ROI), merge/split heuristics, Self-Diagnosis Mode & project-skill distribution.
 - `skills/interactive-gate/SKILL.md` — Capability-routed decision gates (picker, grilling, preview, NATO) that run `thinking-lenses` for Branch B alignment.
 - `skills/thinking-lenses/SKILL.md` — 8 reasoning lenses (Intent, ROI, Exclusive/Composable, Reuse, Pre-Mortem, Reversibility, Hole in the Bucket, Fit to Context) for plans, pushback & self-checks on any task.

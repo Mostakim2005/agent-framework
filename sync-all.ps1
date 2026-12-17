@@ -883,6 +883,40 @@ if (-not $DryRun -and -not $HomeOverride) {
     }
 }
 
+# Step 2f: Deploy lifecycle hooks per harness manifest (merge by top-level named key)
+foreach ($prop in $manifest.harnesses.PSObject.Properties) {
+    $hName = $prop.Name
+    $hCfg = $prop.Value
+    if (-not ($hCfg.PSObject.Properties.Name -contains 'hooks') -or -not $hCfg.hooks) { continue }
+    $hFmt = [string]$hCfg.hooks.format
+    $hRel = [string]$hCfg.hooks.path
+    if ($hFmt -eq 'antigravity_json' -and $hRel) {
+        $srcHooks = Join-Path $TemplatesDir 'hooks\antigravity.hooks.json'
+        if (-not (Test-Path -LiteralPath $srcHooks -PathType Leaf)) { continue }
+        $destHooks = Join-HomeRel $targetHome $hRel
+        $srcObj = ([System.IO.File]::ReadAllText($srcHooks, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+        $merged = [ordered]@{}
+        if (Test-Path -LiteralPath $destHooks -PathType Leaf) {
+            try {
+                $existingObj = ([System.IO.File]::ReadAllText($destHooks, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+                foreach ($ep in $existingObj.PSObject.Properties) {
+                    $merged[$ep.Name] = $ep.Value
+                }
+            } catch {}
+        }
+        foreach ($sp in $srcObj.PSObject.Properties) {
+            $merged[$sp.Name] = $sp.Value
+        }
+        $mergedJson = ($merged | ConvertTo-Json -Depth 10) + "`n"
+        $destParent = Split-Path -Parent $destHooks
+        if (-not (Test-Path -LiteralPath $destParent) -and -not $DryRun) {
+            New-Item -ItemType Directory -Path $destParent -Force | Out-Null
+        }
+        Write-Utf8NoBomAtomic -Path $destHooks -Content $mergedJson
+        Write-Host "  = Synced lifecycle hooks for $hName ($destHooks)." -ForegroundColor Gray
+    }
+}
+
 # Step 3: Non-interactive Git commit, rebase, and push
 if (-not $NoGitPush -and -not $DryRun) {
     $gitStatus = @(Invoke-Git @('status', '--porcelain'))

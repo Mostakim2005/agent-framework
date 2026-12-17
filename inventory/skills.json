@@ -2,6 +2,17 @@
   "schema_version": 1,
   "skills": [
     {
+      "id": "code-intel",
+      "kind": "own",
+      "pack": "core",
+      "path": "skills/code-intel",
+      "source": "own",
+      "source_url": null,
+      "ref": null,
+      "license": "MIT",
+      "status": "active"
+    },
+    {
       "id": "android-wireless",
       "kind": "own",
       "pack": "system-ops",

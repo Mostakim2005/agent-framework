@@ -1,0 +1,30 @@
+{
+  "agent-framework-checkpoint": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "py -3 \"%USERPROFILE%\\.agent-framework\\scripts\\checkpoint.py\" boot --hook-protocol antigravity",
+        "timeout": 8
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 \"%USERPROFILE%\\.agent-framework\\scripts\\checkpoint.py\" track --hook-protocol antigravity",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "py -3 \"%USERPROFILE%\\.agent-framework\\scripts\\checkpoint.py\" finish --hook-protocol antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}

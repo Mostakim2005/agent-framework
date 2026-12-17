@@ -76,7 +76,7 @@
       "reads_agents_skills": true,
       "hooks": {
         "format": "antigravity_json",
-        "path": ".agents/hooks.json"
+        "path": ".gemini/config/hooks.json"
       }
     },
     "DeepSeekHarness": {
