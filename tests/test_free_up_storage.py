@@ -13,8 +13,8 @@ class FreeUpStorageAndInteractiveGateTests(unittest.TestCase):
         agents = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("Universal Question Rule (All Tasks & Skills)", agents)
         self.assertIn("skills/interactive-gate/SKILL.md", agents)
-        self.assertIn("structured_question", agents)
-        self.assertIn("harnesses/<id>.md", agents)
+        self.assertIn("structured question tool", agents)
+        self.assertIn("Host Capabilities", agents)
 
     def test_free_up_storage_protects_lsps_models_and_key_dirs(self) -> None:
         skill = (REPO_ROOT / "skills" / "free-up-storage" / "SKILL.md").read_text(encoding="utf-8")

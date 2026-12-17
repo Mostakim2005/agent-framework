@@ -12,16 +12,16 @@ description: >-
 
 Guides Path B planning, architectural decisions, and UI/UX choices in **simple, plain English** so misdirection, bloat, and false trade-offs are caught **before** writing code.
 
-## 0. Capability Routing (`harnesses/<id>.md`)
-Route every decision gate by checking the active harness's capabilities (see `harnesses/<id>.md` and `sync-manifest.json`):
+## 0. Tool-Presence Routing
+Route every decision gate by the tools actually available in your active session:
 
-| Capability / Condition | Routing Behavior |
+| Available Host Tool / Condition | Routing Behavior |
 | :--- | :--- |
-| **`structured_question: true`** | Always invoke the host's structured question tool (see `harnesses/<id>.md`) with multi-select enabled (`multi_select_question: true`) as your primary action in the **same turn** as any `D1`/`D2` table so the user can pick options and add custom notes interactively. Call the picker tool directly in the turn rather than stopping with text-only options. |
-| **`inline_html_ui: true`** (visuals/matrices) | Load `references/generative-ui.md` and render a compact interactive widget **above** the decision gate using identical `D1`/`D2` IDs and Option Labels. |
-| **`inline_html_ui: false`** (visuals requested) | Save a self-contained HTML preview to `%USERPROFILE%\Downloads\<Repo Title Case> - <Topic> Preview.html` (or Mermaid / Before->After table). |
-| **`slash_commands` includes grilling** | Note that slash commands are user-only shortcuts the agent cannot invoke directly; run the `Locked: D1=... \| Newly Unlocked: D3...` grilling loop directly via `structured_question` (or NATO fallback) and optionally suggest the host's grilling command (see `harnesses/<id>.md`) to the user. |
-| **`structured_question: false`** (text-only) | Load `references/nato-fallback.md` and emit the **Single-Pass Merged NATO Agenda** (`ALPHA`, `BRAVO`, ...) with `[Pick One]` / `[Multiple]` / `[Yes / No]` / `[Confirm]` tags. |
+| **Structured question tool available** | Always invoke the host's structured question tool with multi-select enabled as your primary action in the **same turn** as any `D1`/`D2` table so the user can pick options and add custom notes interactively. Call the picker tool directly in the turn rather than stopping with text-only options. |
+| **Inline HTML widget tool available** | Load `references/generative-ui.md` and render a compact interactive widget **above** the decision gate using identical `D1`/`D2` IDs and Option Labels. |
+| **No inline HTML widget tool** (visuals requested) | Save a self-contained HTML preview to `%USERPROFILE%\Downloads\<Repo Title Case> - <Topic> Preview.html` (or Mermaid / Before->After table). |
+| **Grilling requested** | Run the multi-round `Locked: D1=... \| Newly Unlocked: D3...` grilling loop directly via the structured question tool (or NATO fallback) and optionally mention `/grill-me` if your host exposes it as a user-only shortcut. |
+| **No structured question tool** (text-only) | Load `references/nato-fallback.md` and emit the **Single-Pass Merged NATO Agenda** (`ALPHA`, `BRAVO`, ...) with `[Pick One]` / `[Multiple]` / `[Yes / No]` / `[Confirm]` tags. |
 
 ## 1. Look, Think, Then Push Back (Run Every Round)
 - **Look Before You Ask:** Read referenced files, `docs/`, and connected code *before* your first Path B question—never ask the user what the repo or their context already answers.

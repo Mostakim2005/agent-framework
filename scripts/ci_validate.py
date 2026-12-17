@@ -312,13 +312,15 @@ def main() -> int:
             seen_ids.add(h_id)
         if not h_cfg.get("agents_target"):
             errors.append(f"sync-manifest.json harness '{h_name}' missing agents_target")
-        if h_cfg.get("agents_sync_mode") not in {"link", "compile"}:
+        if h_cfg.get("agents_sync_mode") not in {"link", "copy"}:
             errors.append(f"sync-manifest.json harness '{h_name}' invalid agents_sync_mode: {h_cfg.get('agents_sync_mode')!r}")
         if h_cfg.get("plugin_sync_mode") not in {"native", "skills_only", "none"}:
             errors.append(f"sync-manifest.json harness '{h_name}' invalid plugin_sync_mode: {h_cfg.get('plugin_sync_mode')!r}")
-        qfile = h_cfg.get("quirks_file")
-        if not isinstance(qfile, str) or not (ROOT / qfile).is_file():
-            errors.append(f"sync-manifest.json harness '{h_name}' missing quirks_file: {qfile!r}")
+        if not isinstance(h_cfg.get("reads_agents_skills"), bool):
+            errors.append(f"sync-manifest.json harness '{h_name}' missing boolean reads_agents_skills")
+        hooks_cfg = h_cfg.get("hooks")
+        if not isinstance(hooks_cfg, dict) or hooks_cfg.get("format") not in {"antigravity_json", "none"}:
+            errors.append(f"sync-manifest.json harness '{h_name}' invalid hooks config: {hooks_cfg!r}")
         caps = h_cfg.get("capabilities")
         if not isinstance(caps, dict) or not required_caps.issubset(caps.keys()):
             missing = sorted(required_caps - set(caps.keys())) if isinstance(caps, dict) else sorted(required_caps)
@@ -326,11 +328,6 @@ def main() -> int:
         mcp_cfg = h_cfg.get("mcp")
         if not isinstance(mcp_cfg, dict) or mcp_cfg.get("format") not in valid_mcp_formats:
             errors.append(f"sync-manifest.json harness '{h_name}' invalid mcp.format: {mcp_cfg!r}")
-
-    for overlay in sorted((ROOT / "harnesses").glob("*.md")):
-        raw_ov = overlay.read_bytes()
-        if raw_ov.startswith(b"\xef\xbb\xbf"):
-            errors.append(f"harnesses/{overlay.name} contains forbidden UTF-8 BOM")
 
     # Validate project_skills distribution map if present
     project_skills = manifest.get("project_skills")

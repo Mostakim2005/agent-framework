@@ -14,12 +14,10 @@
 1. **Git State:** Set `GIT_TERMINAL_PROMPT=0` (abort and report auth blocks). Check `git status` and compare local vs. `https://github.com/Mostakim2005/<repo>` without overwriting newer local work.
 2. **Project Context & Inbox:** Read `./AGENTS.md` (repo-specific facts only). If a root `TEMP_SYNC_*.md` inbox note exists, read it immediately and ask the user before folding durable facts into `docs/` and deleting it.
 3. **Code Intelligence (Mandatory on All Code Repos):**
-   - **Auto-Index New / Cloned / Local / Git Repos:** Immediately after creating, cloning, forking, or opening any code repository (local-only or GitHub-backed), automatically run `gitnexus analyze` **and** activate **Serena MCP** (`activate_project` -> `.serena/project.yml`) if either is missing or stale (keep `.gitnexus/` and `.serena/` gitignored or in `.git/info/exclude`).
-   - Check `gitnexus list_repos`. On indexed repos, use `query`, `context`, and `impact` before reading or editing code (treat `risk: UNKNOWN` as unresolved and confirm).
-   - Use **Serena MCP** (`initial_instructions` -> `activate_project` -> `serena_repl` with `s.info(...)`) for symbol-level navigation and refactors.
+   - Follow `skills/code-intel/SKILL.md`; `checkpoint boot` (auto via SessionStart hook where supported, else run `py -3 %USERPROFILE%\.agent-framework\scripts\checkpoint.py boot`) reports GitNexus index and Serena state.
    - **Never** index `.agent-framework` itself in GitNexus or Serena.
 4. **Wake Offline Local Services On Demand:** Never fail because a local service (`ragManager`, `obsidianAgentManager`, `cloudManager`, `deepTutor`, `paradeeTts`, `ollama`, `serverManager`) is offline — wake it (`server-manager start <service-id>` or `ecosystem_common.py ensure-obsidian --json`) and poll `/health` until ready. Stop temporary services cleanly when done. If an MCP client cached a dead connection, continue via CLI or authenticated loopback HTTP (`ecosystem-secrets.json`) and tell the user to restart the MCP.
-5. **Active Harness Overlay:** Detect your active harness (`AGENT_HARNESS`, global rules path, or host tool surface) and read `%USERPROFILE%\.agent-framework\harnesses\<id>.md` on demand before invoking host-specific interactive gates, visual previews, sidecars, plugins, MCPs, or background shells.
+5. **Host Capabilities:** Route by the tools available in your session (structured question tool -> `skills/interactive-gate/SKILL.md`; inline HTML widget tool -> `skills/interactive-gate/references/generative-ui.md`; never use your host's background/daemon shell for persistent servers).
 
 ## Step 2 — Match & Load Skills
 1. Scan **both** the `Skill Index` below **and** any host-discovered skills list (including `modern-web-guidance`, `impeccable`, `chrome-devtools`, `systematic-debugging`, `verification-before-completion`, `excalidraw-diagram-skill`, `teardown`, `humanizer`, `markitdown`, `liteparse`, `sympy`, `matplotlib`, `uncertainty-and-units`).
@@ -31,11 +29,11 @@
 4. End every turn that activated skills with `Skills used: <names>`.
 
 ## Step 3 — Triage & Branch (Before Editing)
-- **Universal Question Rule (All Tasks & Skills):** Route every question, confirmation gate, or multi-option decision for the user through `skills/interactive-gate/SKILL.md`, which picks the method (picker, grilling loop, visual preview, or NATO text fallback) from the active harness's capabilities (`harnesses/<id>.md`). **ALWAYS-ON PICKER RULE:** When `structured_question: true`, the host's structured picker tool call (multi-select when `multi_select_question: true`) is your primary action that turn, never text-only options, even when the user asks to be grilled or asks what they are missing. For minor two-way-door details, pick a safe default and state it instead of asking.
+- **Universal Question Rule (All Tasks & Skills):** Route every question, confirmation gate, or multi-option decision for the user through `skills/interactive-gate/SKILL.md`, which picks the method (picker, grilling loop, visual preview, or NATO text fallback) from the tools available in your session. **ALWAYS-ON PICKER RULE:** When your host exposes a structured question tool, calling it (with multi-select enabled) is your primary action that turn, never text-only options, even when the user asks to be grilled or asks what they are missing. For minor two-way-door details, pick a safe default and state it instead of asking.
 - **Hole-in-the-Bucket Check (Fix Load-Bearing Leaks First):** Before bolting new features, optimizations, or workarounds onto a leaky foundation (broken core loop, data/memory leak, failing architecture/build), flag the structural hole and propose plugging it first—strictly scoped to leaks that actively undermine the requested work (never yak-shave unrelated debt) (`thinking-lenses` lens 7).
 - **Branch A — Clear Execution:** Clear bugs, tweaks, routine ops, or well-specified changes -> state a 1–3 line plan and proceed to Step 4.
 - **Branch B — Ambiguous or One-Way Door:** Underspecified goals, 2+ architectural/UX directions, or irreversible choices (schema, storage format, public API, repo split, destructive migration) -> **STOP**, load `skills/interactive-gate/SKILL.md`, and align with the user first via the active harness's decision gate.
-- **Branch C — Visual Previews & Diagrams (Strictly When Asked):** Load `skills/interactive-gate/references/generative-ui.md` when `inline_html_ui: true` (otherwise save standalone HTML previews to `%USERPROFILE%\Downloads\`); route architecture/technical diagrams to host diagram tools (see `harnesses/<id>.md`), `excalidraw-diagram-skill`, `d2`, `likec4`, or `teardown`.
+- **Branch C — Visual Previews & Diagrams (Strictly When Asked):** Load `skills/interactive-gate/references/generative-ui.md` when your host exposes an inline HTML widget tool (otherwise save standalone HTML previews to `%USERPROFILE%\Downloads\`); route architecture/technical diagrams to host diagram tools, `excalidraw-diagram-skill`, `d2`, `likec4`, or `teardown`.
 
 ## Step 4 — Check Constraints & Ecosystem
 1. **Repo Classification:**
@@ -45,7 +43,7 @@
 3. **APIs, Traps & Server Lifecycle:**
    - Use `Context7` (`resolve-library-id` -> `query-docs`) for unfamiliar or version-sensitive third-party APIs/SDKs.
    - Read `docs/DECISIONS_AND_TRAPS.md` before refactors.
-   - **Never** use an agent-managed background/daemon shell (see `harnesses/<id>.md` for host flags) for persistent servers — manage them via `server-manager` or external scripts.
+   - **Never** use an agent-managed background/daemon shell for persistent servers — manage them via `server-manager` or external scripts.
 
 ## Step 5 — Execute (Smallest Complete Diff)
 1. Skip unrequested extras -> reuse codebase/stdlib -> minimum code. Fix root causes once; never trade away a **Fit to Context** invariant.
@@ -61,7 +59,7 @@
   - *Session Memory & Preferences (`skills/context-harvester/SKILL.md`):* At end-of-feature/milestone, pre-compact, closing `HANDOVER.md`, or on `"remember X"`, run Session Harvest (Non-Goals, tombstones, Diff-First Approval via `interactive-gate`), then Harness Sync Mode when Global `AGENTS.md` changes.
 
 ## Step 7 — Verify & Deliver
-1. **Self-Check Before Claiming Done:** Confirm no step above was skipped; run GitNexus `detect_changes` (on indexed repos), project tests/linters (`verification-before-completion`), and a scoped `uiux-audit` pass after UI changes (contrast, keyboard/focus, overflow, reduced-motion; full `Downloads\` reports only for explicit audits/milestones). After committing new/modified code files on indexed repos, refresh the GitNexus code map (`node .gitnexus/run.cjs analyze --index-only` or `gitnexus analyze`) and ensure Serena project symbols and `doc-graph.json` (`docs_update.py --phase post`) are current.
+1. **Self-Check Before Claiming Done:** Confirm no step above was skipped; run `py -3 %USERPROFILE%\.agent-framework\scripts\checkpoint.py finish` and resolve every listed item, run GitNexus `detect_changes` (on indexed repos), project tests/linters (`verification-before-completion`), and a scoped `uiux-audit` pass after UI changes (contrast, keyboard/focus, overflow, reduced-motion; full `Downloads\` reports only for explicit audits/milestones). After committing new/modified code files on indexed repos, refresh the GitNexus code map (`node .gitnexus/run.cjs analyze --index-only` or `gitnexus analyze`) and ensure Serena project symbols and `doc-graph.json` (`docs_update.py --phase post`) are current.
 2. **Hygiene Guard:** Check `git status` so secrets/disposables (`.env`, `.ci-logs/`, `.ci-report/`, `HANDOVER.md`, `TEMP_*.md`, `Downloads\` reports) are never committed; never force-push `main`.
 3. **Commit & CI:**
    - *GitHub-Backed:* Run light local checks, commit and push to `origin`, watch CI (`gh run list` / `gh run watch`), and auto-fix failures (max 3 cycles; if still failing, follow `skills/ci-reports/SKILL.md` and stop).

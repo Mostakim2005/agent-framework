@@ -30,17 +30,23 @@
       "skills_root": ".gemini/config/skills",
       "plugins_root": ".gemini/config/plugins",
       "plugin_sync_mode": "native",
-      "quirks_file": "harnesses/antigravity.md",
       "detect": {
-        "env_vars": ["ANTIGRAVITY_SESSION"],
+        "env_vars": [
+          "ANTIGRAVITY_SESSION"
+        ],
         "config_dir": ".gemini",
-        "tool_hints": ["ask_question", "generative_ui"]
+        "tool_hints": [
+          "ask_question",
+          "generative_ui"
+        ]
       },
       "capabilities": {
         "structured_question": true,
         "multi_select_question": true,
         "inline_html_ui": true,
-        "slash_commands": ["/grill-me"],
+        "slash_commands": [
+          "/grill-me"
+        ],
         "native_plugins": true,
         "sidecar_ui": true,
         "skills_discovery": true,
@@ -50,16 +56,27 @@
       "mcp": {
         "format": "antigravity_json",
         "config_path": ".gemini/config/mcp_config.json",
-        "skip_core": ["context7"],
+        "skip_core": [
+          "context7"
+        ],
         "plugin_provided_core": {
           "context7": ".gemini/config/plugins/context7"
         },
-        "orphan_dirs": [".gemini/antigravity/mcp/infigraph"],
+        "orphan_dirs": [
+          ".gemini/antigravity/mcp/infigraph"
+        ],
         "tool_schema_cache_dir": ".gemini/antigravity/mcp"
       },
       "legacy_skills_json_cleanup": {
         "path": ".gemini/config/skills.json",
-        "remove_entries": ["~/.agent-templates/skills"]
+        "remove_entries": [
+          "~/.agent-templates/skills"
+        ]
+      },
+      "reads_agents_skills": true,
+      "hooks": {
+        "format": "antigravity_json",
+        "path": ".agents/hooks.json"
       }
     },
     "DeepSeekHarness": {
@@ -69,7 +86,6 @@
       "skills_root": null,
       "plugins_root": null,
       "plugin_sync_mode": "none",
-      "quirks_file": "harnesses/deepseek-harness.md",
       "detect": {
         "env_vars": [],
         "config_dir": ".dsh",
@@ -89,6 +105,11 @@
       "mcp": {
         "format": "none",
         "config_path": null
+      },
+      "reads_agents_skills": false,
+      "hooks": {
+        "format": "none",
+        "path": null
       }
     },
     "OpenCode": {
@@ -98,7 +119,6 @@
       "skills_root": ".config/opencode/skills",
       "plugins_root": null,
       "plugin_sync_mode": "skills_only",
-      "quirks_file": "harnesses/opencode.md",
       "detect": {
         "env_vars": [],
         "config_dir": ".config/opencode",
@@ -118,6 +138,11 @@
       "mcp": {
         "format": "opencode_json",
         "config_path": ".config/opencode/opencode.json"
+      },
+      "reads_agents_skills": false,
+      "hooks": {
+        "format": "none",
+        "path": null
       }
     },
     "CommandCode": {
@@ -127,7 +152,6 @@
       "skills_root": null,
       "plugins_root": null,
       "plugin_sync_mode": "none",
-      "quirks_file": "harnesses/commandcode.md",
       "detect": {
         "env_vars": [],
         "config_dir": ".commandcode",
@@ -147,6 +171,11 @@
       "mcp": {
         "format": "none",
         "config_path": null
+      },
+      "reads_agents_skills": false,
+      "hooks": {
+        "format": "none",
+        "path": null
       }
     },
     "Codex": {
@@ -156,7 +185,6 @@
       "skills_root": ".codex/skills",
       "plugins_root": null,
       "plugin_sync_mode": "skills_only",
-      "quirks_file": "harnesses/codex.md",
       "detect": {
         "env_vars": [],
         "config_dir": ".codex",
@@ -176,6 +204,11 @@
       "mcp": {
         "format": "codex_toml",
         "config_path": ".codex/config.toml"
+      },
+      "reads_agents_skills": false,
+      "hooks": {
+        "format": "none",
+        "path": null
       }
     },
     "Freebuff": {
@@ -185,7 +218,6 @@
       "skills_root": null,
       "plugins_root": null,
       "plugin_sync_mode": "none",
-      "quirks_file": "harnesses/freebuff.md",
       "detect": {
         "env_vars": [],
         "config_dir": ".",
@@ -205,6 +237,11 @@
       "mcp": {
         "format": "none",
         "config_path": null
+      },
+      "reads_agents_skills": false,
+      "hooks": {
+        "format": "none",
+        "path": null
       }
     }
   },

@@ -9,7 +9,6 @@
   Antigravity plugins with orphan pruning.
 
   Pass -Extract to generate SECTION8_REVIEW.md without modifying links or pushing to GitHub.
-  Pass -CompileOverlays to inline each harness's harnesses/<id>.md overlay into its target AGENTS.md.
   Pass -DryRun to preview planned changes without writing files or pushing.
   Pass -HomeOverride <dir> to smoke-test against an isolated temp home directory.
 #>
@@ -23,7 +22,6 @@ param(
     [switch]$Extract,
     [switch]$NoGitPush,
     [switch]$CopyOnly,
-    [switch]$CompileOverlays,
     [switch]$SyncMcps,
     [switch]$DryRun
 )
@@ -112,7 +110,6 @@ foreach ($prop in $manifest.harnesses.PSObject.Properties) {
     } else {
         'none'
     }
-    $quirksRel = if (($hProps -contains 'quirks_file') -and $hCfg.quirks_file) { [string]$hCfg.quirks_file } else { $null }
     $agentsAbs = if (($hProps -contains 'agents_target') -and $hCfg.agents_target) { Join-HomeRel $targetHome $hCfg.agents_target } else { $null }
     $skillsAbs = if (($hProps -contains 'skills_root') -and $hCfg.skills_root) { Join-HomeRel $targetHome $hCfg.skills_root } else { $null }
     $pluginsAbs = if (($hProps -contains 'plugins_root') -and $hCfg.plugins_root) { Join-HomeRel $targetHome $hCfg.plugins_root } else { $null }
@@ -129,7 +126,6 @@ foreach ($prop in $manifest.harnesses.PSObject.Properties) {
         SkillsRoot = $skillsAbs
         PluginsRoot = $pluginsAbs
         PluginSyncMode = $pluginMode
-        QuirksFile = $quirksRel
         LegacySkillsJsonCleanup = $legacyCleanup
     }
     if ($skillsAbs) {
@@ -240,19 +236,6 @@ function Get-MasterLinkKind([string]$Path, [string]$MasterFullPath) {
         $null = $_
     }
     return 'DetachedCopy'
-}
-
-function Get-CompiledAgentsContent([string]$MasterText, [string]$HarnessId, [string]$QuirksAbsPath) {
-    $quirksBody = ([System.IO.File]::ReadAllText($QuirksAbsPath, [System.Text.Encoding]::UTF8)).Trim()
-    $overlayBlock = "<!-- BEGIN HARNESS OVERLAY: $HarnessId -->`n$quirksBody`n<!-- END HARNESS OVERLAY -->"
-    $markerRegex = [regex]'(?m)^##\s+Live User Preferences\b'
-    $m = $markerRegex.Match($MasterText)
-    if ($m.Success) {
-        $before = $MasterText.Substring(0, $m.Index).TrimEnd()
-        $after = $MasterText.Substring($m.Index).TrimStart()
-        return "$before`n`n$overlayBlock`n`n$after"
-    }
-    return ($MasterText.TrimEnd() + "`n`n$overlayBlock`n")
 }
 
 function Test-PointsToMaster([string]$Path, [string]$MasterFullPath) {
@@ -606,31 +589,6 @@ foreach ($entry in $harnessConfigs.GetEnumerator()) {
     }
 
     $linkKind = Get-MasterLinkKind -Path $hPath -MasterFullPath $masterPath
-    $useCompile = [bool]($CompileOverlays -or ($hCfg.AgentsSyncMode -eq 'compile'))
-    if ($useCompile -and $hCfg.QuirksFile) {
-        $quirksAbs = Join-Path $TemplatesDir ($hCfg.QuirksFile -replace '/', '\')
-        if (Test-Path -LiteralPath $quirksAbs) {
-            $compiledContent = Get-CompiledAgentsContent -MasterText $masterContent -HarnessId $hCfg.Id -QuirksAbsPath $quirksAbs
-            $compiledHash = Get-StringHash $compiledContent
-            $currentHash = Get-TextHash $hPath
-            if ($linkKind -in @('SymbolicLink', 'HardLink', 'OtherSymlink', 'OtherHardLink', 'BrokenSymlink')) {
-                if ($DryRun) {
-                    Write-Host "  [DRY-RUN] Would unlink $linkKind and write compiled overlay for $hName ($hPath)" -ForegroundColor Cyan
-                } else {
-                    # Remove existing link BEFORE File.Copy so Master AGENTS.md is never overwritten through a link.
-                    Remove-Item -LiteralPath $hPath -Force
-                    Write-Utf8NoBomAtomic -Path $hPath -Content $compiledContent
-                    Write-Host "  -> Replaced $linkKind with compiled overlay for $hName ($hPath)" -ForegroundColor Green
-                }
-            } elseif ($currentHash -ne $compiledHash) {
-                Write-Utf8NoBomAtomic -Path $hPath -Content $compiledContent
-                Write-Host "  -> Compiled overlay for $hName ($hPath)" -ForegroundColor Yellow
-            } else {
-                Write-Host "  = $hName compiled overlay is in sync." -ForegroundColor Gray
-            }
-            continue
-        }
-    }
 
     if (-not $CopyOnly -and ($linkKind -eq 'SymbolicLink' -or $linkKind -eq 'HardLink')) {
         Write-Host "  = $hName AGENTS.md is linked ($linkKind) to Master." -ForegroundColor Gray

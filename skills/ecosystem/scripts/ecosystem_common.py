@@ -183,7 +183,6 @@ def load_harness_registry(
                 raw_cfg.get("plugin_sync_mode")
                 or ("native" if raw_cfg.get("plugins_root") else ("skills_only" if raw_cfg.get("skills_root") else "none"))
             ),
-            "quirks_file": raw_cfg.get("quirks_file"),
             "detect": {
                 "env_vars": list(detect_raw.get("env_vars") or []),
                 "config_dir": _resolve_rel(base, detect_raw.get("config_dir")),
@@ -264,7 +263,6 @@ def detect_active_harness(
         "id": "generic",
         "name": "Generic",
         "detected_via": "fallback",
-        "quirks_file": None,
         "capabilities": dict(DEFAULT_CAPABILITIES),
         "mcp": {"format": "none", "config_path": None},
     }
