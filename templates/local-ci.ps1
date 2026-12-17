@@ -92,19 +92,36 @@ function Test-RepoStructureAndDocParity {
         }
     }
 
-    $pythonCmd = Get-Command python3 -ErrorAction SilentlyContinue
-    if (-not $pythonCmd) { $pythonCmd = Get-Command python -ErrorAction SilentlyContinue }
-    if (-not $pythonCmd) {
+    $pyInfo = $null
+    $pyLauncher = Get-Command py -ErrorAction SilentlyContinue
+    if ($pyLauncher) {
+        try {
+            & $pyLauncher.Source -3 -c "import sys" 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) { $pyInfo = [pscustomobject]@{ Exe = $pyLauncher.Source; Args = @('-3') } }
+        } catch {}
+    }
+    if (-not $pyInfo) {
+        foreach ($n in @('python3', 'python')) {
+            foreach ($c in @(Get-Command $n -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -and ($_.Source -notlike '*\WindowsApps\*') })) {
+                try {
+                    & $c.Source -c "import sys" 2>$null | Out-Null
+                    if ($LASTEXITCODE -eq 0) { $pyInfo = [pscustomobject]@{ Exe = $c.Source; Args = @() }; break }
+                } catch {}
+            }
+            if ($pyInfo) { break }
+        }
+    }
+    if (-not $pyInfo) {
         return [pscustomobject]@{
             Passed = $false
-            Output = '[ERROR] Python 3 not found on PATH; install Python 3 to run scripts/validate-repo.py.'
+            Output = '[ERROR] Working Python 3 not found on PATH; install Python 3 to run scripts/validate-repo.py.'
         }
     }
 
     $prevEAP = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
-        $out = & $pythonCmd.Source $validator 2>&1
+        $out = & $pyInfo.Exe @($pyInfo.Args) $validator 2>&1
         $code = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $prevEAP
@@ -114,13 +131,10 @@ function Test-RepoStructureAndDocParity {
 
     # Non-blocking doc-impact advisory when local Agents Framework is available
     $docsUpdate = Join-Path $fwHome 'skills\repo-sync\scripts\docs_update.py'
-if (-not (Test-Path -LiteralPath $docsUpdate)) {
-    $docsUpdate = Join-Path $fwHome 'skills\docs-update\scripts\docs_update.py'
-}
     if ($code -eq 0 -and (Test-Path -LiteralPath $docsUpdate -PathType Leaf)) {
         try {
             $ErrorActionPreference = 'Continue'
-            $impRaw = & $pythonCmd.Source $docsUpdate --repo $RootPath --phase pre --no-gitnexus --json 2>$null
+            $impRaw = & $pyInfo.Exe @($pyInfo.Args) $docsUpdate --repo $RootPath --phase pre --no-gitnexus --json 2>$null
             if ($LASTEXITCODE -eq 0 -and $impRaw) {
                 $impObj = ($impRaw -join "`n") | ConvertFrom-Json
                 $locs = @($impObj.pre.impact.affected_locations)
@@ -221,8 +235,19 @@ foreach ($stage in $stages) {
 
 if ($failedStage) {
     $reporter = Join-Path $repoRoot 'scripts\report-ci-failure.py'
-    $pythonCmd = Get-Command python3 -ErrorAction SilentlyContinue
-    if (-not $pythonCmd) { $pythonCmd = Get-Command python -ErrorAction SilentlyContinue }
+    $pyInfo2 = $null
+    $pyL2 = Get-Command py -ErrorAction SilentlyContinue
+    if ($pyL2) {
+        try { & $pyL2.Source -3 -c "import sys" 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $pyInfo2 = [pscustomobject]@{ Exe = $pyL2.Source; Args = @('-3') } } } catch {}
+    }
+    if (-not $pyInfo2) {
+        foreach ($n in @('python3', 'python')) {
+            foreach ($c in @(Get-Command $n -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -and ($_.Source -notlike '*\WindowsApps\*') })) {
+                try { & $c.Source -c "import sys" 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $pyInfo2 = [pscustomobject]@{ Exe = $c.Source; Args = @() }; break } } catch {}
+            }
+            if ($pyInfo2) { break }
+        }
+    }
 
     $ciLogDir = Join-Path $repoRoot '.ci-logs'
     if (-not (Test-Path -LiteralPath $ciLogDir)) {
@@ -236,8 +261,8 @@ if ($failedStage) {
     } | ConvertTo-Json -Depth 5
     [System.IO.File]::WriteAllText($resultsJson, $payload, $utf8NoBom)
 
-    if ((Test-Path -LiteralPath $reporter -PathType Leaf) -and $pythonCmd) {
-        & $pythonCmd.Source $reporter --mode local --results-json $resultsJson --output-dir $downloadsDir
+    if ((Test-Path -LiteralPath $reporter -PathType Leaf) -and $pyInfo2) {
+        & $pyInfo2.Exe @($pyInfo2.Args) $reporter --mode local --results-json $resultsJson --output-dir $downloadsDir
     } else {
         $fallbackPath = Join-Path $downloadsDir "$repoTitle - Local CI Failure Report.md"
         $fallbackBody = "# $repoTitle - Local CI Failure Report`n`nFailed Stage: $($failedStage.Stage) ($($failedStage.Command))`n`n``````text`n$($failedStage.Output)`n``````"

@@ -68,6 +68,30 @@ function Join-HomeRel([string]$BaseHome, [string]$RelPath) {
     return (Join-Path $BaseHome ($RelPath -replace '/', '\'))
 }
 
+function Resolve-PythonExe {
+    $pyCmd = Get-Command py -ErrorAction SilentlyContinue
+    if ($pyCmd) {
+        try {
+            & $pyCmd.Source -3 -c "import sys" 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                return [pscustomobject]@{ Exe = $pyCmd.Source; Args = @('-3') }
+            }
+        } catch {}
+    }
+    foreach ($name in @('python3', 'python')) {
+        $candidates = @(Get-Command $name -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -and ($_.Source -notlike '*\WindowsApps\*') })
+        foreach ($cand in $candidates) {
+            try {
+                & $cand.Source -c "import sys" 2>$null | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    return [pscustomobject]@{ Exe = $cand.Source; Args = @() }
+                }
+            } catch {}
+        }
+    }
+    return $null
+}
+
 $harnesses = [ordered]@{}
 $harnessConfigs = [ordered]@{}
 $skillRoots = [ordered]@{}
@@ -818,30 +842,30 @@ foreach ($pTargetEntry in $pluginTargets.GetEnumerator()) {
 # Optional Step 2d: Sync Core Dev & Ecosystem MCPs across harnesses
 if ($SyncMcps) {
     $mcpScript = Join-Path $TemplatesDir 'skills\ecosystem\scripts\sync_mcps.py'
-    $pyCmd = Get-Command python -ErrorAction SilentlyContinue
-    if ((Test-Path -LiteralPath $mcpScript) -and $pyCmd) {
+    $pyInfo = Resolve-PythonExe
+    if ((Test-Path -LiteralPath $mcpScript) -and $pyInfo) {
         if ($DryRun) {
             Write-Host '[DRY-RUN] Would run sync_mcps.py --wire-ecosystem --clean-dead' -ForegroundColor Cyan
         } else {
             Write-Host '[MCP] Syncing Core Dev & Ecosystem MCPs across detected harnesses...' -ForegroundColor Cyan
-            & $pyCmd.Source $mcpScript --wire-ecosystem --clean-dead
+            & $pyInfo.Exe @($pyInfo.Args) $mcpScript --wire-ecosystem --clean-dead
             if ($LASTEXITCODE -ne 0) {
                 throw "sync_mcps.py failed with exit code $LASTEXITCODE"
             }
         }
     } else {
-        Write-Host '[WARN] Skipping -SyncMcps: python or sync_mcps.py not found.' -ForegroundColor Yellow
+        Write-Host '[WARN] Skipping -SyncMcps: working Python 3 or sync_mcps.py not found.' -ForegroundColor Yellow
     }
 }
 
 # Step 2e: Refresh cross-repo doc-graph.json and incrementally sync changed docs to RAG Manager (non-blocking)
 if (-not $DryRun -and -not $HomeOverride) {
     $docGraphScript = Join-Path $TemplatesDir 'skills\repo-sync\scripts\doc_graph.py'
-    $pyCmd2 = Get-Command python -ErrorAction SilentlyContinue
-    if ((Test-Path -LiteralPath $docGraphScript) -and $pyCmd2) {
+    $pyInfo2 = Resolve-PythonExe
+    if ((Test-Path -LiteralPath $docGraphScript) -and $pyInfo2) {
         try {
-            & $pyCmd2.Source $docGraphScript index | Out-Null
-            & $pyCmd2.Source $docGraphScript sync-rag | Out-Null
+            & $pyInfo2.Exe @($pyInfo2.Args) $docGraphScript index | Out-Null
+            & $pyInfo2.Exe @($pyInfo2.Args) $docGraphScript sync-rag | Out-Null
         } catch {
             Write-Host '[WARN] Doc-graph / RAG sync skipped (non-fatal).' -ForegroundColor Yellow
         }

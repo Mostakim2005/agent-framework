@@ -1027,6 +1027,16 @@ def run_hook_sync(
 
 def _render_hooks(script_path: pathlib.Path) -> dict[str, str]:
     posix_script = script_path.resolve().as_posix()
+    py_resolver = (
+        "PY=\"\"\n"
+        "if command -v py >/dev/null 2>&1 && py -3 -c \"\" >/dev/null 2>&1; then\n"
+        "  PY=\"py -3\"\n"
+        "elif command -v python3 >/dev/null 2>&1 && python3 -c \"\" >/dev/null 2>&1; then\n"
+        "  PY=\"python3\"\n"
+        "elif command -v python >/dev/null 2>&1 && python -c \"\" >/dev/null 2>&1; then\n"
+        "  PY=\"python\"\n"
+        "fi\n"
+    )
     pre_commit = (
         "#!/bin/sh\n"
         "# Global pre-commit hook: chain repo-local hook and run scripts/validate-repo.py (<0.2s).\n\n"
@@ -1039,9 +1049,11 @@ def _render_hooks(script_path: pathlib.Path) -> dict[str, str]:
         "fi\n\n"
         "REPO_ROOT=\"$(git rev-parse --show-toplevel 2>/dev/null)\"\n"
         "if [ -n \"$REPO_ROOT\" ] && [ -f \"$REPO_ROOT/scripts/validate-repo.py\" ]; then\n"
-        "  PY_BIN=\"$(command -v python3 || command -v python)\"\n"
-        "  if [ -n \"$PY_BIN\" ]; then\n"
-        "    \"$PY_BIN\" \"$REPO_ROOT/scripts/validate-repo.py\" || exit $?\n"
+        + py_resolver
+        + "  if [ -n \"$PY\" ]; then\n"
+        "    $PY \"$REPO_ROOT/scripts/validate-repo.py\" || exit $?\n"
+        "  else\n"
+        "    echo \"[WARN] pre-commit: no working Python 3 found; skipping validate-repo.py\" >&2\n"
         "  fi\n"
         "fi\n\n"
         "exit 0\n"
@@ -1063,10 +1075,10 @@ def _render_hooks(script_path: pathlib.Path) -> dict[str, str]:
             "  if command -v gitnexus >/dev/null 2>&1; then\n"
             "    nohup gitnexus analyze \"$REPO_ROOT\" </dev/null >/dev/null 2>&1 &\n"
             "  fi\n"
-            "  PY_BIN=\"$(command -v python3 || command -v python)\"\n"
-            f"  DG_SCRIPT=\"{posix_script}\"\n"
-            "  if [ -n \"$PY_BIN\" ] && [ -f \"$DG_SCRIPT\" ]; then\n"
-            f"    nohup \"$PY_BIN\" \"$DG_SCRIPT\" hook-sync --repo \"$REPO_ROOT\" </dev/null >/dev/null 2>&1 &\n"
+            + py_resolver
+            + f"  DG_SCRIPT=\"{posix_script}\"\n"
+            "  if [ -n \"$PY\" ] && [ -f \"$DG_SCRIPT\" ]; then\n"
+            "    nohup $PY \"$DG_SCRIPT\" hook-sync --repo \"$REPO_ROOT\" </dev/null >/dev/null 2>&1 &\n"
             "  fi\n"
             "fi\n\n"
             f"# {action} complete (non-blocking)\n"
