@@ -74,7 +74,7 @@ function Resolve-PythonExe {
             if ($LASTEXITCODE -eq 0) {
                 return [pscustomobject]@{ Exe = $pyCmd.Source; Args = @('-3') }
             }
-        } catch {}
+        } catch { Write-Verbose "py -3 probe failed: $_" }
     }
     foreach ($name in @('python3', 'python')) {
         $candidates = @(Get-Command $name -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -and ($_.Source -notlike '*\WindowsApps\*') })
@@ -84,7 +84,7 @@ function Resolve-PythonExe {
                 if ($LASTEXITCODE -eq 0) {
                     return [pscustomobject]@{ Exe = $cand.Source; Args = @() }
                 }
-            } catch {}
+            } catch { Write-Verbose "Python candidate probe failed: $_" }
         }
     }
     return $null
@@ -902,7 +902,7 @@ foreach ($prop in $manifest.harnesses.PSObject.Properties) {
                 foreach ($ep in $existingObj.PSObject.Properties) {
                     $merged[$ep.Name] = $ep.Value
                 }
-            } catch {}
+            } catch { Write-Verbose "Existing hooks.json parse skipped: $_" }
         }
         foreach ($sp in $srcObj.PSObject.Properties) {
             $merged[$sp.Name] = $sp.Value

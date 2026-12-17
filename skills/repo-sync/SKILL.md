@@ -57,3 +57,7 @@ Whenever a root `TEMP_SYNC_*.md` cross-repo notice exists, read it immediately, 
    - **Agents Framework Parity Upgrade:** Auto-copy unmodified `scripts/validate-repo.py` & `scripts/report-ci-failure.py` from `templates/`; migrate legacy `[TYPE: Slug]` boilerplate to plain Markdown + `file :: symbol` anchors and `kebab-case` `docs/modules/`; merge missing structure into custom `./AGENTS.md`, `ci.yml`, `local-ci.ps1` while preserving repo-specific commands/traps. If core scaffolding is missing entirely, hand off to `skills/repo-bootstrap/SKILL.md`.
    - **Guardrail:** If an upgrade would overwrite heavy custom CI, delete existing files, or resolve ambiguous architectural intent, pause and confirm via `skills/interactive-gate/SKILL.md`.
    - **Cross-Repo Contracts & `TEMP_*.md` Cleanup:** Follow [references/sync-protocols.md](references/sync-protocols.md) and finish with Fast Mode `--phase post --wake`.
+
+## Ownership Boundary
+- **Owns:** Code-to-doc and doc-to-doc sync (Fast/Full/Inbox Modes), `doc_graph.py`, RAG doc sync, and writing untracked `TEMP_SYNC_<source-repo>.md` inbox notes into sibling repos.
+- **Delegates:** Contract/initiative/port/registry drift validation belongs to `ecosystem` (`ecosystem_doctor.py --contract`); GitNexus/Serena indexing belongs to `code-intel`.

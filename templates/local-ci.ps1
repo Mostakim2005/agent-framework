@@ -98,7 +98,7 @@ function Test-RepoStructureAndDocParity {
         try {
             & $pyLauncher.Source -3 -c "import sys" 2>$null | Out-Null
             if ($LASTEXITCODE -eq 0) { $pyInfo = [pscustomobject]@{ Exe = $pyLauncher.Source; Args = @('-3') } }
-        } catch {}
+        } catch { Write-Verbose "py -3 probe failed: $_" }
     }
     if (-not $pyInfo) {
         foreach ($n in @('python3', 'python')) {
@@ -106,7 +106,7 @@ function Test-RepoStructureAndDocParity {
                 try {
                     & $c.Source -c "import sys" 2>$null | Out-Null
                     if ($LASTEXITCODE -eq 0) { $pyInfo = [pscustomobject]@{ Exe = $c.Source; Args = @() }; break }
-                } catch {}
+                } catch { Write-Verbose "Python candidate probe failed: $_" }
             }
             if ($pyInfo) { break }
         }
@@ -238,12 +238,12 @@ if ($failedStage) {
     $pyInfo2 = $null
     $pyL2 = Get-Command py -ErrorAction SilentlyContinue
     if ($pyL2) {
-        try { & $pyL2.Source -3 -c "import sys" 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $pyInfo2 = [pscustomobject]@{ Exe = $pyL2.Source; Args = @('-3') } } } catch {}
+        try { & $pyL2.Source -3 -c "import sys" 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $pyInfo2 = [pscustomobject]@{ Exe = $pyL2.Source; Args = @('-3') } } } catch { Write-Verbose "py -3 probe failed: $_" }
     }
     if (-not $pyInfo2) {
         foreach ($n in @('python3', 'python')) {
             foreach ($c in @(Get-Command $n -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -and ($_.Source -notlike '*\WindowsApps\*') })) {
-                try { & $c.Source -c "import sys" 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $pyInfo2 = [pscustomobject]@{ Exe = $c.Source; Args = @() }; break } } catch {}
+                try { & $c.Source -c "import sys" 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $pyInfo2 = [pscustomobject]@{ Exe = $c.Source; Args = @() }; break } } catch { Write-Verbose "Python candidate probe failed: $_" }
             }
             if ($pyInfo2) { break }
         }

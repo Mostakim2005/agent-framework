@@ -71,3 +71,17 @@ python scripts/sync_skill_index.py --check
 python scripts/ci_validate.py
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
+
+## Ownership Table & Inventory Rules
+| Domain | Single Owner |
+| :--- | :--- |
+| GitNexus & Serena code intelligence | `code-intel` |
+| Ecosystem registry, SharedLibraries, ports, `PC Manager/contracts`, initiatives, `projectTypes` | `ecosystem` |
+| Docs<->code & doc<->doc sync, `TEMP_SYNC_*.md`, RAG sync | `repo-sync` |
+| Session memory, Non-Goals, tombstones, Global `AGENTS.md` sync | `context-harvester` |
+| Directive placement, quality, inventory & ownership | `framework-authoring` |
+
+**Inventory Rules:**
+- Every skill or plugin (own, vendored, or marketplace) must be recorded in `inventory/skills.json` or `inventory/plugins.json`.
+- Third-party skills live in `vendor/skills/` (gitignored unless permissively licensed and <=5 MB); harness-specific skills are either vendored or distilled into existing skills.
+- Project-specific skills live in `project-skills/` and are bound by generic `projectTypes` in `inventory/project-types.json` + `ecosystem-registry.json`, never by mutable project names.

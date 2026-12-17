@@ -59,3 +59,7 @@ python "%USERPROFILE%\.agent-framework\skills\ecosystem\scripts\ecosystem_tool.p
   - `ollama` (`:11434`): `server-manager start reg-ollama`
   - `obsidianAgentManager` (`:27125`): check `http://127.0.0.1:27125/health`; if offline, run `python "%USERPROFILE%\.agent-framework\skills\ecosystem\scripts\ecosystem_common.py" ensure-obsidian --json`. If the MCP client cached a dead connection, continue via `cli-anything-obsidian --api-key <token>` or loopback HTTP (`ecosystem-secrets.json -> tokens.obsidianAgentManager`).
 - **Audit MCPs, Contracts & Readiness:** Run `python "%USERPROFILE%\.agent-framework\skills\ecosystem\scripts\ecosystem_doctor.py" --contract --json`.
+
+## Ownership Boundary
+- **Owns:** `ecosystem-registry.json`, `%LOCALAPPDATA%\SharedLibraries`, localhost port allocation, `PC Manager/contracts/`, cross-repo initiatives, `projectTypes` bindings (`inventory/project-types.json`), and contract drift validation (`ecosystem_doctor.py --contract`).
+- **Delegates:** Code-to-doc and doc-to-doc edits belong to `repo-sync`; GitNexus/Serena code intelligence belongs to `code-intel`.
