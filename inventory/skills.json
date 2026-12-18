@@ -1154,6 +1154,17 @@
       "ref": null,
       "license": "MIT",
       "status": "active"
+    },
+    {
+      "id": "web-clipper-models",
+      "kind": "project",
+      "pack": "project",
+      "path": "project-skills/web-clipper-models",
+      "source": "own",
+      "source_url": null,
+      "ref": null,
+      "license": "MIT",
+      "status": "active"
     }
   ]
 }

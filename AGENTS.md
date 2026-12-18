@@ -105,6 +105,7 @@
 - `project-skills/game-optimize/SKILL.md` — Project-type (`game-dev`) floor-upward game optimization framework.
 - `project-skills/stem-lab-builder/SKILL.md` — Project-type (`stem-lab`) modular EE STEM Lab animations, schematics & RAG book refs.
 - `project-skills/alexandria-library/SKILL.md` — Project-type (`library-catalog`) `E:\Books` catalog & Z-Library (`zacc` + `zlib`) automation.
+- `project-skills/web-clipper-models/SKILL.md` — Project-type (`web-clipper`) AI harness, `model#effort` live-test & ordered fallback chain manager (`configure-models.js`).
 
 ## Live User Preferences
 *(Project-specific rules -> `./AGENTS.md` or `docs/DECISIONS_AND_TRAPS.md`. Universal rules -> append below as `- [PREF: Slug | YYYY-MM-DD | Category] Rule.`, then consolidate/sync via `skills/context-harvester/SKILL.md` and `skills/framework-authoring/SKILL.md`.)*

@@ -15,6 +15,11 @@
       "aliases": ["alexandria", "books library", "zlib catalog"],
       "description": "Personal book library cataloging, deduplication, and Z-Library acquisition workflows.",
       "skills": ["alexandria-library"]
+    },
+    "web-clipper": {
+      "aliases": ["browser clipper", "web clipper", "obsidian clipper"],
+      "description": "Browser web clipper extensions with loopback AI harness/model registries and fallback chains.",
+      "skills": ["web-clipper-models"]
     }
   }
 }
