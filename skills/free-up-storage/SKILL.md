@@ -40,8 +40,9 @@ Verification-first Windows storage audit and cleanup workflow using local ecosys
 3. Verify any `Downloads` or `WizTree` candidates on disk (`Test-Path`, live size, `LastWriteTime`) before classifying.
 
 ### Phase 2: Mandatory Interactive Gate (`interactive-gate`)
-1. Group findings by NATO codewords (`ALPHA`–`FOXTROT`). Never auto-bundle any single file/folder **`> 1 GB`** (even `npm-cache`, backups, downloads, or games) — list each `> 1 GB` item as its own selectable option.
-2. **Same-Turn Decision Gate Requirement:** Route through `skills/interactive-gate/SKILL.md` and emit the active harness's decision gate in the same turn with 1-to-1 selectable options matching the agenda. Never end Phase 2 with text-only options when the host provides a structured picker (`structured_question: true`).
+1. **Decision Summary Table (Required Above Gate):** Present a compact table listing every selectable option with: **Option / Target**, **Size (MB/GB)**, **Gain Type** (`Sustainable` / `Temporary — refills` / `Conditional`), **Safety** (`Safe Delete` / `Confirm First` / `Needs Admin` / `Protected — Skip`), and **Notes / Impact**.
+2. **Same-Turn Interactive Picker (`ask_question` / Structured Picker):** Route through `skills/interactive-gate/SKILL.md` and emit the host's structured multi-select picker in the **same turn** with 1-to-1 matching options, embedding `[Size | Gain Type | Safety]` inline in each option label (e.g., `[~396 MB | Sustainable | Safe Delete]`) so the user can choose directly without scrolling. Never end Phase 2 with text-only options when the host provides a structured picker (`structured_question: true`).
+3. **Large Items & Fallback:** Never auto-bundle any single file/folder **`> 1 GB`** (even `npm-cache`, backups, downloads, or games) — list each `> 1 GB` item as its own selectable option. When no structured picker exists, fall back to NATO codewords (`ALPHA`–`FOXTROT`).
 
 ### Phase 3: Safe Execution (User-Space First + Admin Block)
 1. Measure `C:` free bytes before execution.
