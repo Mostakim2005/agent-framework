@@ -80,6 +80,7 @@
 - `skills/issue-spec-doc/SKILL.md` — Investigate user bugs/features/UI feedback against code + device and write `TEMP_PLAN_*.md` fix specs without editing app code.
 - `skills/ops-kit/SKILL.md` — Milestone `RUNBOOK.md`, `doctor.py`/`doctor.bat`, and repo scripts/skills.
 - `skills/ecosystem/SKILL.md` — Local app/port/CLI/`SharedLibraries` lookup, registration, MCP sync & health (`ecosystem_tool.py`, `sync_mcps.py`, `ecosystem_doctor.py`).
+- `skills/opencode-model-selector/SKILL.md` - Probe every OpenCode picker model (free/paid/needs-balance/auth-fail/timeout), smart-dedupe duplicates, hide the rest in config, restore after top-up (`probe_models.py`, `dedupe_models.py`, `restore_models.py`).
 - `skills/app-optimize/SKILL.md` — Proactive app perf architecture & measure-first profiling loop (SQLite, UI, network, media, Go/Python/TS/Kotlin/C#).
 - `skills/code-audit/SKILL.md` (`AUDITS.md`) — Modular code, security, perf, data, OSS-reuse, and ROI audits.
 - `skills/code-review-rigor/SKILL.md` — Diff-scoped review requests & technical verification of review feedback.

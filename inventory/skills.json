@@ -1165,6 +1165,17 @@
       "ref": null,
       "license": "MIT",
       "status": "active"
+    },
+    {
+      "id": "opencode-model-selector",
+      "kind": "own",
+      "pack": "core",
+      "path": "skills/opencode-model-selector",
+      "source": "own",
+      "source_url": null,
+      "ref": null,
+      "license": "MIT",
+      "status": "active"
     }
   ]
 }

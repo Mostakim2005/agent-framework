@@ -59,3 +59,10 @@ Durable architectural decisions, rejected-approach tombstones, and operational t
 * **Decision Maker:** Agent — Approved by Human
 * **Rejected / Waived (Tombstones — Do Not Re-Propose):** Deleting `skills/docs-update/scripts/docs_update.py` immediately before sibling `local-ci.ps1` scripts migrate, or syncing it as a skill into harness roots.
 * **Chosen:** Exclude `skills/docs-update` (no `SKILL.md`) from harness sync, mark `status: deprecated` in `inventory/skills.json`, and leave `TEMP_SYNC_agent-framework.md` notes in sibling repos to migrate to `skills/repo-sync/scripts/docs_update.py`.
+
+### OpenCode Model Selector Skill & Empirical Model Probing
+* **Status:** Active
+* **Provenance:** `[Explicit]` user request 2026-12-18 + live probe of all 123 catalog models
+* **Decision Maker:** Human
+* **Rejected / Waived (Tombstones — Do Not Re-Propose):** Treating catalog presence, `enabled` flags, or `opencode auth list` as proof a model is usable (2026-12-18: 123 listed, only 10 answered — expired ChatGPT sign-in still catalogs 16 OpenAI rows, Cloudflare Gateway authorized some upstreams only, Groq/SubQ shell-env keys invisible to the Desktop service); hiding models via picker-UI toggles (not scriptable/restorable); deleting unusable providers from config instead of hiding with a recorded reason (loses one-step restore after top-up).
+* **Chosen:** `skills/opencode-model-selector/` — `probe_models.py` sends one tiny archived message per unique `provider/modelID` and classifies from wire evidence (step `cost` for free-vs-paid, auth patterns before balance, bounded timeouts), `dedupe_models.py` keeps one working copy per model identity (free > paid, cheaper, standard over `:tee`, direct over aggregator) and hides the rest via `disabled:true` on both modelID and catalog-id keys (OpenAI `*-fast` rows survive modelID-only hides), and `restore_models.py` unhides by provider/category from the `hidden-models-<date>.json/.md` list written next to the config backup. Full reasoning: `skills/opencode-model-selector/references/rationale-and-findings.md`.
